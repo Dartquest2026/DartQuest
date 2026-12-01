@@ -78,3 +78,23 @@ test('struggling players get more simple setups and no novelty Shanghai or doubl
   if(task.fields.length===3&&task.fields.some(field=>field.startsWith('T'))&&new Set(task.fields.map(field=>field.slice(1))).size===1)assert.deepEqual(task.fields,['T20','S20','D20'])
  }
 })
+
+
+test('preferred table routes include every requested setup field and correct Bull finishes',()=>{
+ const expected=[
+ [120,'T20,S20,D20'],[118,'T20,S18,D20'],[117,'T20,S17,D20'],
+ [116,'T20,S16,D20'],[115,'T20,S15,D20'],[114,'T20,S14,D20'],
+ [113,'T20,S13,D20'],[112,'T20,S20,D16'],[111,'T19,S14,D20'],
+ [110,'T20,DB'],[109,'T20,S17,D16'],[108,'T20,S16,D16'],
+ [107,'T20,S15,D16'],[106,'T20,S14,D16'],[105,'T20,S13,D16'],
+ [104,'T20,S12,D16'],[103,'T20,S11,D16'],[102,'T20,S10,D16'],
+ [101,'T20,S9,D16'],[99,'T19,S10,D16'],
+ [135,'SB,T20,DB'],[132,'SB,T19,DB']]
+ for(const [rest,key] of expected){
+  const route=FOCUS_CHECKOUT_ROUTES.find(route=>route.rest===rest&&route.fields.join(',')===key)
+  assert.ok(route?.preferred,key)
+  assert.equal(route.fields.reduce((sum,field)=>sum+focusFieldPoints(field),0),rest)
+ }
+ for(const route of FOCUS_CHECKOUT_ROUTES.filter(route=>route.rest>=101&&route.rest<=120&&route.fields.length===3))assert.ok(route.preferred)
+ assert.ok(FOCUS_CHECKOUT_ROUTES.some(route=>route.preferred&&route.fields.join(',')==='S1,S20,D20'))
+})

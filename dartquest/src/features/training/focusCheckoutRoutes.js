@@ -1240,12 +1240,35 @@ for(const triple of [20,19,18,17,16,15])practiceRoutes.push({rest:triple*3+50,fi
 for(const single of [20,19,18,17,16,10,8,7,3])practiceRoutes.push({rest:single+50,fields:['S'+single,'DB']})
 for(const [a,b] of [[20,18],[19,16],[20,7],[18,3]])practiceRoutes.push({rest:a+b+50,fields:['S'+a,'S'+b,'DB']})
 practiceRoutes.push({rest:62,fields:['S10','S20','D16']})
+// Preferred checkout-table routes for deliberate changes of focus on dart two.
+const preferredRoutes = [
+ [120,['T20','S20','D20']], [118,['T20','S18','D20']],
+ [117,['T20','S17','D20']], [116,['T20','S16','D20']],
+ [115,['T20','S15','D20']], [114,['T20','S14','D20']],
+ [113,['T20','S13','D20']], [112,['T20','S20','D16']],
+ [111,['T19','S14','D20']], [110,['T20','DB']],
+ [110,['T20','S18','D16']], [109,['T20','S17','D16']],
+ [108,['T20','S16','D16']], [107,['T20','S15','D16']],
+ [106,['T20','S14','D16']], [105,['T20','S13','D16']],
+ [104,['T20','S12','D16']], [103,['T20','S11','D16']],
+ [102,['T20','S10','D16']], [101,['T20','S9','D16']],
+ [99,['T19','S10','D16']], [119,['T19','S12','DB']],
+ [135,['SB','T20','DB']], [132,['SB','T19','DB']],
+ [62,['S10','S20','D16']],
+ // Odd first fields simulate the adjustment after an unexpected first dart.
+ [61,['S1','S20','D20']], [65,['S5','S20','D20']],
+ [57,['S19','S6','D16']], [59,['S3','S16','D20']],
+ [55,['S7','S16','D16']], [63,['S19','S12','D16']],
+].map(([rest,fields])=>({rest,fields,preferred:true}))
+const preferredKeys=new Set(preferredRoutes.map(route=>route.fields.join('|')))
 const seen=new Set()
-export const FOCUS_CHECKOUT_ROUTES=[...chartRoutes,...practiceRoutes].filter(route=>{
+export const FOCUS_CHECKOUT_ROUTES=[...preferredRoutes,...chartRoutes,...practiceRoutes].filter(route=>{
  const key=route.fields.join('|')
  const numbers=route.fields.map(field=>field.slice(1))
  const novelty=route.fields.length===3&&route.fields.some(field=>field.startsWith('T'))&&new Set(numbers).size===1&&key!=='T20|S20|D20'
- if(seen.has(key)||novelty||route.fields.filter(field=>field.startsWith('T')).length>1)return false
+ // At these rests use the deliberate table routes, rather than arbitrary sums.
+ const highSetup=route.rest>=101&&route.rest<=120&&route.fields.length===3
+ if(seen.has(key)||novelty||(highSetup&&!preferredKeys.has(key))||route.fields.filter(field=>field.startsWith('T')).length>1)return false
  seen.add(key)
  return true
 })

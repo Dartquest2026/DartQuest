@@ -41,7 +41,9 @@ export function createFocusTask(size=2, previous=null, random=Math.random, attem
  const options=candidates.filter(task=>task.fields.at(-1)===finish)
  const easy=random()<adaptation.easyChance
  const preferred=options.filter(task=>task.fields.slice(0,-1).every(field=>/^S[0-9]+$/.test(field))===easy)
- const task=pick(preferred.length?preferred:options)
+ const pool=preferred.length?preferred:options
+ const tableRoutes=pool.filter(task=>task.preferred)
+ const task=pick(tableRoutes.length&&random()<.8?tableRoutes:pool)
  return {kind:'checkout',...(task.fields.slice(0,-1).every(field=>/^S[0-9]+$/.test(field))?{difficulty:'easy'}:{}),rest:task.rest,fields:[...task.fields]}
 }
 export function normalizeFocusRun(run) {
