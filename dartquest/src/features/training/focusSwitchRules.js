@@ -9,24 +9,45 @@ export function focusFieldPoints(label) {
  if(!/^[SDT]([1-9]|1[0-9]|20)$/.test(label))return undefined
  return Number(label.slice(1))*({S:1,D:2,T:3}[label[0]])
 }
-export function createFocusTask(size=2, previous=null, random=Math.random) {
+// Use only unambiguous per-field results; old partial totals must not imply misses.
+export function focusAdaptation(attempts=[]) {
+ const recent=attempts.slice(-10).flatMap(attempt=>{
+  const mask=attempt.targetHits??(attempt.hits===0||attempt.hits===attempt.fields.length?attempt.fields.map(()=>attempt.hits>0):null)
+  return mask?attempt.fields.slice(0,-1).map((field,index)=>({field,hit:mask[index]})):[]
+ })
+ const triples=recent.filter(result=>result.field.startsWith('T'))
+ const rate=rows=>rows.length?rows.filter(row=>row.hit).length/rows.length:0
+ const lastFour=attempts.slice(-4)
+ const recovered=lastFour.length===4&&lastFour.every(attempt=>attempt.targetHits?.slice(0,-1).every(Boolean))
+ if(recovered)return {easyChance:.35,level:'recovered'}
+ if((triples.length>=4&&rate(triples)<.3)||(recent.length>=8&&rate(recent)<.35))return {easyChance:.9,level:'build-up'}
+ if(triples.length>=4&&rate(triples)>=.6)return {easyChance:.15,level:'confident'}
+ return {easyChance:.4,level:'balanced'}
+}
+export function createFocusTask(size=2, previous=null, random=Math.random, attempts=[]) {
  size=size===3?3:2
  const pick=list=>list[Math.min(list.length-1,Math.max(0,Math.floor(random()*list.length)))]
- // Simple single build-ups occur about once in five tasks, never back-to-back.
- const candidates=FOCUS_CHECKOUT_ROUTES.filter(task=>task.fields.length===size&&task.fields.join('|')!==previous?.fields.join('|'))
- if(previous?.difficulty!=='easy'&&random()<.25){
-  const easy=candidates.filter(task=>task.fields.slice(0,-1).every(field=>/^S[0-9]+$/.test(field)))
-  const task=pick(easy)
-  return {kind:'checkout',difficulty:'easy',fields:[...task.fields],rest:task.rest}
- }
- const rests=[...new Set(candidates.map(task=>task.rest))]
- const rest=pick(rests),task=pick(candidates.filter(task=>task.rest===rest))
- return {kind:'checkout',rest:task.rest,fields:[...task.fields]}
+ const preferredFinishes=new Set(['D20','D18','D16','D12','D10','D8','D6','D4','D3','D2','D1','DB'])
+ const candidates=FOCUS_CHECKOUT_ROUTES.filter(task=>preferredFinishes.has(task.fields.at(-1))&&task.fields.length===size&&task.fields.join('|')!==previous?.fields.join('|'))
+ const adaptation=focusAdaptation(attempts)
+ // Every available finish gets a turn before any finish gains another exposure.
+ // This also covers Bull in short sessions instead of relying on a rare random draw.
+ const finishes=[...new Set(candidates.map(task=>task.fields.at(-1)))]
+ const exposures=Object.fromEntries(finishes.map(field=>[field,attempts.filter(attempt=>attempt.fields.at(-1)===field).length]))
+ const minimum=Math.min(...Object.values(exposures))
+ let eligible=finishes.filter(field=>exposures[field]===minimum)
+ if(eligible.length>1)eligible=eligible.filter(field=>field!==previous?.fields.at(-1))
+ const finish=pick(eligible)
+ const options=candidates.filter(task=>task.fields.at(-1)===finish)
+ const easy=random()<adaptation.easyChance
+ const preferred=options.filter(task=>task.fields.slice(0,-1).every(field=>/^S[0-9]+$/.test(field))===easy)
+ const task=pick(preferred.length?preferred:options)
+ return {kind:'checkout',...(task.fields.slice(0,-1).every(field=>/^S[0-9]+$/.test(field))?{difficulty:'easy'}:{}),rest:task.rest,fields:[...task.fields]}
 }
 export function normalizeFocusRun(run) {
  if(run?.game!==FOCUS_GAME||!['playing','final-entry'].includes(run.phase))return run
  const supported=run.focusTask?.kind!=='single'&&FOCUS_CHECKOUT_ROUTES.some(task=>task.fields.length===(run.focusSize===3?3:2)&&task.rest===run.focusTask?.rest&&task.fields.join('|')===run.focusTask?.fields?.join('|'))
- return {...run,visitBlockedUntil:null,focusTask:supported?run.focusTask:createFocusTask(run.focusSize)}
+ return {...run,visitBlockedUntil:null,focusTask:supported?run.focusTask:createFocusTask(run.focusSize,null,Math.random,run.focusAttempts)}
 }
 export function focusStats(run) {
  const size=run.focusSize===3?3:2, attempts=run.focusAttempts??[]
@@ -46,7 +67,7 @@ export function enterFocusResult(run,result,now=Date.now(),random=Math.random) {
  const task=current.focusTask
  if(!task)return run
  const attempt={...task,fields:[...task.fields],hits,...(targetHits?{targetHits:[...targetHits]}:{})}
- return rememberVisit(run,{...current,focusAttempts:[...(current.focusAttempts??[]),attempt],visits:[...current.visits,{successful:hits===size?1:0,failed:hits===size?0:1}],focusTask:createFocusTask(size,task,random),visitBlockedUntil:null})
+ return rememberVisit(run,{...current,focusAttempts:[...(current.focusAttempts??[]),attempt],visits:[...current.visits,{successful:hits===size?1:0,failed:hits===size?0:1}],focusTask:createFocusTask(size,task,random,[...(current.focusAttempts??[]),attempt]),visitBlockedUntil:null})
 }
 
 export function focusPositionStats(run) {

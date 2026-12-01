@@ -1,6 +1,5 @@
-// Checkout routes from Daniel's Dart checkout.xlsx, extended with requested Bull,
-// single-recovery, repeated-triple and Shanghai training variations.
-export const FOCUS_CHECKOUT_ROUTES = [
+// Checkout routes from the supplied chart, extended with practical setup and Bull routes.
+const chartRoutes = [
   {
     "rest": 61,
     "fields": [
@@ -1215,3 +1214,38 @@ export const FOCUS_CHECKOUT_ROUTES = [
     "source": "single-recovery-build-up"
   }
 ]
+
+
+// Deliberate practice routes: familiar setup fields, a double finish, no low triples.
+const practiceDoubles = [20,16,18,12,10,8,6,4,3,2,1]
+const practiceRoutes = []
+for (const double of practiceDoubles) {
+ for (const single of [20,19,18,17,16,10,8,7,3]) {
+  const rest=single+double*2
+  if(rest>=41)practiceRoutes.push({rest,fields:['S'+single,'D'+double]})
+ }
+ for (const [a,b] of [[20,18],[19,16],[20,19],[17,16],[20,7],[19,8],[18,3]]) {
+  const rest=a+b+double*2
+  if(rest>=41)practiceRoutes.push({rest,fields:['S'+a,'S'+b,'D'+double]})
+ }
+ for(const triple of [20,19,18,17,16,15]) {
+  practiceRoutes.push({rest:triple*3+double*2,fields:['T'+triple,'D'+double]})
+  for(const single of [20,18,16,10,8,7,3]) {
+   const rest=triple*3+single+double*2
+   if(rest!==99||triple===19)practiceRoutes.push({rest,fields:['T'+triple,'S'+single,'D'+double]})
+  }
+ }
+}
+for(const triple of [20,19,18,17,16,15])practiceRoutes.push({rest:triple*3+50,fields:['T'+triple,'DB']})
+for(const single of [20,19,18,17,16,10,8,7,3])practiceRoutes.push({rest:single+50,fields:['S'+single,'DB']})
+for(const [a,b] of [[20,18],[19,16],[20,7],[18,3]])practiceRoutes.push({rest:a+b+50,fields:['S'+a,'S'+b,'DB']})
+practiceRoutes.push({rest:62,fields:['S10','S20','D16']})
+const seen=new Set()
+export const FOCUS_CHECKOUT_ROUTES=[...chartRoutes,...practiceRoutes].filter(route=>{
+ const key=route.fields.join('|')
+ const numbers=route.fields.map(field=>field.slice(1))
+ const novelty=route.fields.length===3&&route.fields.some(field=>field.startsWith('T'))&&new Set(numbers).size===1&&key!=='T20|S20|D20'
+ if(seen.has(key)||novelty||route.fields.filter(field=>field.startsWith('T')).length>1)return false
+ seen.add(key)
+ return true
+})
