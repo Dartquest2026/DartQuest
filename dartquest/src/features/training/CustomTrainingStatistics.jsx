@@ -1,4 +1,4 @@
-import {FocusOptions} from './FocusSwitch'
+import {FocusOptions,FocusAccuracy} from './FocusSwitch'
 import { visitStatistics } from './trainingVisits'
 import {trainingTimeline} from './trainingTimelineData'
 import TrainingSharingToggle from './TrainingSharingToggle'
@@ -50,6 +50,7 @@ export default function CustomTrainingStatistics({ activeProfile, freeTraining =
       <h2>AUFNAHMEN & FEHLVERSUCHE</h2><p className="visit-history-note">Nur Trainings mit erfassten Aufnahmen. Frühere Ergebnisse bleiben in den bisherigen Diagrammen erhalten.</p><TrainingTimeline key={`visits-${game}-${minutes}-${includeBull}`} visitMode rows={rows.filter(row=>visitStatistics({...row.payload,game:row.game}))} game={game} minutes={minutes} route={route} includeBull={includeBull} compareRows={compareRows.filter(row=>visitStatistics({...row.payload,game:row.game}))} compareName={compareName}/>
       {game === 'double-route' && <><h2>TREFFER JE DOPPEL · ALLE WEGE</h2><RouteBreakdown run={{ route:[...new Set(rows.flatMap(row=>row.payload.route??DEFAULT_ROUTE))].sort((a,b)=>b-a), routeThrows: rows.flatMap(row => row.payload.routeThrows ?? []) }}/></>}
       {game === 'favorite-double' && favoriteDoubles.length > 0 && <><h2>DEINE DOPPEL IM VERGLEICH</h2><div className="custom-history">{favoriteDoubles.map(row => <article key={row.target}><strong>D{row.target}</strong><span>{row.starts} erfolgreiche Starts · {row.hits} Treffer · längste Serie {row.longest}</span></article>)}</div><CustomTrainingDetails run={{game,entries: rows.flatMap(row => row.payload.entries ?? [])}}/></>}
+      {game==='focus-switch'&&<FocusAccuracy run={{focusSize,focusAttempts:rows.flatMap(row=>row.payload.focusAttempts??[])}}/>}
       <h2>ALLE DURCHLÄUFE</h2>{!rows.length && <p>Noch keine Ergebnisse für diese Auswahl.</p>}
       <div className="custom-history">{rows.map(row => <article key={row.id}><time>{new Date(row.created_at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</time><h3>{CUSTOM_GAMES.find(g => g.id === row.game)?.title} · {isAroundClock(row.game) ? aroundVariant(row.payload.includeBull) : `${row.minutes} Min.`}</h3><strong>{isAroundClock(row.game) ? `${row.payload.misses} Fehlwürfe` : row.game==='focus-switch'?`${summary(row.payload).points} Combos geschafft`:pointsLabel(summary(row.payload).points)}</strong><CustomTrainingDetails run={row.payload} showEntries/></article>)}</div>
       <StatisticResetButton key={game} userId={activeProfile?.id} category="custom" game={game} title={CUSTOM_GAMES.find(g=>g.id===game)?.title} onReset={() => {setHistory(all=>all.filter(row=>row.game!==game));setRevision(n=>n+1)}}/>

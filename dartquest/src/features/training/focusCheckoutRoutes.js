@@ -1,5 +1,5 @@
-// Routes transcribed from Daniel's Dart checkout.xlsx (Tabelle1, cells in source).
-// Standard single/double routes extend the supplied 61–100 list down to 41.
+// Checkout routes from Daniel's Dart checkout.xlsx, extended with requested Bull,
+// single-recovery, repeated-triple and Shanghai training variations.
 export const FOCUS_CHECKOUT_ROUTES = [
   {
     "rest": 61,
@@ -648,15 +648,6 @@ export const FOCUS_CHECKOUT_ROUTES = [
     "source": "R25"
   },
   {
-    "rest": 99,
-    "fields": [
-      "S19",
-      "T20",
-      "D10"
-    ],
-    "source": "R26"
-  },
-  {
     "rest": 100,
     "fields": [
       "T20",
@@ -832,6 +823,395 @@ export const FOCUS_CHECKOUT_ROUTES = [
       "D20"
     ],
     "source": "standard-41-60"
+  },
+  {
+    "rest": 41,
+    "fields": [
+      "SB",
+      "D8"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 49,
+    "fields": [
+      "SB",
+      "D12"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 57,
+    "fields": [
+      "SB",
+      "D16"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 61,
+    "fields": [
+      "SB",
+      "D18"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 75,
+    "fields": [
+      "SB",
+      "DB"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 90,
+    "fields": [
+      "DB",
+      "D20"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 68,
+    "fields": [
+      "S3",
+      "SB",
+      "D20"
+    ],
+    "source": "requested-68-variation"
+  },
+  {
+    "rest": 68,
+    "fields": [
+      "SB",
+      "S3",
+      "D20"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 64,
+    "fields": [
+      "SB",
+      "S7",
+      "D16"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 75,
+    "fields": [
+      "SB",
+      "S10",
+      "D20"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 80,
+    "fields": [
+      "SB",
+      "S15",
+      "D20"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 83,
+    "fields": [
+      "S18",
+      "SB",
+      "D20"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 85,
+    "fields": [
+      "SB",
+      "S20",
+      "D20"
+    ],
+    "source": "bull-build-up"
+  },
+  {
+    "rest": 60,
+    "fields": [
+      "S10",
+      "T10",
+      "D10"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 60,
+    "fields": [
+      "T10",
+      "S10",
+      "D10"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 66,
+    "fields": [
+      "S11",
+      "T11",
+      "D11"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 66,
+    "fields": [
+      "T11",
+      "S11",
+      "D11"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 72,
+    "fields": [
+      "S12",
+      "T12",
+      "D12"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 72,
+    "fields": [
+      "T12",
+      "S12",
+      "D12"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 78,
+    "fields": [
+      "S13",
+      "T13",
+      "D13"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 78,
+    "fields": [
+      "T13",
+      "S13",
+      "D13"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 84,
+    "fields": [
+      "S14",
+      "T14",
+      "D14"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 84,
+    "fields": [
+      "T14",
+      "S14",
+      "D14"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 90,
+    "fields": [
+      "S15",
+      "T15",
+      "D15"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 90,
+    "fields": [
+      "T15",
+      "S15",
+      "D15"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 96,
+    "fields": [
+      "S16",
+      "T16",
+      "D16"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 96,
+    "fields": [
+      "T16",
+      "S16",
+      "D16"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 102,
+    "fields": [
+      "S17",
+      "T17",
+      "D17"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 102,
+    "fields": [
+      "T17",
+      "S17",
+      "D17"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 108,
+    "fields": [
+      "S18",
+      "T18",
+      "D18"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 108,
+    "fields": [
+      "T18",
+      "S18",
+      "D18"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 114,
+    "fields": [
+      "S19",
+      "T19",
+      "D19"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 114,
+    "fields": [
+      "T19",
+      "S19",
+      "D19"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 120,
+    "fields": [
+      "S20",
+      "T20",
+      "D20"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 120,
+    "fields": [
+      "T20",
+      "S20",
+      "D20"
+    ],
+    "source": "shanghai"
+  },
+  {
+    "rest": 80,
+    "fields": [
+      "T10",
+      "T10",
+      "D10"
+    ],
+    "source": "repeated-triple-build-up"
+  },
+  {
+    "rest": 96,
+    "fields": [
+      "T12",
+      "T12",
+      "D12"
+    ],
+    "source": "repeated-triple-build-up"
+  },
+  {
+    "rest": 128,
+    "fields": [
+      "T16",
+      "T16",
+      "D16"
+    ],
+    "source": "repeated-triple-build-up"
+  },
+  {
+    "rest": 144,
+    "fields": [
+      "T18",
+      "T18",
+      "D18"
+    ],
+    "source": "repeated-triple-build-up"
+  },
+  {
+    "rest": 152,
+    "fields": [
+      "T19",
+      "T19",
+      "D19"
+    ],
+    "source": "repeated-triple-build-up"
+  },
+  {
+    "rest": 160,
+    "fields": [
+      "T20",
+      "T20",
+      "D20"
+    ],
+    "source": "repeated-triple-build-up"
+  },
+  {
+    "rest": 48,
+    "fields": [
+      "S12",
+      "S12",
+      "D12"
+    ],
+    "source": "single-recovery-build-up"
+  },
+  {
+    "rest": 72,
+    "fields": [
+      "S18",
+      "S18",
+      "D18"
+    ],
+    "source": "single-recovery-build-up"
+  },
+  {
+    "rest": 76,
+    "fields": [
+      "S19",
+      "S19",
+      "D19"
+    ],
+    "source": "single-recovery-build-up"
   }
 ]
-

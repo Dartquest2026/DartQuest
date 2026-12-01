@@ -895,3 +895,142 @@
  .custom-playing:is([data-game='t20-combo'],[data-game='triple-20-19-18-combo']) .custom-entry-status { display:none; }
  .custom-playing:is([data-game='t20-combo'],[data-game='triple-20-19-18-combo']) .score-keypad { grid-template-rows:28px minmax(0,1fr); gap:4px; }
 }
+/* Wall-tablet focus view: prominent checkout total and two rows of touch controls. */
+.custom-playing[data-game='focus-switch'] .focus-position-play { gap:12px; justify-content:space-between; }
+.custom-playing[data-game='focus-switch'] .focus-task { padding:12px; }
+.custom-playing[data-game='focus-switch'] .focus-rest { display:flex; align-items:center; gap:10px; }
+.custom-playing[data-game='focus-switch'] .focus-rest > small { font-size:11px; letter-spacing:1px; color:#9db9aa; }
+.custom-playing[data-game='focus-switch'] .focus-rest > strong { font-size:clamp(68px,20vw,100px); line-height:1; margin:0; color:#e0ffe9; letter-spacing:-2px; font-weight:700; }
+.custom-playing[data-game='focus-switch'] .focus-targets { margin:14px 0 4px; }
+.custom-playing[data-game='focus-switch'] .focus-targets strong { font-size:clamp(38px,12vw,64px); }
+.custom-playing[data-game='focus-switch'] .focus-targets:has(> span:nth-child(2):last-child) strong { font-size:clamp(54px,17vw,80px); }
+.focus-result-entry { display:grid; gap:10px; }
+.focus-result-entry > p { margin:0; color:#9fb5c2; font-size:11px; text-align:center; }
+.focus-target-checks { display:grid; gap:9px; }
+.custom-playing .focus-target-checks button { display:grid; gap:5px; align-content:center; min-height:68px; padding:10px 5px; border:1px solid #9dbbcf35; border-radius:16px; background:#192a34; color:#e0ecf4; }
+.focus-target-checks small { font-size:9px; color:#93aebd; }
+.focus-target-checks strong { font-size:21px; }
+.custom-playing .focus-target-checks button[aria-pressed='true'] { color:#bfffd7; background:#8be8b724; border-color:#8be8b780; box-shadow:inset 0 0 16px #8be8b70a; }
+.custom-playing[data-game='focus-switch'] .focus-result-buttons button { min-height:62px; }
+.custom-playing[data-game='focus-switch'] .training-visit-actions { height:36px; }
+.custom-playing[data-game='focus-switch'] .custom-play-footer { margin-top:8px; flex-basis:48px; }
+.focus-accuracy { margin:18px 0; }
+.focus-accuracy h3 { color:#acccbb; font-size:12px; }
+.focus-position-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:8px; }
+.focus-position-stats > div { display:grid; gap:9px; padding:14px 6px; text-align:center; border:1px solid #8be8b72e; background:#12231f; border-radius:14px; }
+.focus-position-stats span,.focus-accuracy > p { color:#98b3c2; font-size:11px; }
+.focus-position-stats strong { color:#dfefe8; font-size:21px; }
+.focus-position-stats b { color:#9ce1b8; font-size:14px; }
+.focus-field-stats > div { display:flex; justify-content:space-between; gap:10px; padding:12px 4px; border-bottom:1px solid #ffffff10; font-size:12px; }
+@media(max-height:650px) {
+ .custom-playing[data-game='focus-switch'] > .training-page-header { min-height:32px; }
+ .custom-playing[data-game='focus-switch'] .custom-play-hud { flex-basis:62px; }
+ .custom-playing[data-game='focus-switch'] .focus-position-play { gap:7px; }
+ .custom-playing[data-game='focus-switch'] .focus-task { padding:8px 10px; }
+ .custom-playing[data-game='focus-switch'] .focus-rest > strong { font-size:58px; }
+ .custom-playing[data-game='focus-switch'] .focus-targets { margin:6px 0 2px; }
+ .custom-playing[data-game='focus-switch'] .focus-targets strong { font-size:37px; }
+ .custom-playing[data-game='focus-switch'] .focus-targets:has(> span:nth-child(2):last-child) strong { font-size:48px; }
+ .custom-playing .focus-target-checks button { min-height:50px; gap:2px; padding:5px; }
+ .focus-target-checks strong { font-size:18px; }
+ .focus-result-entry,.focus-target-checks { gap:7px; }
+ .custom-playing[data-game='focus-switch'] .focus-result-buttons button { min-height:48px; font-size:10px; }
+ .custom-playing[data-game='focus-switch'] .training-visit-actions { height:28px; }
+ .custom-playing[data-game='focus-switch'] .custom-play-footer { margin-top:2px; }
+ .custom-playing.custom-final-entry[data-game='focus-switch'] > .training-page-header { display:none; }
+ .custom-playing.custom-final-entry[data-game='focus-switch'] .focus-rest > strong { font-size:44px; }
+ .custom-playing.custom-final-entry[data-game='focus-switch'] .focus-targets strong { font-size:32px; }
+ .custom-playing.custom-final-entry[data-game='focus-switch'] .focus-targets { margin-top:3px; }
+}
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-task { padding:7px 10px; }
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-rest > strong { font-size:44px; }
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-targets,
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-targets:has(> span:nth-child(2):last-child) { margin:4px 0 0; }
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-targets strong,
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-targets:has(> span:nth-child(2):last-child) strong { font-size:38px; }
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-target-checks button { min-height:50px; padding:5px; }
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-result-buttons button { min-height:48px; }
+.custom-playing.custom-final-entry[data-game='focus-switch'] .focus-result-entry > p { display:none; }
+@media(max-height:650px) { .custom-playing[data-game='focus-switch'] .focus-result-entry > p { display:none; } }
+@media(max-height:650px) {
+ .custom-playing[data-game='focus-switch'] .focus-position-play { padding:0; gap:5px; }
+ .custom-playing[data-game='focus-switch'] .focus-task { padding:6px 10px; }
+}
+@media(max-height:650px) { .custom-playing[data-game='focus-switch'] .focus-task { padding:4px 10px; } }
+@media(max-height:650px) {
+ .custom-playing.custom-final-entry[data-game='focus-switch'] .custom-timed-final-note > span,
+ .custom-playing.custom-final-entry[data-game='focus-switch'] .focus-help { display:none; }
+}
+/* Use the open space in Focuswechsel for larger, higher touch controls. */
+.custom-playing[data-game='focus-switch'] .custom-play-inputs {
+ container-type:size;
+ container-name:focus-space;
+}
+.custom-playing[data-game='focus-switch'] .focus-position-play {
+ justify-content:flex-start;
+ gap:20px;
+ padding:0;
+}
+.custom-playing[data-game='focus-switch'] .focus-task-caption {
+ position:relative;
+ justify-content:center;
+}
+.custom-playing[data-game='focus-switch'] .focus-task-caption > span:first-child {
+ position:absolute;
+ top:0;
+ left:0;
+ max-width:76px;
+ font-size:10px;
+}
+.custom-playing[data-game='focus-switch'] .focus-rest {
+ position:relative;
+ display:grid;
+ place-items:center;
+ gap:0;
+ padding:4px 22px;
+ min-width:112px;
+ border:1px solid #a3ecc16b;
+ border-radius:18px;
+ background:linear-gradient(150deg,#8be8b70d,#8be8b703);
+ box-shadow:inset 0 0 20px #8be8b708,0 0 14px #8be8b70b;
+}
+.custom-playing[data-game='focus-switch'] .focus-rest > small {
+ position:absolute;
+ top:-6px;
+ left:50%;
+ transform:translateX(-50%);
+ padding:0 7px;
+ background:#14282a;
+ font-size:9px;
+ line-height:12px;
+ color:#b3ddc6;
+}
+.custom-playing[data-game='focus-switch'] .focus-rest > strong { letter-spacing:0; text-align:center; }
+.custom-playing[data-game='focus-switch'] .focus-targets { margin-top:8px; }
+.custom-playing[data-game='focus-switch'] .focus-target-checks button { min-height:50px; }
+.custom-playing[data-game='focus-switch'] .focus-result-buttons button { min-height:48px; }
+.custom-playing[data-game='focus-switch'] .custom-play-footer {
+ margin-top:0;
+ padding:0 0 6px;
+ flex-basis:54px;
+ align-items:center;
+}
+@container focus-space (min-height:300px) {
+ .custom-playing[data-game='focus-switch'] .focus-target-checks button { min-height:65px; }
+ .custom-playing[data-game='focus-switch'] .focus-result-buttons button { min-height:62px; }
+ .custom-playing[data-game='focus-switch'] .focus-target-checks strong { font-size:22px; }
+ .custom-playing[data-game='focus-switch'] .focus-result-buttons button { font-size:12px; }
+}
+@container focus-space (min-height:420px) {
+ .custom-playing[data-game='focus-switch'] .focus-target-checks button { min-height:88px; }
+ .custom-playing[data-game='focus-switch'] .focus-result-buttons button { min-height:80px; }
+ .custom-playing[data-game='focus-switch'] .focus-target-checks strong { font-size:25px; }
+ .custom-playing[data-game='focus-switch'] .focus-result-buttons button { font-size:14px; }
+}
+@container focus-space (max-height:299px) {
+ .custom-playing[data-game='focus-switch'] .focus-position-play { gap:3px; }
+ .custom-playing[data-game='focus-switch'] .focus-task { padding:0 8px; }
+ .custom-playing[data-game='focus-switch'] .focus-rest { padding:1px 18px; }
+ .custom-playing[data-game='focus-switch'] .focus-task-caption > span:first-child { max-width:60px; font-size:9px; }
+ .custom-playing[data-game='focus-switch'] .focus-targets { margin-top:4px; }
+}

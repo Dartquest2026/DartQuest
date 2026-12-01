@@ -1,3 +1,4 @@
+import TrainingStartCountdown from './TrainingStartCountdown'
 import { standardVisitCount } from './standardVisits'
 import useCountdownAudio from './useCountdownAudio'
 import {unlockTrainingAudio} from './trainingAudio'
@@ -67,6 +68,7 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   const [taskIndex,setTaskIndex]=useState(()=>initialSession?.taskIndex??0),task=tasks[taskIndex]
   const [states,setStates]=useState(()=>initialSession?.states??players.map(()=>makeState(tasks[0])))
   const [active,setActive]=useState(()=>initialSession?.activePlayerIndex??0),[score,setScore]=useState(()=>initialSession?.score??''),[checkoutPrompt,setCheckoutPrompt]=useState(()=>initialSession?.checkoutPrompt??null),[history,setHistory]=useState(()=>initialSession?.undoHistory??[]),[notice,setNotice]=useState(()=>initialSession?.notice??''),[result,setResult]=useState(null),[taskResult,setTaskResult]=useState(()=>initialSession?.taskResult??null)
+  const [nextCountdown,setNextCountdown]=useState(false)
   const [pausedAt,setPausedAt]=useState(()=>initialSession?.pausedAt??null)
   const timerDeadline=useRef(initialSession?.timerDeadline??null)
   function togglePause(){if(pendingAction)return;const now=Date.now();if(pausedAt==null){if(timed&&seconds>0)timerDeadline.current??=now+seconds*1000;setPausedAt(now)}else {const gap=Math.max(0,now-pausedAt);if(timed&&seconds>0)timerDeadline.current=(timerDeadline.current??pausedAt+seconds*1000)+gap;setTaskStartedAt(value=>value+gap);setPausedAt(null)}}
@@ -91,7 +93,8 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   async function finish(next){const final=sessionResult(next);clearActiveTrainingSession(activeProfile?.id);setResult(final);if(players.length===1)await saveTrainingSession(activeProfile?.id,final)}
   function endTimedTask(next){if(taskIndex===tasks.length-1)void finish(next);else void completePlanTask(next)}
   async function completePlanTask(next){setTaskResult({title:task.title,nextTitle:tasks[taskIndex+1].title});if(players.length===1)await saveTrainingSession(activeProfile?.id,sessionResult(next))}
-  function continuePlan(){timerDeadline.current=null;setPausedAt(null);unlockTrainingAudio();setFinalActionUsed(false);expiredRef.current=false;const nextIndex=taskIndex+1;setTaskIndex(nextIndex);setStates(players.map(()=>makeState(tasks[nextIndex])));setActive(0);setHistory([]);setNotice('');setScore('');setTaskResult(null);setTaskStartedAt(Date.now());setSeconds(tasks[nextIndex].type==='randomCheckout'&&tasks[nextIndex].configuration.goalType!=='checkoutCount'?tasks[nextIndex].configuration.minutes*60:0)}
+  function continuePlan(){setNextCountdown(true)}
+  function beginNextTask(){setNextCountdown(false);timerDeadline.current=null;setPausedAt(null);unlockTrainingAudio();setFinalActionUsed(false);expiredRef.current=false;const nextIndex=taskIndex+1;setTaskIndex(nextIndex);setStates(players.map(()=>makeState(tasks[nextIndex])));setActive(0);setHistory([]);setNotice('');setScore('');setTaskResult(null);setTaskStartedAt(Date.now());setSeconds(tasks[nextIndex].type==='randomCheckout'&&tasks[nextIndex].configuration.goalType!=='checkoutCount'?tasks[nextIndex].configuration.minutes*60:0)}
   function commit(nextState,label=''){if(expiredRef.current)setFinalActionUsed(true);setHistory(current=>[...current,{states:structuredClone(states),active,notice}]);let next=states.map((item,index)=>index===active?nextState:item);setNotice(label);setCheckoutPrompt(null);if(task.type==='randomCheckout'&&players.length>1){if(active===0)next[1]={...next[1],currentTarget:state.currentTarget};else next[0]={...next[0],currentTarget:nextState.currentTarget}}setStates(next);const completed=nextState.complete;if(task.type==='bullFinisher'&&players.length>1&&next.some(item=>item.complete)){const equalVisits=Math.max(...next.filter(item=>item.complete).map(item=>item.totalVisits));const waiting=next.findIndex(item=>item.totalVisits<equalVisits);if(waiting<0){finish(next);return}setActive(waiting);return}if(completed){if(players.length>1){finish(next);return}if(taskIndex===tasks.length-1)finish(next);else void completePlanTask(next);return}if(players.length>1&&!(task.type==='randomCheckout'&&nextState.currentVisit>1))setActive((active+1)%players.length)}
   function submit201(){const points=Number(score);if(!Number.isInteger(points)||points<0||points>180)return;const options=get201CheckoutDartCounts(state);if(points===state.remaining&&options.length){setCheckoutPrompt({points,options});return}commit(record201Visit(state,{score:points}),'AUFNAHME ERFASST');setScore('')}
   function checkout201(darts){if(!get201CheckoutDartCounts(state).includes(darts))return;commit(record201Visit(state,{score:state.remaining,darts,checkout:true}),`CHECKOUT · ${darts} DART${darts>1?'S':''}`);setScore('')}
@@ -100,6 +103,7 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   function leaveForLater(){setLeavePrompt(false);onExit()}
   function endTraining(){clearActiveTrainingSession(activeProfile?.id);setLeavePrompt(false);onExit()}
 
+  if(nextCountdown)return <TrainingStartCountdown onCancel={()=>setNextCountdown(false)} onComplete={beginNextTask}/>
   if(result)return <main className="training-results"><header><span>DARTQUEST TRAINING</span><h1>Training beendet</h1></header>{result.playerResults.map(player=><section key={player.playerId}><h2>{player.playerName}</h2><strong>{task.title}</strong><small>{task.type==='201'?`${player.rawData.successes} Erfolge · Ø ${get201Average(player.rawData).toFixed(2)}`:task.type==='bullFinisher'?`${player.rawData.points} Punkte · ${player.rawData.totalVisits} Aufnahmen`:`${player.rawData.successes}/${player.rawData.attempts.length} Checkouts · ${player.rawData.perfectCheckouts} perfekt`}</small></section>)}<button onClick={onExit}>TRAINING VERLASSEN</button></main>
 
   const randomDarts=task.type==='randomCheckout'?getRandomCheckoutDartOptions(state):[]
@@ -119,8 +123,9 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
 function StandardTraining({activeProfile,players,onBack}){
   const normalized=useMemo(()=>players?.length?players.map((p,i)=>({...p,id:p.id??i+1,name:p.name?.trim()||`Spieler ${i+1}`})):[{id:1,name:activeProfile?.name||'Spieler 1',color:'#42e695'}],[activeProfile,players])
   const [view,setView]=useState('builder'),[tasks,setTasks]=useState([]),[resumeSession,setResumeSession]=useState(null),[activeSession]=useState(()=>loadActiveTrainingSession(activeProfile?.id))
+  if(view==='countdown')return <TrainingStartCountdown onCancel={()=>setView('builder')} onComplete={()=>{clearActiveTrainingSession(activeProfile?.id);setView('game')}}/>
   if(view==='game')return <Game tasks={tasks} players={resumeSession?.players??normalized} activeProfile={activeProfile} initialSession={resumeSession} onExit={onBack}/>
-  return <Builder onBack={onBack} activeSession={activeSession} onResume={()=>{unlockTrainingAudio();setTasks(activeSession.plan);setResumeSession(activeSession);setView('game')}} onStart={plan=>{unlockTrainingAudio();clearActiveTrainingSession(activeProfile?.id);setResumeSession(null);setTasks(plan);setView('game')}}/>
+  return <Builder onBack={onBack} activeSession={activeSession} onResume={()=>{unlockTrainingAudio();setTasks(activeSession.plan);setResumeSession(activeSession);setView('game')}} onStart={plan=>{unlockTrainingAudio();setResumeSession(null);setTasks(plan);setView('countdown')}}/>
 }
 
 export default function Training({activeProfile,players,onBack}) {

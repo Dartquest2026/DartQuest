@@ -1,0 +1,5 @@
+.training-start-countdown { height:100%; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:24px; box-sizing:border-box; color:#dff5e9; background:radial-gradient(ellipse at center,#18372b,#0b1118 70%); }
+.training-start-countdown > span { color:#9dbdb0; letter-spacing:2px; font-size:12px; text-align:center; }
+.training-start-countdown > strong { font-family:Inter,sans-serif; font-size:clamp(100px,28vw,190px); font-weight:600; line-height:1; color:#b1f2ce; font-variant-numeric:tabular-nums; text-shadow:0 0 32px #8be8b720; }
+.training-start-countdown > p { font-size:14px; color:#a5bbc8; text-align:center; }
+.training-start-countdown > button { min-width:150px; min-height:48px; padding:12px; border:1px solid #8be8b740; background:#17252d; color:#bcd5c8; border-radius:14px; }
