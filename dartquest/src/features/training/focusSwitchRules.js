@@ -1,3 +1,4 @@
+import {nextPersistentTargets} from './focusPersistentTargets.js'
 import {FOCUS_CHECKOUT_ROUTES} from './focusCheckoutRoutes.js'
 import { beginTimedFinalEntry, remainingSeconds } from './customTrainingRules.js'
 import { isPaused, rememberVisit } from './trainingVisits.js'
@@ -48,6 +49,7 @@ export function createFocusTask(size=2, previous=null, random=Math.random, attem
 }
 export function normalizeFocusRun(run) {
  if(run?.game!==FOCUS_GAME||!['playing','final-entry'].includes(run.phase))return run
+ if(run.focusVersion===2)return {...run,visitBlockedUntil:null}
  const supported=run.focusTask?.kind!=='single'&&FOCUS_CHECKOUT_ROUTES.some(task=>task.fields.length===(run.focusSize===3?3:2)&&task.rest===run.focusTask?.rest&&task.fields.join('|')===run.focusTask?.fields?.join('|'))
  return {...run,visitBlockedUntil:null,focusTask:supported?run.focusTask:createFocusTask(run.focusSize,null,Math.random,run.focusAttempts)}
 }
@@ -68,8 +70,8 @@ export function enterFocusResult(run,result,now=Date.now(),random=Math.random) {
  if(!['playing','final-entry'].includes(current.phase)||(current.phase==='final-entry'&&current.visits.length>current.finalVisitBase))return run
  const task=current.focusTask
  if(!task)return run
- const attempt={...task,fields:[...task.fields],hits,...(targetHits?{targetHits:[...targetHits]}:{})}
- return rememberVisit(run,{...current,focusAttempts:[...(current.focusAttempts??[]),attempt],visits:[...current.visits,{successful:hits===size?1:0,failed:hits===size?0:1}],focusTask:createFocusTask(size,task,random,[...(current.focusAttempts??[]),attempt]),visitBlockedUntil:null})
+ const attempt={...task,...(run.focusVersion===2?{rest:task.fields.reduce((sum,field)=>sum+focusFieldPoints(field),0)}:{}),fields:[...task.fields],hits,...(targetHits?{targetHits:[...targetHits]}:{})}
+ return rememberVisit(run,{...current,focusAttempts:[...(current.focusAttempts??[]),attempt],visits:[...current.visits,{successful:hits===size?1:0,failed:hits===size?0:1}],focusTask:run.focusVersion===2?nextPersistentTargets(task,targetHits??task.fields.map(()=>hits===size),[...(current.focusAttempts??[]),attempt],random):createFocusTask(size,task,random,[...(current.focusAttempts??[]),attempt]),visitBlockedUntil:null})
 }
 
 export function focusPositionStats(run) {

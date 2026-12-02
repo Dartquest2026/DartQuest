@@ -1,4 +1,5 @@
-import {createFocusTask,normalizeFocusRun} from './focusSwitchRules'
+import {nextPersistentTargets} from './focusPersistentTargets.js'
+import {normalizeFocusRun} from './focusSwitchRules'
 import { trainingStorage } from './freeTrainingSession'
 import { applyTrainingResets } from './trainingStatControls'
 import { supabase } from '../../lib/supabase'
@@ -33,7 +34,7 @@ export async function startCustomRun(userId, game, minutes, options = {}) {
     startedAt = Date.now(); endAt = startedAt + serverDuration
   }
   const run = { visitVersion: 1, visits: [], pausedMs: 0, id, game, minutes, startedAt, endAt: around ? null : endAt, doubleBull: 0, singleBull: 0, entries: [], score: '', choosing: false, phase: 'playing', favoriteDouble: options.favoriteDouble ?? 16, favoriteComboCount: 0, route: options.route ?? [16, 8, 4], routeThrows: [], ...(around ? { includeBull: Boolean(options.includeBull), misses: 0 } : {}) }
-  if(game==='focus-switch'){run.focusSize=options.focusSize===3?3:2;run.focusTask=createFocusTask(run.focusSize);run.focusAttempts=[]}
+  if(game==='focus-switch'){run.focusVersion=2;run.focusSize=3;run.focusTask=nextPersistentTargets();run.focusAttempts=[]}
   saveCustomRun(userId, run)
   return run
 }

@@ -1,7 +1,8 @@
 import {useState} from 'react'
 import {focusStats,focusVariant,focusPositionStats} from './focusSwitchRules'
 
-export function FocusOptions({value=2,onChange,disabled=false}) {
+export function FocusOptions({value=2,onChange,disabled=false,history=false}) {
+ if(!history)return <p className="focus-options">Drei Ziele · Treffer wechseln · Nach drei Fehlversuchen ein neues Ziel</p>
  return <div className="focus-options"><span className="bulls-eyebrow">ZIELFELDER PRO AUFGABE</span><div className="training-chips">{[2,3].map(size=><button key={size} disabled={disabled} aria-pressed={size===value} onClick={()=>onChange(size)}>{focusVariant(size)}</button>)}</div></div>
 }
 
@@ -13,7 +14,7 @@ export function FocusAccuracy({run}) {
 
 export function FocusDetails({run,showEntries=false}) {
  const stats=focusStats(run)
- return <><p>{focusVariant(stats.size)} · Maximal drei Pfeile pro Aufgabe</p><div className="statistics-grid">{stats.counts.map((count,hits)=><div key={hits}><span>{hits===stats.size?'COMBO GESCHAFFT':`${hits} GETROFFEN`}</span><strong>{count}</strong></div>)}<div><span>ERFOLGSQUOTE</span><strong>{stats.accuracy.toLocaleString('de-DE',{maximumFractionDigits:1})} %</strong></div></div><FocusAccuracy run={run}/>{showEntries&&<details><summary>Alle Aufgaben anzeigen</summary><ol>{(run.focusAttempts??[]).map((attempt,index)=><li key={index}>{attempt.kind==='single'?'Single-Runde · ':''}{attempt.fields.join(' → ')}{attempt.kind==='single'?'':` · Rest ${attempt.rest}`} · {Array.isArray(attempt.targetHits)?attempt.fields.map((field,i)=>`${field} ${attempt.targetHits[i]?'✓':'–'}`).join(' · '):attempt.hits===stats.size?'Combo geschafft':`${attempt.hits} getroffen`}</li>)}</ol></details>}</>
+ return <><p>{focusVariant(stats.size)} · Maximal drei Pfeile pro Aufgabe</p><div className="statistics-grid">{stats.counts.map((count,hits)=><div key={hits}><span>{hits===stats.size?'COMBO GESCHAFFT':`${hits} GETROFFEN`}</span><strong>{count}</strong></div>)}<div><span>ERFOLGSQUOTE</span><strong>{stats.accuracy.toLocaleString('de-DE',{maximumFractionDigits:1})} %</strong></div></div><FocusAccuracy run={run}/>{showEntries&&<details><summary>Alle Aufgaben anzeigen</summary><ol>{(run.focusAttempts??[]).map((attempt,index)=><li key={index}>{attempt.kind==='single'?'Single-Runde · ':''}{attempt.fields.join(' → ')}{attempt.kind==='single'||attempt.kind==='switch'?'':` · Rest ${attempt.rest}`} · {Array.isArray(attempt.targetHits)?attempt.fields.map((field,i)=>`${field} ${attempt.targetHits[i]?'✓':'–'}`).join(' · '):attempt.hits===stats.size?'Combo geschafft':`${attempt.hits} getroffen`}</li>)}</ol></details>}</>
 }
 
 export default function FocusSwitchPlay({run,onResult}) {
@@ -26,8 +27,7 @@ export default function FocusSwitchPlay({run,onResult}) {
  function confirm(){onResult(count?selected:selected.map(()=>true))}
  return <div className="focus-play focus-position-play">
   <div className={`focus-task${easy?' is-easy-round':''}`}>
-   <div className="focus-task-caption"><span>{easy?'Single-Aufbau':focusVariant(stats.size)}</span><span className="focus-rest"><small>REST</small><strong>{run.focusTask.rest}</strong></span></div>
-   <div className="focus-targets" aria-label="Aktuelle Zielfolge">{run.focusTask.fields.map((field,index)=><span key={index}><strong>{field}</strong>{index<stats.size-1&&<b aria-hidden="true">→</b>}</span>)}</div>
+   <div className="focus-sticky-targets" aria-label="Aktuelle Zielfolge">{run.focusTask.fields.map((field,index)=><div key={index} data-misses={run.focusTask.misses?.[index]??0}><small>ZIEL {index+1}</small><strong>{field}</strong>{run.focusVersion===2&&<><span className="focus-miss-meter" aria-label={(run.focusTask.misses?.[index]??0)+' von 3 Fehlversuchen'}>{[0,1,2].map(n=><i key={n} className={n<(run.focusTask.misses?.[index]??0)?'is-filled':''}/>)}</span><em>{run.focusTask.misses?.[index]===2?'Letzter Versuch':(run.focusTask.misses?.[index]??0)+' / 3'}</em></>}</div>)}</div>
   </div>
   <div className="focus-result-entry">
    <p>Getroffene Felder markieren und speichern.</p>

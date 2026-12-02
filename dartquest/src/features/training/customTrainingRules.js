@@ -5,7 +5,7 @@ export const CUSTOM_GAMES = [
   { id: 'favorite-double', title: 'Favoriten Doppel', description: 'Dein Lieblingsdoppel mit dem ersten Dart treffen und die Serie fortsetzen.' },
   { id: 'double-route', title: 'Doppelweg', description: 'Drei Doppel in fester Reihenfolge – ein Punkt pro Treffer.' },
   { id: 'around-the-clock', title: 'Around the Clock', description: '1 bis 20, optional mit Bull. Nur Fehlwürfe zählen und die Zeit vergleichen.' },
-  { id:'focus-switch', title:'Fokuswechsel', description:'Zufällige Zweier- oder Dreier-Folgen in Reihenfolge treffen.' },
+  { id:'focus-switch', title:'Fokuswechsel', description:'Drei wechselnde Ziele. Treffer wechseln sofort, Fehlwürfe nach drei Aufnahmen.' },
 ]
 export const DOUBLE_ROUTES = [[20, 10, 5], [16, 8, 4], [12, 6, 3], [4, 2, 1]]
 export const DEFAULT_ROUTE = DOUBLE_ROUTES[1]

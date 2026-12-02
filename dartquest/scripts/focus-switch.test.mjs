@@ -98,3 +98,40 @@ test('preferred table routes include every requested setup field and correct Bul
  for(const route of FOCUS_CHECKOUT_ROUTES.filter(route=>route.rest>=101&&route.rest<=120&&route.fields.length===3))assert.ok(route.preferred)
  assert.ok(FOCUS_CHECKOUT_ROUTES.some(route=>route.preferred&&route.fields.join(',')==='S1,S20,D20'))
 })
+
+
+test('persistent targets keep misses, replace hits and rotate after exactly three misses',async()=>{
+ const {nextPersistentTargets}=await import('../src/features/training/focusPersistentTargets.js')
+ const task={kind:'switch',fields:['T19','S20','D6'],misses:[0,0,0]}
+ let r={...run(3),focusVersion:2,focusTask:task}
+ r=enterFocusResult(r,[true,true,false],1,()=>.5)
+ assert.notEqual(r.focusTask.fields[0],'T19');assert.notEqual(r.focusTask.fields[1],'S20')
+ assert.equal(r.focusTask.fields[2],'D6');assert.equal(r.focusTask.misses[2],1)
+ r=enterFocusResult(r,[false,false,false],2,()=>.5)
+ assert.equal(r.focusTask.fields[2],'D6');assert.equal(r.focusTask.misses[2],2)
+ const before=r.focusTask
+ r=enterFocusResult(r,[false,false,false],3,()=>.5)
+ assert.notEqual(r.focusTask.fields[2],'D6');assert.equal(r.focusTask.misses[2],0)
+ r=undoVisit(r,4);assert.deepEqual(r.focusTask,before)
+ assert.deepEqual(normalizeFocusRun(r).focusTask,before)
+ assert.equal(nextPersistentTargets().fields.length,3)
+})
+test('persistent variant balance and double positions respect retained fields',async()=>{
+ const {nextPersistentTargets,focusPattern}=await import('../src/features/training/focusPersistentTargets.js')
+ let seed=8123;const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+ const attempts=[],counts={single:0,mixed:0,'two-triples':0},positions=new Set()
+ let task=nextPersistentTargets(null,null,attempts,random)
+ for(let n=0;n<600;n++){
+  const type=focusPattern(task.fields);counts[type]++
+  const doubles=task.fields.filter(f=>f.startsWith('D'))
+  assert.ok(doubles.length<=1)
+  if(doubles.length)positions.add(task.fields.findIndex(f=>f.startsWith('D')))
+  const mask=Array(3).fill(true)
+  attempts.push({...task,targetHits:mask})
+  task=nextPersistentTargets(task,mask,attempts,random)
+ }
+ assert.equal(positions.size,3)
+ assert.ok(Math.max(...Object.values(counts))-Math.min(...Object.values(counts))<=1)
+ const history=Array.from({length:10},()=>({fields:['S20','S20','S20'],targetHits:[true,true,true]}))
+ for(let n=0;n<30;n++)assert.ok(!nextPersistentTargets(null,null,history,random).fields.includes('S20'))
+})

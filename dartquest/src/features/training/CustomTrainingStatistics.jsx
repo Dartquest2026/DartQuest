@@ -14,7 +14,7 @@ import { loadCustomHistory, localCustomHistory } from './customTrainingStorage'
 import CustomTrainingDetails, { RouteBreakdown } from './CustomTrainingDetails'
 import './CustomTraining.css'
 
-export default function CustomTrainingStatistics({ activeProfile, freeTraining = false, initialGame, initialMinutes = 15, initialFocusSize = 2, initialIncludeBull = false, onBack }) {
+export default function CustomTrainingStatistics({ activeProfile, freeTraining = false, initialGame, initialMinutes = 15, initialFocusSize = 3, initialIncludeBull = false, onBack }) {
   const [game, setGame] = useState(initialGame ?? null)
   const [minutes, setMinutes] = useState(initialMinutes)
   const [focusSize,setFocusSize]=useState(initialFocusSize)
@@ -39,7 +39,7 @@ export default function CustomTrainingStatistics({ activeProfile, freeTraining =
     {offline && <p role="status">Offline: Gespeicherter Verlauf auf diesem Gerät.</p>}
     {!game ? <div className="statistics-games">{CUSTOM_GAMES.map(g => <button key={g.id} onClick={() => {setGame(g.id);setMinutes(15)}}><strong>{g.title}</strong><small>{history.filter(r => r.game === g.id).length} Durchläufe</small></button>)}</div> : <>
       <>{isAroundClock(game) ? <AroundClockOptions value={includeBull} onChange={setIncludeBull}/> : <div className="training-chips">{DURATIONS.map(m => <button key={m} aria-pressed={m === minutes} onClick={() => setMinutes(m)}>{m} Min.</button>)}</div>}</>
-      {game==='focus-switch'&&<FocusOptions value={focusSize} onChange={setFocusSize}/>}
+      {game==='focus-switch'&&<FocusOptions history value={focusSize} onChange={setFocusSize}/>}
       {isAroundClock(game) ? <><h2>BESTLEISTUNGEN · {aroundVariant(includeBull)}</h2><div className="statistics-grid"><div><span>WENIGSTE FEHLWÜRFE</span><strong>{clockBest.misses ?? '–'}</strong></div><div><span>SCHNELLSTE ZEIT</span><strong>{clockBest.elapsedMs === null ? '–' : formatElapsed(clockBest.elapsedMs)}</strong></div><div><span>DURCHLÄUFE</span><strong>{rows.length}</strong></div></div></> : game === 'favorite-double' ? <><h2>BESTLEISTUNGEN · {minutes} MINUTEN</h2><div className="statistics-grid">{favoriteBest.filter(metric=>metric.id!=='visits').map(metric=><div key={metric.id}><span>{metric.label.toUpperCase()}</span><strong>{metric.record ? metric.format(metric.value(metric.record)) : 0}</strong>{metric.record && metric.detail && <small className="record-double-context">{metric.detail(metric.record)}</small>}</div>)}</div></> : <><h2>BESTLEISTUNGEN · {minutes} MINUTEN</h2><div className="statistics-grid"><div><span>{game==='focus-switch'?'MEISTE COMBOS':game === 'double-route' ? 'MEISTE TREFFER' : 'GESAMTPUNKTE'}</span><strong>{best.points}</strong></div>{isSeriesGame(game) && <><div><span>LÄNGSTE SERIE</span><strong>{best.longest}{game === 'favorite-double' ? ' Treffer' : ''}</strong></div><div><span>BESTE SERIENPUNKTE</span><strong>{best.bestSeries}</strong></div></>}</div></>}
 
       <div className={`training-timeline-module${activeProfile?.id ? ' has-friend-tools' : ''}`}>{!freeTraining && <TrainingFriendComparison key={`${activeProfile?.id}-${game}`} userId={activeProfile?.id} game={game} onComparison={setComparison}/>}
