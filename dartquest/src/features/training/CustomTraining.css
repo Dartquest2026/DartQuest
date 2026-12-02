@@ -1037,13 +1037,13 @@
 
 /* Persistent focus targets: large fields, no checkout total. */
 .focus-sticky-targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
-.focus-sticky-targets>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:16px 3px;border:1px solid #8ce8bb55;border-radius:16px;background:linear-gradient(145deg,#8ce8bb0f,#101d2408);box-shadow:inset 0 0 20px #8ce8bb06}
-.focus-sticky-targets small{font-size:10px;letter-spacing:.1em;color:#9eb8c6}
-.focus-sticky-targets strong{font-size:clamp(32px,8vw,64px);line-height:1.5;color:#b8ffdc;letter-spacing:-.03em}
+.focus-sticky-targets>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:24px 3px;border:1px solid #8ce8bb55;border-radius:16px;background:linear-gradient(145deg,#8ce8bb0f,#101d2408);box-shadow:inset 0 0 20px #8ce8bb06}
+.focus-sticky-targets small{font-size:12px;letter-spacing:.1em;color:#9eb8c6}
+.focus-sticky-targets strong{font-size:clamp(42px,12vw,96px);line-height:1.45;color:#b8ffdc;letter-spacing:-.05em}
 .focus-miss-meter{display:flex;gap:4px;width:76%;height:4px}
 .focus-miss-meter i{flex:1;background:#78919b30;border-radius:5px}
 .focus-miss-meter i.is-filled{background:#ffb579;box-shadow:0 0 7px #ffb57955}
 .focus-sticky-targets em{font-size:9px;color:#91a7b3;font-style:normal;margin-top:8px;white-space:nowrap}
 .focus-sticky-targets [data-misses='2']{border-color:#ffae777d;box-shadow:0 0 14px #ffae7712}
 .focus-sticky-targets [data-misses='2'] em{color:#ffbf91}
-@container focus-space (max-height:299px){.focus-sticky-targets>div{padding:5px 2px}.focus-sticky-targets strong{font-size:32px;line-height:1.2}.focus-sticky-targets em{margin-top:4px}.focus-sticky-targets{gap:6px}}
+@container focus-space (max-height:299px){.focus-sticky-targets>div{padding:6px 2px}.focus-sticky-targets strong{font-size:42px;line-height:1.15}.focus-sticky-targets em{margin-top:4px}.focus-sticky-targets{gap:6px}}
