@@ -156,21 +156,39 @@ export function canCheckoutWithDarts(score, dartCount) {
   return getAvailableCheckoutDartCounts(score).includes(dartCount)
 }
 
+// The advertised average includes the finish, not just scoring visits.
+const AI_SCORING_VALUES = [...new Set(DARTBOARD_HIT_VALUES.flatMap(first =>
+  DARTBOARD_HIT_VALUES.flatMap(second => DARTBOARD_HIT_VALUES.map(third => first + second + third))))].sort((a,b)=>a-b)
+
 export function createAiVisit(match, random = Math.random) {
   const score = match.players[1].score
-  const center = match.targetAverage
-  const checkoutChance = Math.max(0.06, Math.min(0.48, (center - 12) / 110))
-  if (score <= 50 && CHECKOUT_FINISH_VALUES.includes(score) && random() < checkoutChance) {
-    return { points: score, validCheckout: true, dartsUsed: center < 35 ? 2 + Math.floor(random() * 2) : 1 + Math.floor(random() * 3) }
+  const center = Math.max(1, Math.min(180, match.targetAverage))
+  const visits = (match.legVisits ?? []).filter(visit => visit.player === 1)
+  const darts = visits.reduce((total, visit) => total + visit.darts, 0)
+  // The opening visit establishes a small, stable leg-to-leg variation. It does
+  // not depend on the human's score, and survives reload and undo via history.
+  const opening = visits[0]
+  const variation = opening ? Math.max(-.06, Math.min(.06, (opening.points-center)/center*.15)) : 0
+  const legAverage = center * (1 + variation)
+  const plannedDarts = Math.max(3, Math.round(match.startScore * 3 / legAverage))
+  const left = plannedDarts - darts
+  const options = getAvailableCheckoutDartCounts(score)
+  if (left <= 3 && options.length) {
+    const dartsUsed = options.reduce((best,count) => Math.abs(count-left)<Math.abs(best-left)?count:best,options[0])
+    return { points: score, validCheckout: true, dartsUsed }
   }
-  if (score <= 170 && canCheckout(score) && random() < checkoutChance * 0.55) {
-    return { points: score, validCheckout: true, dartsUsed: center < 35 ? 3 : 1 + Math.floor(random() * 3) }
+  // Correct cumulative scoring gently, leaving room for natural visit variation.
+  const scored = match.startScore - score
+  const spread = 12 + center * .15
+  const desired = legAverage * (darts+3)/3 - scored + (random()+random()-1)*spread
+  let candidates = AI_SCORING_VALUES.filter(points => points <= 180 && score-points >= 2)
+  // Set up a legal finish with the number of darts remaining in the final visit.
+  if (left <= 6) {
+    const finalDarts = Math.max(1, Math.min(3, left-3))
+    const setups = candidates.filter(points => canCheckoutWithDarts(score-points,finalDarts))
+    if (setups.length) candidates = setups
   }
-  const spread = 18 + center * 0.22
-  let points = Math.round(center + (random() + random() - 1) * spread)
-  points = Math.max(0, Math.min(180, points))
-  const remainder = score - points
-  if (remainder < 2) points = Math.max(0, score - (2 + Math.floor(random() * 39)))
+  const points = candidates.reduce((best,value) => Math.abs(value-desired)<Math.abs(best-desired)?value:best,0)
   return { points, validCheckout: false, dartsUsed: 3 }
 }
 

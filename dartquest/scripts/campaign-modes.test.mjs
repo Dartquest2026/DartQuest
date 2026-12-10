@@ -687,3 +687,52 @@ test('Rivalen-Ergebnis passt auf kleine Displays ohne internen Scrollbereich', (
   assert.match(source, /<dt>Checkoutquote<\/dt>/)
   assert.match(source, /formatCheckoutStats\(leg\.successfulCheckouts/)
 })
+
+
+test('Rivalen halten den Ziel-Average inklusive Checkout über ganze Legs ein',()=>{
+ let seed=123
+ const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+ for(const level of [1,3,6,12,25]){
+  const averages=[]
+  for(let leg=0;leg<40;leg++){
+   let match=createRivalMatch('Test',level,501,1)
+   for(let turn=0;turn<150&&match.winner==null;turn++){
+    if(match.active===0)match=applyVisit(match,0)
+    else{
+     const visit=createAiVisit(match,random)
+     if(visit.validCheckout)assert.ok(isValidCheckoutAttempt(visit.points,visit.dartsUsed))
+     match=applyVisit(match,visit.points,visit.validCheckout,visit.dartsUsed)
+     assert.equal(match.visits.at(-1).bust,false)
+    }
+   }
+   assert.equal(match.winner,1)
+   const average=playerMatchStats(match.players[1]).average
+   averages.push(average)
+   assert.ok(Math.abs(average/match.targetAverage-1)<.1)
+  }
+  const mean=averages.reduce((a,b)=>a+b)/averages.length
+  assert.ok(Math.abs(mean/rivalAverageForLevel(level)-1)<.03)
+  assert.ok(new Set(averages).size>1)
+ }
+})
+test('Rivale 6 schlägt ein 25,9-Leg und hängt seine Stärke nicht vom Spieler ab',()=>{
+ let match=createRivalMatch('Test',6,501,1)
+ for(let turn=0;turn<100&&match.winner==null;turn++){
+  if(match.active===0)match=applyVisit(match,26)
+  else{
+   const visit=createAiVisit(match,()=>.5)
+   const other=structuredClone(match);other.players[0].score=2
+   assert.deepEqual(createAiVisit(other,()=>.5),visit)
+   match=applyVisit(match,visit.points,visit.validCheckout,visit.dartsUsed)
+  }
+ }
+ assert.equal(match.winner,1)
+ assert.ok(match.players[0].score>100)
+ assert.ok(playerMatchStats(match.players[1]).average>40)
+})
+test('KI-Checkout-Dartzahl passt auch bei hohen Finishes und Wiederaufnahme',()=>{
+ let match=createRivalMatch('Test',6,501,1)
+ match={...match,active:1,players:match.players.map((p,i)=>i===1?{...p,score:170}:p),legVisits:[{player:1,points:45,darts:3},{player:1,points:0,darts:33}]}
+ const visit=createAiVisit(JSON.parse(JSON.stringify(match)),()=>0)
+ assert.deepEqual(visit,{points:170,validCheckout:true,dartsUsed:3})
+})
