@@ -3,6 +3,29 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createFocusTask,focusFieldPoints,focusStats,enterFocusResult,normalizeFocusRun,focusPositionStats,focusAdaptation} from '../src/features/training/focusSwitchRules.js'
 import {undoVisit,toggleTrainingPause,visitStatistics} from '../src/features/training/trainingVisits.js'
+import {createObsThrowDetector} from '../src/features/training/obsThrowDetection.js'
+
+test('OBS camera counts stable additions once and waits for an empty board between visits', () => {
+ const size = 160
+ const empty = { size, pixels: new Uint8Array(size * size) }
+ const detector = createObsThrowDetector(empty)
+ const dart = { size, pixels: empty.pixels.slice() }
+ for (let y = 55; y < 59; y++) dart.pixels.fill(200, y * size + 65, y * size + 94)
+ const repeat = (frame, clearing = false) => Array.from({ length: 5 }, () => {
+  const event = detector.sample(frame, clearing)
+  if (event === 'clear') clearing = false
+  return event
+ }).filter(Boolean)
+
+ assert.equal(detector.sample(dart, false), null)
+ assert.deepEqual(repeat(empty), [])
+ assert.deepEqual(repeat(dart), ['throw'])
+ assert.deepEqual(repeat(dart), [])
+ assert.deepEqual(repeat(dart, true), [])
+ assert.deepEqual(repeat(empty), [])
+ assert.deepEqual(repeat(empty, true), ['clear'])
+ assert.deepEqual(repeat(dart), ['throw'])
+})
 const run=(size=2)=>({id:'focus',game:'focus-switch',focusSize:size,focusTask:createFocusTask(size),focusAttempts:[],visits:[],visitVersion:1,phase:'playing',endAt:900000,entries:[]})
 test('focus tasks are varied, mathematically correct with simple build-ups and double finishes',()=>{for(const size of [2,3]){let previous;const seen=new Set();for(let i=0;i<5000;i++){const task=createFocusTask(size,previous);assert.equal(task.fields.length,size);if(task.kind==='checkout')assert.ok(task.rest>=41&&task.rest<=170);assert.ok(task.fields.every(field=>!/^T[1-9]$/.test(field)));assert.equal(task.kind,'checkout');assert.match(task.fields.at(-1),/^D([1-9]|1[0-9]|20|B)$/);if(task.difficulty==='easy'){assert.ok(task.fields.slice(0,-1).every(f=>/^S[0-9]+$/.test(f)));assert.ok(task.rest>=41)}assert.equal(task.rest,task.fields.reduce((sum,label)=>sum+focusFieldPoints(label),0));if(previous)assert.notDeepEqual(task.fields,previous.fields);seen.add(task.fields.join('|'));previous=task}assert.ok(seen.size>30)}})
 test('identical random draws still avoid a direct repeat',()=>{const first=createFocusTask(2,null,()=>0);assert.notDeepEqual(createFocusTask(2,first,()=>0).fields,first.fields)})

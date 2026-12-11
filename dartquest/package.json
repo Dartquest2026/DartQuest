@@ -35,6 +35,7 @@
     "test:campaign-timer": "node --test scripts/campaign-timer.test.mjs",
     "test:time-challenge": "node --test scripts/time-challenge.test.mjs",
     "preview": "vite preview",
+    "preview:obs": "vite build --mode obs-lan && vite preview --mode obs-lan --host 0.0.0.0 --strictPort",
     "test:timed-final-entry-browser": "node scripts/timed-final-entry.browser.mjs",
     "test:bulls-final-entry-browser": "node scripts/bulls-final-entry.browser.mjs",
     "test:training-stat-controls-browser": "node scripts/training-stat-controls.browser.mjs",

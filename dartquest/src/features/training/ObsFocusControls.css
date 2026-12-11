@@ -1,0 +1,47 @@
+.obs-focus-controls {
+  position: relative;
+  align-self: center;
+  margin-inline-end: 0.5rem;
+}
+
+.obs-focus-panel {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 3;
+  width: min(17rem, 75vw);
+  padding: 0.75rem;
+  background: #14282a;
+  color: #fff;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  max-height: 65vh;
+  overflow: auto;
+}
+
+.obs-focus-controls summary {
+  cursor: pointer;
+}
+
+.obs-focus-controls form {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.obs-focus-controls label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.obs-focus-controls input {
+  width: 100%;
+}
+
+.obs-throw-camera video {
+  display: block;
+  width: 100%;
+  max-height: 10rem;
+  margin-block-start: 0.5rem;
+  object-fit: contain;
+}

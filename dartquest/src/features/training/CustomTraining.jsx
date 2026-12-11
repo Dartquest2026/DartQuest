@@ -3,6 +3,7 @@ import TrainingMetronome from './TrainingMetronome'
 import {METRONOME_TRAINING_GAMES} from './metronomeModel'
 import Metronome from './Metronome'
 import FocusSwitchPlay, {FocusOptions} from './FocusSwitch'
+import ObsFocusControls from './ObsFocusControls'
 import {enterFocusResult,focusVariant} from './focusSwitchRules'
 import FavoriteComboFrame from './FavoriteComboFrame'
 import TrainingScoreboard from './TrainingScoreboard'
@@ -247,7 +248,12 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
           </div>}
         </div>}
         {timedFinal && <button className="custom-bulls-finish" disabled={hasOpenEntry(run)} onClick={() => setRun(r => finishTimedFinalEntry(flushVisit(r,Date.now(),true)))}>FERTIG · ERGEBNIS SPEICHERN</button>}
-        <TrainingVisitActions run={run} now={now} onEmpty={()=>{triggerHaptic('light');setRun(r=>emptyVisit(r))}} onUndo={()=>setRun(r=>undoVisit(r))}/><footer className="custom-play-footer">{METRONOME_TRAINING_GAMES.includes(run.game)&&<TrainingMetronome key={`${run.id}-${run.phase}-${Boolean(run.pausedAt)}-${leave}`} userId={userId} freeTraining={freeTraining} disabled={isPaused(run)||run.phase!=='playing'||leave}/>}<button className="custom-exit" disabled={run.phase === 'saving' && !error} onClick={() => setLeave(true)}>TRAINING VERLASSEN</button></footer>
+        <TrainingVisitActions run={run} now={now} onEmpty={()=>{triggerHaptic('light');setRun(r=>emptyVisit(r))}} onUndo={()=>setRun(r=>undoVisit(r))}/>
+        <footer className="custom-play-footer">
+          {run.game === 'focus-switch' && run.phase === 'playing' && <ObsFocusControls key={run.id} fields={run.focusTask.fields} attempt={run.focusAttempts.length} active={!isPaused(run) && !leave && !isVisitLocked(run, now) && seconds > 0}/>}
+          {METRONOME_TRAINING_GAMES.includes(run.game)&&<TrainingMetronome key={`${run.id}-${run.phase}-${Boolean(run.pausedAt)}-${leave}`} userId={userId} freeTraining={freeTraining} disabled={isPaused(run)||run.phase!=='playing'||leave}/>}
+          <button className="custom-exit" disabled={run.phase === 'saving' && !error} onClick={() => setLeave(true)}>TRAINING VERLASSEN</button>
+        </footer>
       </section>}
 
     </>}
