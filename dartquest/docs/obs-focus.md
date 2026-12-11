@@ -24,8 +24,8 @@ Die Erkennung braucht einen sichtbaren, im Board bleibenden Pfeil. Abpraller und
 ## Test vom Handy im selben WLAN starten
 
 1. Starte im App-Ordner auf dem OBS-Rechner `npm run preview:obs`. Öffne dort `http://127.0.0.1:4173`. Falls Windows nach Netzwerkzugriff fragt, genügt das private Netzwerk.
-2. Starte **Fokuswechsel** mit genug Zeit für den Aufbau. Öffne **OBS**, verbinde den WebSocket und wähle **Handy koppeln**.
-3. Öffne den angezeigten Handy-Link auf dem Handy. Diese Fernbedienung zeigt den Status und startet oder beendet die Testfolge. Der Browser am Rechner muss geöffnet und sichtbar bleiben. Erlaub dort beim ersten Start den Kamerazugriff.
+2. Wähle im Trainingsplan **Mit OBS verbinden** und verbinde den WebSocket. Das Fenster zeigt den Handy-Link an. Lass das Fenster für den Test offen.
+3. Öffne am Handy in DartQuest ebenfalls **Mit OBS verbinden** und füge den Handy-Link ein. Du kannst den Link auch direkt im Handy-Browser öffnen. Die Fernbedienung zeigt den Status und startet oder beendet die Testfolge, noch bevor eine Trainingszeit läuft. Der Browser am Rechner muss sichtbar bleiben. Erlaub dort beim ersten Start den Kamerazugriff.
 4. Warte auf **Wurferkennung bereit**. Wirf dann nacheinander auf T20, Bullseye und D16.
 
 Die Kopplung läuft lokal im WLAN. Ein Handy-Link gilt, solange DartQuest auf dem Rechner die Kopplung aktiv hält. Nach Ablauf der Kopplung erzeugt DartQuest beim erneuten Aktivieren einen neuen Link. Die öffentliche App benötigt die lokale Vorschau für diesen Handy-Test.

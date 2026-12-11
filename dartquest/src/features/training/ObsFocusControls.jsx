@@ -6,14 +6,14 @@ import './ObsFocusControls.css'
 
 const TEST_FIELDS = ['T20', 'DB', 'D16']
 
-export default function ObsFocusControls({ fields, attempt, active }) {
+export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active, preflight = false }) {
   const [port, setPort] = useState('4455')
   const [password, setPassword] = useState('')
   const [connecting, setConnecting] = useState(false)
   const [status, setStatus] = useState({ connected: false, message: '' })
   const [camera, setCamera] = useState(false)
   const [test, setTest] = useState(false)
-  const [pairing, setPairing] = useState(false)
+  const [pairing, setPairing] = useState(preflight)
   const [cameraMessage, setCameraMessage] = useState('')
   const sequence = test ? TEST_FIELDS : fields
   const sequenceId = test ? 'test' : attempt
@@ -23,7 +23,7 @@ export default function ObsFocusControls({ fields, attempt, active }) {
   if (cursor.sequenceId !== sequenceId) setCursor({ sequenceId, throws: 0 })
   const index = Math.min(throws, sequence.length - 1)
   const scene = obsFocusScene(sequence[index])
-  const canAdvance = active && status.connected && !camera && index < sequence.length - 1
+  const canAdvance = !preflight && active && status.connected && !camera && index < sequence.length - 1
   const readyToTest = active && status.connected && !camera
 
   function startTest() {
@@ -42,8 +42,8 @@ export default function ObsFocusControls({ fields, attempt, active }) {
   useEffect(() => () => connection.current?.close(), [])
 
   useEffect(() => {
-    if (active && status.connected) connection.current?.focus(scene)
-  }, [active, sequenceId, index, scene, status.connected])
+    if (active && status.connected && (!preflight || test)) connection.current?.focus(scene)
+  }, [active, sequenceId, index, scene, status.connected, preflight, test])
 
   useEffect(() => {
     if (!canAdvance) return
@@ -81,9 +81,7 @@ export default function ObsFocusControls({ fields, attempt, active }) {
     setStatus({ connected: false, message: 'OBS-Verbindung getrennt.' })
   }
 
-  return <details className="obs-focus-controls">
-    <summary aria-label="OBS-Kamerafokus">OBS</summary>
-    <div className="obs-focus-panel">
+  const panel = <div className="obs-focus-panel">
       {!status.connected && !connecting
         ? <form onSubmit={connect}>
           <label>OBS-Port <input type="number" min="1" max="65535" required value={port} onChange={event => setPort(event.target.value)} /></label>
@@ -92,13 +90,13 @@ export default function ObsFocusControls({ fields, attempt, active }) {
         </form>
         : <button type="button" onClick={disconnect}>OBS trennen</button>}
       {status.connected && <>
-        <p>{test && 'Test · '}Pfeil {index + 1} · {sequence[index]} · {scene}</p>
+        {(!preflight || test) && <p>{test && 'Test · '}Pfeil {index + 1} · {sequence[index]} · {scene}</p>}
         {camera
           ? <button type="button" onClick={stopTest}>Kamera ausschalten</button>
           : <>
-            <button type="button" disabled={!active} onClick={() => setCamera(true)}>Kamera einschalten</button>
+            {!preflight && <button type="button" disabled={!active} onClick={() => setCamera(true)}>Kamera einschalten</button>}
             <button type="button" disabled={!active} onClick={startTest}>Kameratest T20 → Bullseye → D16</button>
-            <button type="button" disabled={!canAdvance} onClick={() => setCursor({ sequenceId, throws: index + 1 })}>Nächster Pfeil (F8)</button>
+            {!preflight && <button type="button" disabled={!canAdvance} onClick={() => setCursor({ sequenceId, throws: index + 1 })}>Nächster Pfeil (F8)</button>}
           </>}
         {camera && <ObsThrowCamera attempt={sequenceId} active={active} finished={throws >= sequence.length}
           onStatus={setCameraMessage}
@@ -125,5 +123,9 @@ export default function ObsFocusControls({ fields, attempt, active }) {
       </>}
       <p role="status">{status.message}</p>
     </div>
+  if (preflight) return panel
+  return <details className="obs-focus-controls">
+    <summary aria-label="OBS-Kamerafokus">OBS</summary>
+    {panel}
   </details>
 }

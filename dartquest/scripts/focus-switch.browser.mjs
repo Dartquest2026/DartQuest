@@ -39,6 +39,15 @@ try {for(const [width,height] of [[390,844],[375,600],[320,568],[768,1024]]){
  await page.evaluate(()=>{let qaUuid=0;crypto.randomUUID=()=> '00000000-0000-4000-8000-'+String(++qaUuid).padStart(12,'0');const values=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)}});window.qaPulses=0;window.AudioContext=class{state='running';currentTime=0;sampleRate=44100;destination={};resume(){this.state='running';return Promise.resolve()}createBuffer(){return{}}createBufferSource(){return{connect(){},disconnect(){},start(){}}}createOscillator(){return{frequency:{},connect(){},disconnect(){},start(){window.qaPulses++},stop(){}}}createGain(){return{gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}}}}})
  await page.route('http://localhost/focus-qa.js', route => route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:js}))
  await page.addScriptTag({url:'http://localhost/focus-qa.js',type:'module'});await page.evaluate(()=>window.openFocus());await page.clock.pauseAt(new Date('2026-11-09T19:01:00Z'))
+ if (width === 390) {
+  await page.getByRole('button',{name:'Mit OBS verbinden',exact:true}).click()
+  const setup = page.getByRole('dialog',{name:'Mit OBS verbinden'})
+  await setup.getByLabel('Handy-Link').fill('http://127.0.0.1:4173/__obs-lan/remote#' + 'a'.repeat(48))
+  await setup.getByRole('button',{name:'OBS-Fernbedienung öffnen'}).click()
+  await setup.getByRole('alert').getByText('Füge den vollständigen Handy-Link aus DartQuest am OBS-Rechner ein.').waitFor()
+  await setup.getByRole('button',{name:'Schließen',exact:true}).click()
+  await setup.waitFor({state:'hidden'})
+ }
  for(const size of [3]){
   await page.locator('.training-template-toggle').filter({hasText:'Fokuswechsel'}).click();const sheet=page.getByRole('dialog');assert.equal(await sheet.getByRole('button',{name:'15 Min.',exact:true}).getAttribute('aria-pressed'),'true');await sheet.getByRole('button',{name:'5 Min.',exact:true}).click();await sheet.getByRole('button',{name:'HINZUFÜGEN',exact:true}).click();await page.getByRole('button',{name:'TRAINING STARTEN',exact:true}).click();assert.equal(await page.getByRole('timer').count(),0);await page.evaluate(()=>{window.originalRandom=Math.random;Math.random=()=>.5});await page.getByRole('button',{name:'STARTEN',exact:true}).click();await page.getByRole('timer',{name:'Start in 5 Sekunden'}).waitFor();await page.clock.runFor(4000);assert.equal(await page.locator('.focus-sticky-targets').count(),0);await page.clock.runFor(1000);
   await page.locator('.focus-sticky-targets').waitFor().catch(async e=>{console.log(await page.locator('body').innerText(),errors);throw e});assert.equal(await page.locator('.focus-sticky-targets strong').count(),size);await page.evaluate(()=>{Math.random=window.originalRandom});assert.equal(await page.locator('.focus-target-checks button').count(),size);assert.equal(await page.locator('.focus-rest').count(),0);await page.evaluate(()=>{window.qaPulses=0})
