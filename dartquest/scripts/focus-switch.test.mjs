@@ -15,6 +15,10 @@ test('microphone detects isolated impact sounds and suppresses repeated and sust
  assert.equal(detect(tap, 1300), false)
  assert.equal(detect(Float32Array.from(tap, (_, n) => 0.15 * Math.sin(n / 5)), 1600), false)
  assert.equal(detect(tap, 1900), true)
+ assert.equal(detect(new Float32Array(1024), 2600), false)
+ const thud = Float32Array.from(tap, (_, n) => 0.10 * Math.sin(n / 5))
+ assert.equal(detect(thud, 2700), false)
+ assert.equal(detect(new Float32Array(1024), 2740), true)
 })
 
 test('an impact helps recognize a faint dart, while a sound with an unchanged board is ignored', () => {
@@ -29,6 +33,23 @@ test('an impact helps recognize a faint dart, while a sound with an unchanged bo
  assert.deepEqual(repeat(weak, false), [])
  assert.deepEqual(repeat(weak, true), ['throw'])
  assert.deepEqual(repeat(weak, true), [])
+})
+
+test('a dark dart on a black segment needs a persistent change after the impact', () => {
+ const size = 240
+ const empty = { size, pixels: new Uint8Array(size * size).fill(30) }
+ const dart = { size, pixels: empty.pixels.slice() }
+ const shadow = { size, pixels: empty.pixels.slice() }
+ for (let y = 104; y < 107; y++) dart.pixels.fill(15, y * size + 96, y * size + 135)
+ for (let y = 92; y < 132; y++) shadow.pixels.fill(14, y * size + 84, y * size + 154)
+ const detector = createObsThrowDetector(empty)
+ const events = (frame, sound) => Array.from({ length: 5 }, () => detector.sample(frame, false, sound)).filter(Boolean)
+
+ assert.equal(detector.sample(dart, false, true), null)
+ assert.deepEqual(events(empty, true), [])
+ assert.deepEqual(events(shadow, true), [])
+ assert.deepEqual(events(dart, false), [])
+ assert.deepEqual(events(dart, true), ['throw'])
 })
 
 test('whole-board zoom preserves the scoring edge and offers a narrower full-sector view', () => {

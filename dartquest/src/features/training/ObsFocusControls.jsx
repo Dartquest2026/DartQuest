@@ -242,7 +242,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
         {cameraEnabled && <ThrowCamera key={cameraRevision} connection={connection} profile={zoom} attempt={sequenceId} active={focusActive} finished={throws >= sequence.length}
           hasRecentImpact={() => {
             const impact = lastImpact.current
-            return microphone && impact && impact.sequenceId === sequenceId && performance.now() - impact.time < 2200
+            return microphone && impact && impact.sequenceId === sequenceId && performance.now() - impact.time < 4000
           }}
           onStatus={setCameraMessage}
           onClear={() => {

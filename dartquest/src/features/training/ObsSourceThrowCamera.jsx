@@ -13,17 +13,21 @@ export default function ObsSourceThrowCamera({ connection, profile, attempt, act
     let timer
     const visit = createObsVisitDetector()
     const canvas = document.createElement('canvas')
-    canvas.width = profile.sampleWidth
-    canvas.height = profile.sampleHeight
+    const captureWidth = Math.min(profile.width, 2 * profile.sampleWidth)
+    const captureScale = captureWidth / profile.sampleWidth
+    const expectedHeight = Math.round(profile.sampleHeight * captureScale)
+    canvas.width = captureWidth
+    canvas.height = expectedHeight
     const context = canvas.getContext('2d', { willReadFrequently: true })
     const calibration = { inverseHomography: profile.transform }
 
     async function sample() {
+      const started = performance.now()
       try {
         const training = readTraining()
         if (!training.active || document.hidden) return
         const { imageData } = await obs.request('GetSourceScreenshot', {
-          sourceName: profile.sourceName, imageFormat: 'png', imageWidth: profile.sampleWidth,
+          sourceName: profile.sourceName, imageFormat: 'png', imageWidth: captureWidth,
         })
         if (disposed) return
         const image = new Image()
@@ -32,11 +36,12 @@ export default function ObsSourceThrowCamera({ connection, profile, attempt, act
         if (disposed) return
         const latest = readTraining()
         if (!latest.active || latest.attempt !== training.attempt || document.hidden) return
-        if (image.width !== canvas.width || image.height !== canvas.height) {
+        if (image.width !== captureWidth || Math.abs(image.height - expectedHeight) > 2) {
           throw Error('Bildgröße geändert. Kalibriere den OBS-Boardzoom erneut.')
         }
+        if (canvas.height !== image.height) canvas.height = image.height
         context.drawImage(image, 0, 0)
-        const frame = boardFrame(context.getImageData(0, 0, canvas.width, canvas.height), calibration, 1)
+        const frame = boardFrame(context.getImageData(0, 0, canvas.width, canvas.height), calibration, captureScale)
         const { event, status } = visit.sample(frame, latest)
         if (event === 'clear' && latest.finished) reportClear()
         if (event === 'throw') reportThrow()
@@ -44,7 +49,7 @@ export default function ObsSourceThrowCamera({ connection, profile, attempt, act
       } catch (error) {
         if (!disposed) reportStatus(error.message)
       } finally {
-        if (!disposed) timer = setTimeout(sample, 250)
+        if (!disposed) timer = setTimeout(sample, Math.max(0, 250 - (performance.now() - started)))
       }
     }
 

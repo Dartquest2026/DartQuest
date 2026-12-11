@@ -21,6 +21,8 @@ export function detectNewDart(reference, current, {
 } = {}) {
   if (!reference || !current || reference.size !== current.size) return null
   const size = current.size, changed = new Uint8Array(size * size)
+  const resolution = size / BOARD_SIZE
+  const minPixels = Math.ceil(10 * resolution ** 2)
   for (let y = 8; y < size - 8; y += 1) for (let x = 8; x < size - 8; x += 1) {
     const nx = (x / (size - 1) - .5) * 2, ny = (y / (size - 1) - .5) * 2
     if (Math.hypot(nx, ny) > SCORING_EDGE) continue
@@ -35,7 +37,7 @@ export function detectNewDart(reference, current, {
       const index = queue.pop(), x = index % size, y = Math.floor(index / size); points.push({ x, y })
       for (const [nextX, nextY] of [[x, y - 1], [x - 1, y], [x + 1, y], [x, y + 1]]) { const next = nextY * size + nextX; if (nextX >= 0 && nextY >= 0 && nextX < size && nextY < size && changed[next] && !seen[next]) { seen[next] = 1; queue.push(next) } }
     }
-    if (points.length >= 10) components.push(points)
+    if (points.length >= minPixels) components.push(points)
   }
   let best = null
   for (const points of components) {
@@ -47,8 +49,9 @@ export function detectNewDart(reference, current, {
     const min = projections.reduce((a, b) => a.along < b.along ? a : b), max = projections.reduce((a, b) => a.along > b.along ? a : b)
     const length = max.along - min.along, width = projections.reduce((sum, item) => sum + item.across, 0) / projections.length * 2
     const elongation = length / Math.max(1, width), tip = radial(min.point, size) < radial(max.point, size) ? min.point : max.point
-    const confidence = Math.min(1, points.length / 90) * .35 + Math.min(1, length / 35) * .35 + Math.min(1, elongation / 4) * .3
-    if ((!best || confidence > best.confidence) && length >= minLength && elongation >= minElongation) best = { tip, confidence, length, elongation }
+    const confidence = Math.min(1, points.length / (90 * resolution ** 2)) * .35 +
+      Math.min(1, length / (35 * resolution)) * .35 + Math.min(1, elongation / 4) * .3
+    if ((!best || confidence > best.confidence) && length >= minLength * resolution && elongation >= minElongation) best = { tip, confidence, length, elongation }
   }
   return best?.confidence >= minConfidence ? best : null
 }

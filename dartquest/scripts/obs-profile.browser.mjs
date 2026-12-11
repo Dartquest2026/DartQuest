@@ -269,7 +269,7 @@ try {
   await desk.evaluate(() => { window.obsImpact = true })
   await desk.getByText('Aufprallton erkannt.', { exact: true }).waitFor()
   await desk.getByText('Test · Pfeil 1 · T20', { exact: false }).waitFor()
-  await desk.evaluate(() => window.setObsDarts(1, '#666666', '#898989'))
+  await desk.evaluate(() => window.setObsDarts(1, '#666666', '#565656'))
   await desk.getByText('Test · Pfeil 2 · DB', { exact: false }).waitFor()
   console.log('Profile pairing, two camera rounds and microphone-assisted detection of a faint dart passed.')
 } finally {

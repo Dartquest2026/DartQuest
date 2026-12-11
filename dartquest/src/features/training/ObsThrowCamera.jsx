@@ -51,7 +51,7 @@ export default function ObsThrowCamera({ attempt, active, finished, hasRecentImp
       }
       lastVideoTime = video.currentTime
       calibration ??= observation.calibration
-      const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight))
+      const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight))
       const width = Math.round(video.videoWidth * scale)
       const height = Math.round(video.videoHeight * scale)
       if (canvas.width !== width || canvas.height !== height) {

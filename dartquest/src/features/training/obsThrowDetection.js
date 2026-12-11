@@ -2,10 +2,10 @@ import { detectNewDart } from '../campaignModes/cameraDartDetection.js'
 import { NORMALIZED_CENTER, NORMALIZED_SCORING_RADIUS } from '../campaignModes/cameraVision/boardGeometry.js'
 import { projectPoint } from '../campaignModes/cameraVision/boardHomography.js'
 
-const SIZE = 160
+const SIZE = 240
 const SCORING_RADIUS = 170 / 225.5
 
-// Keep the detector's original pixel scale while using the calibrated board geometry.
+// Sample the calibrated board at a fixed resolution, even when the source frame changes size.
 export function boardFrame(image, calibration, scale) {
   const pixels = new Uint8Array(SIZE * SIZE)
   for (let y = 0; y < SIZE; y++) {
@@ -28,7 +28,16 @@ export function boardFrame(image, calibration, scale) {
   return { size: SIZE, pixels }
 }
 
-const impactVisual = { contrast: 27, minLength: 8, minElongation: 1.8, minConfidence: 0.47 }
+const impactVisual = { contrast: 12, minLength: 9, minElongation: 1.9, minConfidence: 0.47 }
+
+function medianFrame([first, second, third]) {
+  const pixels = Uint8Array.from(first.pixels, (a, index) => {
+    const b = second.pixels[index]
+    const c = third.pixels[index]
+    return a + b + c - Math.max(a, b, c) - Math.min(a, b, c)
+  })
+  return { size: first.size, pixels }
+}
 
 function changedPixels(first, second, contrast = 42) {
   let count = 0
@@ -61,32 +70,40 @@ function compensateExposure(empty, frame) {
 export function createObsThrowDetector(empty) {
   let reference = empty
   let previous = empty
-  let stableFrames = 0
+  let quietFrames = []
+  const area = (empty.size / 160) ** 2
   return {
     sample(raw, clearing, recentImpact = false) {
-      const frame = compensateExposure(empty, raw)
-      stableFrames = changedPixels(previous, frame, recentImpact ? impactVisual.contrast : 42) <= 8 ? stableFrames + 1 : 0
-      previous = frame
-      if (stableFrames < 3) return null
+      const current = compensateExposure(empty, raw)
+      const stable = changedPixels(previous, current, recentImpact ? 18 : 42) <= 8 * area
+      previous = current
+      quietFrames = stable ? [...quietFrames.slice(-2), current] : []
+      if (quietFrames.length < 3) return null
+      const frame = medianFrame(quietFrames)
       const changesFromEmpty = changedPixels(empty, frame)
       if (clearing) {
-        if (changesFromEmpty > 110 || (changesFromEmpty >= 10 && detectNewDart(empty, frame))) return null
+        if (changesFromEmpty > 110 * area || detectNewDart(empty, frame, impactVisual)) return null
         reference = frame
-        stableFrames = 0
+        quietFrames = []
         return 'clear'
       }
       const changes = changedPixels(reference, frame)
-      if (changes > 450) return null
-      const standard = changesFromEmpty > changedPixels(empty, reference) + 10 && detectNewDart(reference, frame)
-      const assisted = !standard && recentImpact &&
-        changedPixels(empty, frame, impactVisual.contrast) > changedPixels(empty, reference, impactVisual.contrast) + 10 &&
-        detectNewDart(reference, frame, impactVisual)
+      if (changes > 450 * area) return null
+      const standard = changesFromEmpty > changedPixels(empty, reference) + 10 * area && detectNewDart(reference, frame)
+      const assisted = !standard && recentImpact && detectAssistedDart(empty, reference, frame, area)
       if (!standard && !assisted) return null
       reference = frame
-      stableFrames = 0
+      quietFrames = []
       return 'throw'
     },
   }
+}
+
+function detectAssistedDart(empty, reference, frame, area) {
+  const contrast = impactVisual.contrast
+  return changedPixels(reference, frame, contrast) <= 600 * area &&
+    changedPixels(empty, frame, contrast) > changedPixels(empty, reference, contrast) + 10 * area &&
+    detectNewDart(reference, frame, impactVisual)
 }
 
 export function createObsVisitDetector() {
@@ -108,7 +125,8 @@ export function createObsVisitDetector() {
       }
       const status = finished
         ? finishedClear ? 'Board leer · Fokus auf Ziel 1.' : 'Aufnahme erkannt. Zieh die Pfeile heraus.'
-        : clearing ? 'Warte auf das leere Board.' : 'Wurferkennung bereit.'
+        : clearing ? 'Warte auf das leere Board.'
+          : recentImpact && !event ? 'Aufprall gehört · prüfe das Board.' : 'Wurferkennung bereit.'
       return { event, status }
     },
   }
