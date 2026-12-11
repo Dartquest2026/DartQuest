@@ -28,10 +28,12 @@ export function boardFrame(image, calibration, scale) {
   return { size: SIZE, pixels }
 }
 
-function changedPixels(first, second) {
+const impactVisual = { contrast: 27, minLength: 8, minElongation: 1.8, minConfidence: 0.47 }
+
+function changedPixels(first, second, contrast = 42) {
   let count = 0
   for (let index = 0; index < first.pixels.length; index++) {
-    if (Math.abs(first.pixels[index] - second.pixels[index]) >= 42) count++
+    if (Math.abs(first.pixels[index] - second.pixels[index]) >= contrast) count++
   }
   return count
 }
@@ -61,9 +63,9 @@ export function createObsThrowDetector(empty) {
   let previous = empty
   let stableFrames = 0
   return {
-    sample(raw, clearing) {
+    sample(raw, clearing, recentImpact = false) {
       const frame = compensateExposure(empty, raw)
-      stableFrames = changedPixels(previous, frame) <= 8 ? stableFrames + 1 : 0
+      stableFrames = changedPixels(previous, frame, recentImpact ? impactVisual.contrast : 42) <= 8 ? stableFrames + 1 : 0
       previous = frame
       if (stableFrames < 3) return null
       const changesFromEmpty = changedPixels(empty, frame)
@@ -74,8 +76,12 @@ export function createObsThrowDetector(empty) {
         return 'clear'
       }
       const changes = changedPixels(reference, frame)
-      if (changes > 450 || changesFromEmpty <= changedPixels(empty, reference) + 10) return null
-      if (!detectNewDart(reference, frame)) return null
+      if (changes > 450) return null
+      const standard = changesFromEmpty > changedPixels(empty, reference) + 10 && detectNewDart(reference, frame)
+      const assisted = !standard && recentImpact &&
+        changedPixels(empty, frame, impactVisual.contrast) > changedPixels(empty, reference, impactVisual.contrast) + 10 &&
+        detectNewDart(reference, frame, impactVisual)
+      if (!standard && !assisted) return null
       reference = frame
       stableFrames = 0
       return 'throw'
@@ -88,14 +94,14 @@ export function createObsVisitDetector() {
   let clearing = false
   let finishedClear = false
   return {
-    sample(frame, { attempt, finished }) {
+    sample(frame, { attempt, finished, recentImpact }) {
       if (lastAttempt !== attempt) {
         clearing = Boolean(detector) && !finishedClear
         finishedClear = false
         lastAttempt = attempt
       }
       detector ??= createObsThrowDetector(frame)
-      const event = finishedClear ? null : detector.sample(frame, clearing || finished)
+      const event = finishedClear ? null : detector.sample(frame, clearing || finished, recentImpact)
       if (event === 'clear') {
         clearing = false
         finishedClear = finished

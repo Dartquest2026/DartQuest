@@ -2,12 +2,12 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { BoardLocatorController } from '../campaignModes/cameraVision/boardLocatorController.js'
 import { boardFrame, createObsVisitDetector } from './obsThrowDetection.js'
 
-export default function ObsThrowCamera({ attempt, active, finished, onThrow, onClear, onStatus }) {
+export default function ObsThrowCamera({ attempt, active, finished, hasRecentImpact, onThrow, onClear, onStatus }) {
   const videoRef = useRef(null)
   const [device, setDevice] = useState('')
   const [devices, setDevices] = useState([])
   const [message, setMessage] = useState('')
-  const readTraining = useEffectEvent(() => ({ attempt, active, finished }))
+  const readTraining = useEffectEvent(() => ({ attempt, active, finished, recentImpact: hasRecentImpact() }))
   const reportThrow = useEffectEvent(() => onThrow())
   const reportClear = useEffectEvent(onClear)
   const reportStatus = useEffectEvent(value => onStatus(value))

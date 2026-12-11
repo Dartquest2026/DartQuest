@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent } from 'react'
 import { boardFrame, createObsVisitDetector } from './obsThrowDetection.js'
 
-export default function ObsSourceThrowCamera({ connection, profile, attempt, active, finished, onThrow, onClear, onStatus }) {
-  const readTraining = useEffectEvent(() => ({ attempt, active, finished }))
+export default function ObsSourceThrowCamera({ connection, profile, attempt, active, finished, hasRecentImpact, onThrow, onClear, onStatus }) {
+  const readTraining = useEffectEvent(() => ({ attempt, active, finished, recentImpact: hasRecentImpact() }))
   const reportThrow = useEffectEvent(onThrow)
   const reportClear = useEffectEvent(onClear)
   const reportStatus = useEffectEvent(onStatus)

@@ -116,10 +116,10 @@ try {
     board.width = 960
     board.height = 720
     const brush = board.getContext('2d')
-    window.setObsDarts = (count, background = '#303030') => {
+    window.setObsDarts = (count, background = '#303030', dart = '#eee') => {
       brush.fillStyle = background
       brush.fillRect(0, 0, board.width, board.height)
-      brush.fillStyle = '#eee'
+      brush.fillStyle = dart
       const positions = [[435, 220], [475, 352], [290, 440]]
       for (const [x, y] of positions.slice(0, count)) brush.fillRect(x, y, 80, 8)
       window.obsBoardImage = board.toDataURL('image/png')
@@ -147,8 +147,27 @@ try {
       close() { this.readyState = 3 }
     }
     Object.defineProperty(navigator, 'mediaDevices', {
-      value: { getUserMedia: () => new Promise(() => {}) },
+      value: {
+        getUserMedia: ({ audio }) => audio ? Promise.resolve(new MediaStream()) : new Promise(() => {}),
+        enumerateDevices: async () => [],
+      },
     })
+    window.AudioContext = class {
+      state = 'running'
+      createMediaStreamSource() { return { connect() {} } }
+      createBiquadFilter() { return { frequency: { value: 0 }, connect() {} } }
+      createAnalyser() {
+        return { getFloatTimeDomainData(waveform) {
+          waveform.fill(0)
+          if (window.obsImpact) {
+            waveform.fill(0.35, 40, 52)
+            window.obsImpact = false
+          }
+        } }
+      }
+      async resume() {}
+      async close() { this.state = 'closed' }
+    }
   })
   await desk.goto('http://localhost/controller')
   await desk.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).click()
@@ -243,7 +262,16 @@ try {
   await desk.getByText('Test · Pfeil 3 · D16', { exact: false }).waitFor()
   await desk.evaluate(() => window.setObsDarts(3, '#666666'))
   await desk.getByText('Aufnahme erkannt. Zieh die Pfeile heraus.', { exact: true }).waitFor()
-  console.log('Profile pairing, smooth OBS pan and two camera rounds with a lighting change passed.')
+  await desk.evaluate(() => window.setObsDarts(0, '#666666'))
+  await desk.getByText('Wurferkennung bereit.', { exact: true }).waitFor()
+  await desk.getByRole('button', { name: 'Mikrofonhilfe einschalten', exact: true }).click()
+  await desk.getByText('Mikrofon bereit.', { exact: true }).waitFor()
+  await desk.evaluate(() => { window.obsImpact = true })
+  await desk.getByText('Aufprallton erkannt.', { exact: true }).waitFor()
+  await desk.getByText('Test · Pfeil 1 · T20', { exact: false }).waitFor()
+  await desk.evaluate(() => window.setObsDarts(1, '#666666', '#898989'))
+  await desk.getByText('Test · Pfeil 2 · DB', { exact: false }).waitFor()
+  console.log('Profile pairing, two camera rounds and microphone-assisted detection of a faint dart passed.')
 } finally {
   await browser.close()
 }

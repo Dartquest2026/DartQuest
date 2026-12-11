@@ -5,6 +5,31 @@ import {createFocusTask,focusFieldPoints,focusStats,enterFocusResult,normalizeFo
 import {undoVisit,toggleTrainingPause,visitStatistics} from '../src/features/training/trainingVisits.js'
 import {createObsThrowDetector, createObsVisitDetector} from '../src/features/training/obsThrowDetection.js'
 import {obsZoomTransform} from '../src/features/training/obsBoardZoom.js'
+import {createObsImpactDetector} from '../src/features/training/obsImpactDetection.js'
+
+test('microphone detects isolated impact sounds and suppresses repeated and sustained sounds', () => {
+ const detect = createObsImpactDetector()
+ const tap = new Float32Array(1024)
+ tap.fill(0.35, 40, 52)
+ assert.equal(detect(tap, 1000), true)
+ assert.equal(detect(tap, 1300), false)
+ assert.equal(detect(Float32Array.from(tap, (_, n) => 0.15 * Math.sin(n / 5)), 1600), false)
+ assert.equal(detect(tap, 1900), true)
+})
+
+test('an impact helps recognize a faint dart, while a sound with an unchanged board is ignored', () => {
+ const size = 160
+ const empty = { size, pixels: new Uint8Array(size * size).fill(60) }
+ const weak = { size, pixels: empty.pixels.slice() }
+ for (let y = 55; y < 59; y++) weak.pixels.fill(95, y * size + 65, y * size + 94)
+ const detector = createObsThrowDetector(empty)
+ const repeat = (frame, impact) => Array.from({ length: 5 }, () => detector.sample(frame, false, impact)).filter(Boolean)
+
+ assert.deepEqual(repeat(empty, true), [])
+ assert.deepEqual(repeat(weak, false), [])
+ assert.deepEqual(repeat(weak, true), ['throw'])
+ assert.deepEqual(repeat(weak, true), [])
+})
 
 test('whole-board zoom preserves the scoring edge and offers a narrower full-sector view', () => {
  const profile = {width: 960, height: 720, baseWidth: 1920, baseHeight: 1080,

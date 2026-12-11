@@ -21,6 +21,8 @@ Melde dich in der lokalen Vorschau mit dem für OBS freigeschalteten Profil an u
 
 Die Erkennung braucht einen sichtbaren, im Board bleibenden Pfeil. Abpraller und Würfe außerhalb des sichtbaren Wertungsbereichs können ausbleiben. Beim Schließen der OBS-Einstellungen endet die Verbindung. OBS behält die zuletzt gewählte Szene.
 
+Mit **Mikrofonhilfe einschalten** kann DartQuest am OBS-Rechner kurze Aufpralltöne erkennen. Erlaube den Mikrofonzugriff und wähle bei Bedarf einen Eingang, der das Board gut hört. **Aufprallton erkannt** bestätigt das Mikrofonsignal. Der Fokus schaltet weiter, wenn auch eine neue pfeilförmige Veränderung im Boardbild erkannt wird. Das Tonsignal bleibt im Browser und wird nicht gespeichert.
+
 ## Test vom Handy im selben WLAN starten
 
 1. Starte im App-Ordner auf dem OBS-Rechner `npm run preview:obs`. Öffne dort `http://127.0.0.1:4173`. Falls Windows nach Netzwerkzugriff fragt, genügt das private Netzwerk.

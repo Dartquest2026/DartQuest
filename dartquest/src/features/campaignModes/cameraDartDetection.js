@@ -16,14 +16,16 @@ export function normalizeBoardFrame(imageData, board, size = BOARD_SIZE) {
   return { pixels: output, size }
 }
 
-export function detectNewDart(reference, current) {
+export function detectNewDart(reference, current, {
+  contrast = 42, minLength = 10, minElongation = 1.5, minConfidence = .56,
+} = {}) {
   if (!reference || !current || reference.size !== current.size) return null
   const size = current.size, changed = new Uint8Array(size * size)
   for (let y = 8; y < size - 8; y += 1) for (let x = 8; x < size - 8; x += 1) {
     const nx = (x / (size - 1) - .5) * 2, ny = (y / (size - 1) - .5) * 2
     if (Math.hypot(nx, ny) > SCORING_EDGE) continue
     const index = y * size + x, difference = Math.abs(current.pixels[index] - reference.pixels[index])
-    if (difference >= 42) changed[index] = 1
+    if (difference >= contrast) changed[index] = 1
   }
   const seen = new Uint8Array(changed.length), components = []
   for (let start = 0; start < changed.length; start += 1) {
@@ -46,9 +48,9 @@ export function detectNewDart(reference, current) {
     const length = max.along - min.along, width = projections.reduce((sum, item) => sum + item.across, 0) / projections.length * 2
     const elongation = length / Math.max(1, width), tip = radial(min.point, size) < radial(max.point, size) ? min.point : max.point
     const confidence = Math.min(1, points.length / 90) * .35 + Math.min(1, length / 35) * .35 + Math.min(1, elongation / 4) * .3
-    if ((!best || confidence > best.confidence) && length >= 10 && elongation >= 1.5) best = { tip, confidence, length, elongation }
+    if ((!best || confidence > best.confidence) && length >= minLength && elongation >= minElongation) best = { tip, confidence, length, elongation }
   }
-  return best?.confidence >= .56 ? best : null
+  return best?.confidence >= minConfidence ? best : null
 }
 
 function radial(point, size) { return Math.hypot((point.x / (size - 1) - .5) * 2, (point.y / (size - 1) - .5) * 2) }

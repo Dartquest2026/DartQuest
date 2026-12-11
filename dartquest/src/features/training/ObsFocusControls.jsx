@@ -5,6 +5,7 @@ import ObsThrowCamera from './ObsThrowCamera'
 import ObsSourceThrowCamera from './ObsSourceThrowCamera'
 import ObsLanPairing from './ObsLanPairing'
 import ObsConnectionStatus from './ObsConnectionStatus'
+import ObsImpactMic from './ObsImpactMic'
 import { useObsProfileReceiver } from './obsProfileSession'
 import { obsQrText } from './obsPreference'
 import { animateObsZoom, calibrateObsZoom, obsZoomTransform, ZOOM_SCENE } from './obsBoardZoom'
@@ -24,6 +25,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   const [connecting, setConnecting] = useState(false)
   const [status, setStatus] = useState({ connected: false, message: '' })
   const [camera, setCamera] = useState(false)
+  const [microphone, setMicrophone] = useState(false)
   const [test, setTest] = useState(false)
   const [testVisit, setTestVisit] = useState(0)
   const [pairing, setPairing] = useState(preflight)
@@ -41,6 +43,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   const sequenceId = test ? `test:${testVisit}` : phone ? `${phone.runId}:${phone.attempt}` : attempt
   const [cursor, setCursor] = useState({ sequenceId, throws: 0 })
   const connection = useRef(null)
+  const lastImpact = useRef(null)
   const zoomMotion = useRef(null)
   const lastZoomFrame = useRef(null)
   const throws = cursor.sequenceId === sequenceId ? cursor.throws : 0
@@ -142,6 +145,8 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
     connection.current?.close()
     connection.current = null
     stopTest()
+    setMicrophone(false)
+    lastImpact.current = null
     setConnecting(false)
     setStatus({ connected: false, message: 'OBS-Verbindung getrennt.' })
   }
@@ -187,6 +192,17 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
         </form>
         : <button type="button" onClick={disconnect}>OBS trennen</button>}
       {status.connected && <>
+        {preflight && <>
+          <button type="button" aria-expanded={microphone} onClick={() => {
+            lastImpact.current = null
+            setMicrophone(value => !value)
+          }}>
+            {microphone ? 'Mikrofonhilfe ausschalten' : 'Mikrofonhilfe einschalten'}
+          </button>
+          {microphone && <ObsImpactMic onImpact={time => {
+            if (focusActive && cameraEnabled && throws < sequence.length) lastImpact.current = { sequenceId, time }
+          }} />}
+        </>}
         {pairCode && <ObsPairingQr code={pairCode} />}
         {preflight && <section aria-label="OBS-Boardzoom">
           {!zoomSources.length && <button type="button" disabled={cameraEnabled} onClick={loadZoomSources}>OBS-Kamera für Boardzoom wählen</button>}
@@ -224,12 +240,19 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
           </>)}
         {phone && <button type="button" onClick={() => setCameraRevision(value => value + 1)}>Boardkamera neu starten</button>}
         {cameraEnabled && <ThrowCamera key={cameraRevision} connection={connection} profile={zoom} attempt={sequenceId} active={focusActive} finished={throws >= sequence.length}
+          hasRecentImpact={() => {
+            const impact = lastImpact.current
+            return microphone && impact && impact.sequenceId === sequenceId && performance.now() - impact.time < 2200
+          }}
           onStatus={setCameraMessage}
           onClear={() => {
             if (test) setTestVisit(visit => visit + 1)
             else setCursor(current => ({ ...current, cleared: true }))
           }}
-          onThrow={() => setCursor(current => ({ sequenceId, throws: Math.min(current.throws + 1, sequence.length) }))}/>}
+          onThrow={() => {
+            lastImpact.current = null
+            setCursor(current => ({ sequenceId, throws: Math.min(current.throws + 1, sequence.length) }))
+          }}/>}
         {zoom && cameraEnabled && <p role="status">{cameraMessage}</p>}
       </>}
       {import.meta.env.MODE === 'obs-lan' && <>
