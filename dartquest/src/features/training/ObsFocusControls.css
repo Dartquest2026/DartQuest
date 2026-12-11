@@ -126,3 +126,21 @@
   background: #080e13;
   object-fit: contain;
 }
+
+.obs-connection-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+}
+
+.obs-connection-status > span {
+  flex: 0 0 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #e6b45e;
+}
+
+.obs-connection-status[data-connected="true"] > span {
+  background: #82e9a6;
+}

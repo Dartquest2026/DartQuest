@@ -4,6 +4,7 @@ import { connectObsFocus, obsFocusScene } from './obsFocus'
 import ObsThrowCamera from './ObsThrowCamera'
 import ObsSourceThrowCamera from './ObsSourceThrowCamera'
 import ObsLanPairing from './ObsLanPairing'
+import ObsConnectionStatus from './ObsConnectionStatus'
 import { useObsProfileReceiver } from './obsProfileSession'
 import { obsQrText } from './obsPreference'
 import { calibrateObsZoom, obsZoomTransform, ZOOM_SCENE } from './obsBoardZoom'
@@ -31,7 +32,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   const [zoomSource, setZoomSource] = useState('')
   const [zoomBusy, setZoomBusy] = useState(false)
   const [zoomMessage, setZoomMessage] = useState('')
-  const { training, status: profileStatus } = useObsProfileReceiver(status.connected ? profileId : null, pairCode)
+  const { training, status: profileStatus, phoneConnected } = useObsProfileReceiver(status.connected ? profileId : null, pairCode)
   const phone = test ? null : training
   const sequence = test ? TEST_FIELDS : phone?.fields ?? fields
   const sequenceId = test ? 'test' : phone ? `${phone.runId}:${phone.attempt}` : attempt
@@ -221,7 +222,9 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
           }}
         />}
       </>}
-      {profileId && <p role="status">{phone ? 'Handytraining verbunden.' : profileStatus}</p>}
+      {profileId && <ObsConnectionStatus connected={phoneConnected}>
+        {phone ? 'Handytraining verbunden.' : profileStatus || 'OBS noch nicht verbunden.'}
+      </ObsConnectionStatus>}
       <p role="status">{status.message}</p>
     </div>
   if (preflight) return panel

@@ -37,6 +37,7 @@ function useProfileLink(profileId, role, outgoing) {
     const opposite = role === 'training' ? 'controller' : 'training'
     let disposed = false
     let timer
+    let expiry
     let inFlight
     let lastSent = 0
     let lastState
@@ -59,12 +60,15 @@ function useProfileLink(profileId, role, outgoing) {
         const live = isLive(data)
         const stamp = live ? `${data.source}:${data.updated_at}` : ''
         if (stamp !== lastReceived) {
+          clearTimeout(expiry)
           lastReceived = stamp
           setPeer(live ? data.state : null)
+          if (live) expiry = setTimeout(() => setPeer(null), LEASE_MS - Math.abs(Date.now() - Date.parse(data.updated_at)))
         }
         setFailed(false)
       } catch {
         if (!disposed) {
+          clearTimeout(expiry)
           lastReceived = ''
           setPeer(null)
           setFailed(true)
@@ -86,6 +90,7 @@ function useProfileLink(profileId, role, outgoing) {
     return () => {
       disposed = true
       clearTimeout(timer)
+      clearTimeout(expiry)
       wake.current = null
       void Promise.resolve(inFlight).then(async () => {
         if (lastSent) await supabase.from('obs_profile_live').delete()
@@ -99,15 +104,23 @@ function useProfileLink(profileId, role, outgoing) {
 }
 
 export function useObsProfileSender(profileId, training) {
-  return Boolean(useProfileLink(profileId, 'training', training).peer)
+  const { peer, failed } = useProfileLink(profileId, 'training', training)
+  return { connected: Boolean(training?.pairCode && peer?.pairCode === training.pairCode), failed }
+}
+
+export function useObsPhoneStatus(profileId, pairCode) {
+  const outgoing = useMemo(() => pairCode ? { pairCode } : null, [pairCode])
+  return useObsProfileSender(pairCode ? profileId : null, outgoing)
 }
 
 export function useObsProfileReceiver(profileId, pairCode) {
   const outgoing = useMemo(() => ({ pairCode }), [pairCode])
   const { peer, failed } = useProfileLink(pairCode ? profileId : null, 'controller', outgoing)
+  const phoneConnected = Boolean(pairCode && peer?.pairCode === pairCode)
   return {
-    training: pairCode && peer?.pairCode === pairCode ? activeTraining(peer) : null,
+    phoneConnected,
+    training: phoneConnected ? activeTraining(peer) : null,
     status: !profileId ? '' : failed ? 'Profilverbindung fehlgeschlagen. Prüfe deine Anmeldung.'
-      : 'Warte auf Fokuswechsel von deinem Profil.',
+      : phoneConnected ? 'Handy verbunden.' : 'Warte auf dein Handy.',
   }
 }
