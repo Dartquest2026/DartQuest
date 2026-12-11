@@ -61,3 +61,28 @@ export function createObsThrowDetector(empty) {
     },
   }
 }
+
+export function createObsVisitDetector() {
+  let detector, lastAttempt
+  let clearing = false
+  let finishedClear = false
+  return {
+    sample(frame, { attempt, finished }) {
+      if (lastAttempt !== attempt) {
+        clearing = Boolean(detector) && !finishedClear
+        finishedClear = false
+        lastAttempt = attempt
+      }
+      detector ??= createObsThrowDetector(frame)
+      const event = finishedClear ? null : detector.sample(frame, clearing || finished)
+      if (event === 'clear') {
+        clearing = false
+        finishedClear = finished
+      }
+      const status = finished
+        ? finishedClear ? 'Board leer · Fokus auf Ziel 1.' : 'Aufnahme erkannt. Zieh die Pfeile heraus.'
+        : clearing ? 'Warte auf das leere Board.' : 'Wurferkennung bereit.'
+      return { event, status }
+    },
+  }
+}

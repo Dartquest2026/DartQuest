@@ -46,7 +46,7 @@ export async function calibrateObsZoom(obs, sourceName) {
   }
 }
 
-export function obsZoomTransform(profile, field) {
+export function obsZoomTransform(profile, field, framing = 'board') {
   const { width, height, baseWidth, baseHeight, sampleWidth, sampleHeight, transform } = profile
   const center = { x: NORMALIZED_CENTER, y: NORMALIZED_CENTER }
   const ring = field[0]
@@ -54,7 +54,8 @@ export function obsZoomTransform(profile, field) {
   const radius = { S: (BOARD_MODEL_RADII.outerBull + BOARD_MODEL_RADII.tripleInner) / 2,
     D: (BOARD_MODEL_RADII.doubleInner + BOARD_MODEL_RADII.doubleOuter) / 2,
     T: (BOARD_MODEL_RADII.tripleInner + BOARD_MODEL_RADII.tripleOuter) / 2 }
-  const fieldPoint = sector < 0 ? center : normalizedBoardPoint(-Math.PI / 2 + sector * Math.PI / 10, radius[ring])
+  const angle = -Math.PI / 2 + sector * Math.PI / 10
+  const fieldPoint = sector < 0 ? center : normalizedBoardPoint(angle, radius[ring])
   const project = point => {
     const mapped = projectPoint(transform, point)
     if (!mapped) throw Error('Der Zoom-Ausschnitt konnte nicht berechnet werden.')
@@ -63,14 +64,62 @@ export function obsZoomTransform(profile, field) {
   const aim = project(fieldPoint)
   const bull = project(center)
   const rim = project(normalizedBoardPoint(-Math.PI / 2, BOARD_MODEL_RADII.doubleOuter))
+  const boardRadius = Math.hypot(rim.x - bull.x, rim.y - bull.y)
+  const focused = framing === 'sector'
+  const radiusToFrame = focused && sector < 0 ? BOARD_MODEL_RADII.tripleInner : BOARD_MODEL_RADII.doubleOuter
+  const fieldWedge = focused && sector >= 0
+  const samples = Array.from({ length: 48 }, (_, index) => {
+    const theta = fieldWedge ? angle + (index / 47 - 0.5) * Math.PI / 10 : index * Math.PI / 24
+    return project(normalizedBoardPoint(theta, radiusToFrame))
+  })
+  if (fieldWedge) samples.push(bull)
+  const margin = boardRadius * 0.09
+  const bounds = {
+    left: Math.max(0, Math.min(...samples.map(point => point.x)) - margin),
+    right: Math.min(width, Math.max(...samples.map(point => point.x)) + margin),
+    top: Math.max(0, Math.min(...samples.map(point => point.y)) - margin),
+    bottom: Math.min(height, Math.max(...samples.map(point => point.y)) + margin),
+  }
   const aspect = baseWidth / baseHeight
-  const cropHeight = Math.max(2, Math.floor(Math.min(height, width / aspect, Math.hypot(rim.x - bull.x, rim.y - bull.y) * 0.72)))
-  const cropWidth = Math.min(width, Math.max(2, Math.round(cropHeight * aspect)))
-  const x = Math.round(Math.max(0, Math.min(width - cropWidth, aim.x - cropWidth / 2)))
-  const y = Math.round(Math.max(0, Math.min(height - cropHeight, aim.y - cropHeight / 2)))
+  const frameWidth = Math.ceil(bounds.right) - Math.floor(bounds.left)
+  const frameHeight = Math.ceil(bounds.bottom) - Math.floor(bounds.top)
+  const room = focused ? 1 : 1.15
+  const cropWidth = Math.min(width, Math.max(2, Math.ceil(Math.max(frameWidth, frameHeight * aspect) * room)))
+  const cropHeight = Math.min(height, Math.max(2, Math.ceil(Math.max(frameHeight, frameWidth / aspect) * room)))
+  const x = cropStart(bounds.left, bounds.right, aim.x, cropWidth, width)
+  const y = cropStart(bounds.top, bounds.bottom, aim.y, cropHeight, height)
+  const scale = Math.min(baseWidth / cropWidth, baseHeight / cropHeight)
   return {
     cropLeft: x, cropTop: y, cropRight: width - x - cropWidth, cropBottom: height - y - cropHeight,
-    scaleX: baseWidth / cropWidth, scaleY: baseHeight / cropHeight,
-    positionX: 0, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_NONE',
+    scaleX: scale, scaleY: scale, positionX: (baseWidth - cropWidth * scale) / 2,
+    positionY: (baseHeight - cropHeight * scale) / 2, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_NONE',
+  }
+}
+
+function cropStart(start, end, aim, size, limit) {
+  const minimum = Math.max(0, Math.ceil(end) - size)
+  const maximum = Math.min(limit - size, Math.floor(start))
+  return Math.max(minimum, Math.min(maximum, Math.round(aim - size / 2)))
+}
+
+const MOVING_KEYS = ['cropLeft', 'cropTop', 'cropRight', 'cropBottom', 'scaleX', 'scaleY', 'positionX', 'positionY']
+
+export async function animateObsZoom(from, to, sendFrame, signal) {
+  if (!from || MOVING_KEYS.every(key => from[key] === to[key])) {
+    if (!signal.aborted) await sendFrame(to)
+    return
+  }
+  const start = performance.now()
+  while (!signal.aborted) {
+    const progress = Math.min(1, (performance.now() - start) / 475)
+    const eased = progress * progress * (3 - 2 * progress)
+    const transform = { ...to }
+    for (const key of MOVING_KEYS) {
+      const value = from[key] + (to[key] - from[key]) * eased
+      transform[key] = key.startsWith('crop') ? Math.round(value) : value
+    }
+    await sendFrame(transform)
+    if (progress === 1) return
+    await new Promise(resolve => setTimeout(resolve, 40))
   }
 }

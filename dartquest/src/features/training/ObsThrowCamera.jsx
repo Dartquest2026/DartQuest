@@ -1,14 +1,15 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { BoardLocatorController } from '../campaignModes/cameraVision/boardLocatorController.js'
-import { boardFrame, createObsThrowDetector } from './obsThrowDetection.js'
+import { boardFrame, createObsVisitDetector } from './obsThrowDetection.js'
 
-export default function ObsThrowCamera({ attempt, active, finished, onThrow, onStatus }) {
+export default function ObsThrowCamera({ attempt, active, finished, onThrow, onClear, onStatus }) {
   const videoRef = useRef(null)
   const [device, setDevice] = useState('')
   const [devices, setDevices] = useState([])
   const [message, setMessage] = useState('')
   const readTraining = useEffectEvent(() => ({ attempt, active, finished }))
   const reportThrow = useEffectEvent(() => onThrow())
+  const reportClear = useEffectEvent(onClear)
   const reportStatus = useEffectEvent(value => onStatus(value))
 
   useEffect(() => { reportStatus(message) }, [message])
@@ -16,9 +17,9 @@ export default function ObsThrowCamera({ attempt, active, finished, onThrow, onS
   useEffect(() => {
     let disposed = false
     let stream, locator, timer
-    let observation, calibration, detector, lastAttempt
+    let observation, calibration
     let lastVideoTime = -1
-    let clearing = false
+    const visit = createObsVisitDetector()
     const video = videoRef.current
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d', { willReadFrequently: true })
@@ -48,14 +49,6 @@ export default function ObsThrowCamera({ attempt, active, finished, onThrow, onS
         setMessage('Kamerabild geändert. Leere das Board und starte die Kamera neu.')
         return
       }
-      if (lastAttempt !== current.attempt) {
-        clearing = Boolean(detector)
-        lastAttempt = current.attempt
-      }
-      if (current.finished) {
-        setMessage('Aufnahme erkannt. Zieh die Pfeile heraus.')
-        return
-      }
       lastVideoTime = video.currentTime
       calibration ??= observation.calibration
       const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight))
@@ -67,11 +60,10 @@ export default function ObsThrowCamera({ attempt, active, finished, onThrow, onS
       }
       context.drawImage(video, 0, 0, width, height)
       const frame = boardFrame(context.getImageData(0, 0, width, height), calibration, scale)
-      if (!detector) detector = createObsThrowDetector(frame)
-      const event = detector.sample(frame, clearing)
-      if (event === 'clear') clearing = false
+      const { event, status } = visit.sample(frame, current)
+      if (event === 'clear' && current.finished) reportClear()
       if (event === 'throw') reportThrow()
-      setMessage(clearing ? 'Warte auf das leere Board.' : 'Wurferkennung bereit.')
+      setMessage(status)
     }
 
     async function start() {

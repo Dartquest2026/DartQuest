@@ -13,7 +13,7 @@
 
 Das Kamerabild für die Erkennung muss das ganze Board mit der 20 oben zeigen, während OBS die vergrößerten Ausschnitte einblendet.
 
-Lass das Board zunächst leer und warte auf **Wurferkennung bereit**. Ein neu erkannter, im Board steckender Pfeil löst den nächsten Zoom aus. Nach dem dritten Pfeil bleibt OBS auf dem letzten Ziel. Speichere die Treffer wie gewohnt und zieh die Pfeile heraus. Sobald die Kamera das leere Board wieder sieht, ist sie für die nächste Aufnahme bereit.
+Lass das Board zunächst leer und warte auf **Wurferkennung bereit**. Ein neu erkannter, im Board steckender Pfeil löst einen weichen Schwenk zum nächsten Ziel aus. Sobald die Kamera nach dem dritten Pfeil wieder ein leeres Board sieht, fährt der Ausschnitt zu Ziel 1 zurück. Speichere die Treffer am Handy, damit DartQuest die nächste Zielfolge lädt. Unter **Bildausschnitt** hält **Ganzes Board** die Scheibe im Bild. **Ganzer Zielsektor** zeigt das dreieckige Segment am ausgewählten Ziel.
 
 ## Testfolge T20 → Bullseye → D16
 

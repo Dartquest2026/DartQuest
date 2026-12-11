@@ -4,6 +4,7 @@ import { chromium } from '@playwright/test'
 import { build } from 'vite'
 import react from '@vitejs/plugin-react'
 import { obsFocusScene } from '../src/features/training/obsFocus.js'
+import { obsZoomTransform } from '../src/features/training/obsBoardZoom.js'
 
 const entry = `
 import React from 'react'
@@ -110,6 +111,20 @@ try {
     Date.now = () => now() + 5 * 60 * 1000
     window.blockObsAcknowledgement = true
     window.obsScenes = []
+    window.obsFrames = []
+    const board = document.createElement('canvas')
+    board.width = 960
+    board.height = 720
+    const brush = board.getContext('2d')
+    window.setObsDarts = count => {
+      brush.fillStyle = '#303030'
+      brush.fillRect(0, 0, board.width, board.height)
+      brush.fillStyle = '#eee'
+      const positions = [[435, 220], [475, 352], [290, 440]]
+      for (const [x, y] of positions.slice(0, count)) brush.fillRect(x, y, 80, 8)
+      window.obsBoardImage = board.toDataURL('image/png')
+    }
+    window.setObsDarts(0)
     window.WebSocket = class extends EventTarget {
       static OPEN = 1
       readyState = 1
@@ -121,8 +136,12 @@ try {
         const { op, d } = JSON.parse(message)
         if (op === 1) this.receive(2, {})
         if (op === 6) {
-          window.obsScenes.push(d.requestData.sceneName)
-          this.receive(7, { requestId: d.requestId, requestStatus: { result: true } })
+          if (d.requestType === 'SetCurrentProgramScene') window.obsScenes.push(d.requestData.sceneName)
+          if (d.requestType === 'SetSceneItemTransform') window.obsFrames.push(d.requestData.sceneItemTransform)
+          this.receive(7, {
+            requestId: d.requestId, requestStatus: { result: true },
+            responseData: d.requestType === 'GetSourceScreenshot' ? { imageData: window.obsBoardImage } : {},
+          })
         }
       }
       close() { this.readyState = 3 }
@@ -189,7 +208,36 @@ try {
   await phone.getByRole('button', { name: 'TRAINING VERLASSEN', exact: true }).click()
   await phone.getByRole('button', { name: 'TRAINING ABBRECHEN', exact: true }).click()
   await desk.getByText('Handytraining verbunden.', { exact: true }).waitFor({ state: 'hidden' })
-  console.log('QR pairing, confirmed two-way connection with five minutes of clock skew, reconnect and training passed.')
+  const calibration = {
+    sourceName: 'Kamera S5', sceneItemId: 1, baseWidth: 1920, baseHeight: 1080,
+    width: 960, height: 720, sampleWidth: 960, sampleHeight: 720,
+    transform: [1, 0, 220, 0, 1, 100, 0, 0, 1],
+  }
+  await desk.evaluate(value => localStorage.setItem('dartquest.obsBoardZoom', JSON.stringify(value)), calibration)
+  await desk.reload()
+  await desk.bringToFront()
+  await desk.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).click()
+  await desk.getByRole('button', { name: 'Kameratest T20 → Bullseye → D16' }).click()
+  await desk.getByText('Wurferkennung bereit.', { exact: true }).waitFor()
+  await desk.getByText('Test · Pfeil 1 · T20', { exact: false }).waitFor()
+  const targetOne = obsZoomTransform(calibration, 'T20')
+  const targetTwo = obsZoomTransform(calibration, 'DB')
+  assert.notEqual(targetOne.cropTop, targetTwo.cropTop)
+  await desk.evaluate(() => window.setObsDarts(1))
+  await desk.getByText('Test · Pfeil 2 · DB', { exact: false }).waitFor()
+  await desk.waitForFunction(top => window.obsFrames.at(-1)?.cropTop === top, targetTwo.cropTop)
+  const intermediate = await desk.evaluate(() => window.obsFrames.map(frame => frame.cropTop))
+  assert.ok(intermediate.some(top => top > Math.min(targetOne.cropTop, targetTwo.cropTop) &&
+    top < Math.max(targetOne.cropTop, targetTwo.cropTop)), 'OBS receives intermediate crop positions')
+  await desk.evaluate(() => window.setObsDarts(2))
+  await desk.getByText('Test · Pfeil 3 · D16', { exact: false }).waitFor()
+  await desk.evaluate(() => window.setObsDarts(3))
+  await desk.getByText('Aufnahme erkannt. Zieh die Pfeile heraus.', { exact: true }).waitFor()
+  await desk.evaluate(() => window.setObsDarts(0))
+  await desk.getByText('Board leer · Fokus auf Ziel 1.', { exact: true }).waitFor()
+  await desk.getByText('Test · Pfeil 1 · T20', { exact: false }).waitFor()
+  await desk.waitForFunction(top => window.obsFrames.at(-1)?.cropTop === top, targetOne.cropTop)
+  console.log('Profile pairing, smooth OBS pan, and automatic return to target one passed.')
 } finally {
   await browser.close()
 }

@@ -7,11 +7,12 @@ import ObsLanPairing from './ObsLanPairing'
 import ObsConnectionStatus from './ObsConnectionStatus'
 import { useObsProfileReceiver } from './obsProfileSession'
 import { obsQrText } from './obsPreference'
-import { calibrateObsZoom, obsZoomTransform, ZOOM_SCENE } from './obsBoardZoom'
+import { animateObsZoom, calibrateObsZoom, obsZoomTransform, ZOOM_SCENE } from './obsBoardZoom'
 import './ObsFocusControls.css'
 
 const TEST_FIELDS = ['T20', 'DB', 'D16']
 const ZOOM_STORAGE = 'dartquest.obsBoardZoom'
+const FRAMING_STORAGE = 'dartquest.obsZoomFraming'
 
 function storedZoom() {
   try { return JSON.parse(localStorage.getItem(ZOOM_STORAGE)) } catch { return null }
@@ -32,15 +33,18 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   const [zoomSource, setZoomSource] = useState('')
   const [zoomBusy, setZoomBusy] = useState(false)
   const [zoomMessage, setZoomMessage] = useState('')
+  const [framing, setFraming] = useState(() => localStorage.getItem(FRAMING_STORAGE) === 'sector' ? 'sector' : 'board')
   const { training, status: profileStatus, phoneConnected } = useObsProfileReceiver(status.connected ? profileId : null, pairCode)
   const phone = test ? null : training
   const sequence = test ? TEST_FIELDS : phone?.fields ?? fields
   const sequenceId = test ? 'test' : phone ? `${phone.runId}:${phone.attempt}` : attempt
   const [cursor, setCursor] = useState({ sequenceId, throws: 0 })
   const connection = useRef(null)
+  const zoomMotion = useRef(null)
+  const lastZoomFrame = useRef(null)
   const throws = cursor.sequenceId === sequenceId ? cursor.throws : 0
   if (cursor.sequenceId !== sequenceId) setCursor({ sequenceId, throws: 0 })
-  const index = Math.min(throws, sequence.length - 1)
+  const index = cursor.sequenceId === sequenceId && cursor.cleared ? 0 : Math.min(throws, sequence.length - 1)
   const field = sequence[index]
   const scene = zoom ? ZOOM_SCENE : obsFocusScene(field)
   const canAdvance = !preflight && active && status.connected && !camera && index < sequence.length - 1
@@ -82,20 +86,28 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
       obs.focus(scene)
       return
     }
-    let activeRequest = true
+    const motion = new AbortController()
+    const previous = zoomMotion.current
     async function focusZoom() {
       try {
-        await obs.request('SetSceneItemTransform', {
-          sceneName: scene, sceneItemId: zoom.sceneItemId, sceneItemTransform: obsZoomTransform(zoom, field),
-        })
-        if (activeRequest) obs.focus(scene)
+        await previous
+        if (motion.signal.aborted) return
+        const from = lastZoomFrame.current?.zoom === zoom ? lastZoomFrame.current.transform : null
+        if (from) obs.focus(scene)
+        await animateObsZoom(from, obsZoomTransform(zoom, field, framing), async transform => {
+          await obs.request('SetSceneItemTransform', {
+            sceneName: scene, sceneItemId: zoom.sceneItemId, sceneItemTransform: transform,
+          })
+          lastZoomFrame.current = { zoom, transform }
+        }, motion.signal)
+        if (!from && !motion.signal.aborted) obs.focus(scene)
       } catch (error) {
-        if (activeRequest) setZoomMessage(`Boardzoom fehlgeschlagen: ${error.message}`)
+        if (!motion.signal.aborted) setZoomMessage(`Boardzoom fehlgeschlagen: ${error.message}`)
       }
     }
-    void focusZoom()
-    return () => { activeRequest = false }
-  }, [focusActive, sequenceId, index, field, scene, status.connected, zoom])
+    zoomMotion.current = focusZoom()
+    return () => motion.abort()
+  }, [focusActive, sequenceId, index, field, scene, status.connected, zoom, framing])
 
   useEffect(() => {
     if (!canAdvance) return
@@ -186,7 +198,19 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
             </label>
             <button type="button" disabled={!zoomSource || zoomBusy || cameraEnabled} onClick={configureZoom}>OBS-Boardzoom kalibrieren</button>
           </>}
-          {zoom && <p>Boardzoom · {zoom.sourceName}</p>}
+          {zoom && <>
+            <p>Boardzoom · {zoom.sourceName}</p>
+            <label>Bildausschnitt
+              <select value={framing} onChange={event => {
+                const next = event.target.value
+                setFraming(next)
+                try { localStorage.setItem(FRAMING_STORAGE, next) } catch { /* Optional persistence. */ }
+              }}>
+                <option value="board">Ganzes Board</option>
+                <option value="sector">Ganzer Zielsektor</option>
+              </select>
+            </label>
+          </>}
           {zoomMessage && <p role="status">{zoomMessage}</p>}
         </section>}
         {(!preflight || test || phone) && <p>{test ? 'Test · ' : phone ? 'Handytraining · ' : ''}Pfeil {index + 1} · {sequence[index]} · {scene}</p>}
@@ -200,6 +224,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
         {phone && <button type="button" onClick={() => setCameraRevision(value => value + 1)}>Boardkamera neu starten</button>}
         {cameraEnabled && <ThrowCamera key={cameraRevision} connection={connection} profile={zoom} attempt={sequenceId} active={focusActive} finished={throws >= sequence.length}
           onStatus={setCameraMessage}
+          onClear={() => setCursor(current => ({ ...current, cleared: true }))}
           onThrow={() => setCursor(current => ({ sequenceId, throws: Math.min(current.throws + 1, sequence.length) }))}/>}
         {zoom && cameraEnabled && <p role="status">{cameraMessage}</p>}
       </>}

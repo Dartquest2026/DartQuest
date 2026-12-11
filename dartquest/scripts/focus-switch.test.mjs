@@ -4,6 +4,20 @@ import assert from 'node:assert/strict'
 import {createFocusTask,focusFieldPoints,focusStats,enterFocusResult,normalizeFocusRun,focusPositionStats,focusAdaptation} from '../src/features/training/focusSwitchRules.js'
 import {undoVisit,toggleTrainingPause,visitStatistics} from '../src/features/training/trainingVisits.js'
 import {createObsThrowDetector} from '../src/features/training/obsThrowDetection.js'
+import {obsZoomTransform} from '../src/features/training/obsBoardZoom.js'
+
+test('whole-board zoom preserves the scoring edge and offers a narrower full-sector view', () => {
+ const profile = {width: 960, height: 720, baseWidth: 1920, baseHeight: 1080,
+  sampleWidth: 960, sampleHeight: 720, transform: [1, 0, 220, 0, 1, 100, 0, 0, 1]}
+ for (const field of ['T20', 'DB', 'D16']) {
+  const whole = obsZoomTransform(profile, field)
+  const sector = obsZoomTransform(profile, field, 'sector')
+  assert.ok(whole.cropLeft <= 256 && profile.width - whole.cropRight >= 696)
+  assert.ok(whole.cropTop <= 136 && profile.height - whole.cropBottom >= 576)
+  assert.ok(sector.scaleX > whole.scaleX)
+  assert.equal(whole.scaleX, whole.scaleY)
+ }
+})
 
 test('OBS camera counts stable additions once and waits for an empty board between visits', () => {
  const size = 160
