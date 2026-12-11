@@ -36,18 +36,39 @@ function changedPixels(first, second) {
   return count
 }
 
+function compensateExposure(empty, frame) {
+  const histogram = new Uint16Array(511)
+  let samples = 0
+  for (let index = 0; index < frame.pixels.length; index += 3) {
+    const original = empty.pixels[index]
+    const current = frame.pixels[index]
+    if (!original || !current) continue
+    histogram[current - original + 255]++
+    samples++
+  }
+  if (!samples) return frame
+  let bucket = 0
+  let cumulative = 0
+  while (cumulative + histogram[bucket] < samples / 2) cumulative += histogram[bucket++]
+  const offset = bucket - 255
+  if (Math.abs(offset) < 3) return frame
+  const pixels = Uint8Array.from(frame.pixels, pixel => pixel ? Math.max(0, Math.min(255, pixel - offset)) : 0)
+  return { size: frame.size, pixels }
+}
+
 export function createObsThrowDetector(empty) {
   let reference = empty
   let previous = empty
   let stableFrames = 0
   return {
-    sample(frame, clearing) {
+    sample(raw, clearing) {
+      const frame = compensateExposure(empty, raw)
       stableFrames = changedPixels(previous, frame) <= 8 ? stableFrames + 1 : 0
       previous = frame
       if (stableFrames < 3) return null
       const changesFromEmpty = changedPixels(empty, frame)
       if (clearing) {
-        if (changesFromEmpty > 18) return null
+        if (changesFromEmpty > 110 || (changesFromEmpty >= 10 && detectNewDart(empty, frame))) return null
         reference = frame
         stableFrames = 0
         return 'clear'

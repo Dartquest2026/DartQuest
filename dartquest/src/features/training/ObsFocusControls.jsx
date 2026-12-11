@@ -25,6 +25,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   const [status, setStatus] = useState({ connected: false, message: '' })
   const [camera, setCamera] = useState(false)
   const [test, setTest] = useState(false)
+  const [testVisit, setTestVisit] = useState(0)
   const [pairing, setPairing] = useState(preflight)
   const [cameraMessage, setCameraMessage] = useState('')
   const [cameraRevision, setCameraRevision] = useState(0)
@@ -37,7 +38,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   const { training, status: profileStatus, phoneConnected } = useObsProfileReceiver(status.connected ? profileId : null, pairCode)
   const phone = test ? null : training
   const sequence = test ? TEST_FIELDS : phone?.fields ?? fields
-  const sequenceId = test ? 'test' : phone ? `${phone.runId}:${phone.attempt}` : attempt
+  const sequenceId = test ? `test:${testVisit}` : phone ? `${phone.runId}:${phone.attempt}` : attempt
   const [cursor, setCursor] = useState({ sequenceId, throws: 0 })
   const connection = useRef(null)
   const zoomMotion = useRef(null)
@@ -224,7 +225,10 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
         {phone && <button type="button" onClick={() => setCameraRevision(value => value + 1)}>Boardkamera neu starten</button>}
         {cameraEnabled && <ThrowCamera key={cameraRevision} connection={connection} profile={zoom} attempt={sequenceId} active={focusActive} finished={throws >= sequence.length}
           onStatus={setCameraMessage}
-          onClear={() => setCursor(current => ({ ...current, cleared: true }))}
+          onClear={() => {
+            if (test) setTestVisit(visit => visit + 1)
+            else setCursor(current => ({ ...current, cleared: true }))
+          }}
           onThrow={() => setCursor(current => ({ sequenceId, throws: Math.min(current.throws + 1, sequence.length) }))}/>}
         {zoom && cameraEnabled && <p role="status">{cameraMessage}</p>}
       </>}

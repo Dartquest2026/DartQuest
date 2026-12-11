@@ -116,8 +116,8 @@ try {
     board.width = 960
     board.height = 720
     const brush = board.getContext('2d')
-    window.setObsDarts = count => {
-      brush.fillStyle = '#303030'
+    window.setObsDarts = (count, background = '#303030') => {
+      brush.fillStyle = background
       brush.fillRect(0, 0, board.width, board.height)
       brush.fillStyle = '#eee'
       const positions = [[435, 220], [475, 352], [290, 440]]
@@ -233,11 +233,17 @@ try {
   await desk.getByText('Test · Pfeil 3 · D16', { exact: false }).waitFor()
   await desk.evaluate(() => window.setObsDarts(3))
   await desk.getByText('Aufnahme erkannt. Zieh die Pfeile heraus.', { exact: true }).waitFor()
-  await desk.evaluate(() => window.setObsDarts(0))
-  await desk.getByText('Board leer · Fokus auf Ziel 1.', { exact: true }).waitFor()
+  await desk.evaluate(() => window.setObsDarts(0, '#666666'))
   await desk.getByText('Test · Pfeil 1 · T20', { exact: false }).waitFor()
+  await desk.getByText('Wurferkennung bereit.', { exact: true }).waitFor()
   await desk.waitForFunction(top => window.obsFrames.at(-1)?.cropTop === top, targetOne.cropTop)
-  console.log('Profile pairing, smooth OBS pan, and automatic return to target one passed.')
+  await desk.evaluate(() => window.setObsDarts(1, '#666666'))
+  await desk.getByText('Test · Pfeil 2 · DB', { exact: false }).waitFor()
+  await desk.evaluate(() => window.setObsDarts(2, '#666666'))
+  await desk.getByText('Test · Pfeil 3 · D16', { exact: false }).waitFor()
+  await desk.evaluate(() => window.setObsDarts(3, '#666666'))
+  await desk.getByText('Aufnahme erkannt. Zieh die Pfeile heraus.', { exact: true }).waitFor()
+  console.log('Profile pairing, smooth OBS pan and two camera rounds with a lighting change passed.')
 } finally {
   await browser.close()
 }

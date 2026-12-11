@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createFocusTask,focusFieldPoints,focusStats,enterFocusResult,normalizeFocusRun,focusPositionStats,focusAdaptation} from '../src/features/training/focusSwitchRules.js'
 import {undoVisit,toggleTrainingPause,visitStatistics} from '../src/features/training/trainingVisits.js'
-import {createObsThrowDetector} from '../src/features/training/obsThrowDetection.js'
+import {createObsThrowDetector, createObsVisitDetector} from '../src/features/training/obsThrowDetection.js'
 import {obsZoomTransform} from '../src/features/training/obsBoardZoom.js'
 
 test('whole-board zoom preserves the scoring edge and offers a narrower full-sector view', () => {
@@ -39,6 +39,30 @@ test('OBS camera counts stable additions once and waits for an empty board betwe
  assert.deepEqual(repeat(empty), [])
  assert.deepEqual(repeat(empty, true), ['clear'])
  assert.deepEqual(repeat(dart), ['throw'])
+})
+
+test('OBS rearms for a second visit after the darts are removed under changed lighting', () => {
+ const size = 160
+ const board = brightness => ({ size, pixels: new Uint8Array(size * size).fill(brightness) })
+ const empty = board(65)
+ const darker = board(18)
+ const addDart = (frame, x, y) => {
+  const pixels = frame.pixels.slice()
+  for (let row = y; row < y + 3; row++) pixels.fill(200, row * size + x, row * size + x + 24)
+  return { size, pixels }
+ }
+ const visit = createObsVisitDetector()
+ const events = (frame, attempt, finished = false) => Array.from({ length: 5 }, () =>
+  visit.sample(frame, { attempt, finished }).event).filter(Boolean)
+
+ assert.deepEqual(events(empty, 0), [])
+ const first = addDart(empty, 65, 50)
+ const second = addDart(first, 65, 75)
+ const third = addDart(second, 65, 100)
+ for (const frame of [first, second, third]) assert.deepEqual(events(frame, 0), ['throw'])
+ assert.deepEqual(events(third, 1), [])
+ assert.deepEqual(events(darker, 1), ['clear'])
+ assert.deepEqual(events(addDart(darker, 70, 50), 1), ['throw'])
 })
 const run=(size=2)=>({id:'focus',game:'focus-switch',focusSize:size,focusTask:createFocusTask(size),focusAttempts:[],visits:[],visitVersion:1,phase:'playing',endAt:900000,entries:[]})
 test('focus tasks are varied, mathematically correct with simple build-ups and double finishes',()=>{for(const size of [2,3]){let previous;const seen=new Set();for(let i=0;i<5000;i++){const task=createFocusTask(size,previous);assert.equal(task.fields.length,size);if(task.kind==='checkout')assert.ok(task.rest>=41&&task.rest<=170);assert.ok(task.fields.every(field=>!/^T[1-9]$/.test(field)));assert.equal(task.kind,'checkout');assert.match(task.fields.at(-1),/^D([1-9]|1[0-9]|20|B)$/);if(task.difficulty==='easy'){assert.ok(task.fields.slice(0,-1).every(f=>/^S[0-9]+$/.test(f)));assert.ok(task.rest>=41)}assert.equal(task.rest,task.fields.reduce((sum,label)=>sum+focusFieldPoints(label),0));if(previous)assert.notDeepEqual(task.fields,previous.fields);seen.add(task.fields.join('|'));previous=task}assert.ok(seen.size>30)}})
