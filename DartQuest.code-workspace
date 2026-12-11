@@ -1,0 +1,20 @@
+{
+  "settings": {
+    "search.exclude": {
+      ".worktrees": true
+    },
+    "files.exclude": {
+      ".worktrees": true
+    }
+  },
+  "folders": [
+    {
+      "name": "DartQuest – Anwendung",
+      "path": "dartquest"
+    },
+    {
+      "name": "DartQuest – Gesamtprojekt",
+      "path": "."
+    }
+  ]
+}

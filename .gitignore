@@ -1,0 +1,15 @@
+# Lokale Konfiguration und Zugangsdaten
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+# Generierte und lokale Dateien
+node_modules/
+dist/
+dist-ssr/
+.worktrees/
+*.log
+.DS_Store
+Thumbs.db
