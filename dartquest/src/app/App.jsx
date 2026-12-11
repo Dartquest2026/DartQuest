@@ -76,6 +76,14 @@ const soloDifficulties = [
   },
 ]
 
+function takeObsSettingsLink() {
+  const url = new URL(window.location.href)
+  if (url.searchParams.get('obs') !== '1') return false
+  url.searchParams.delete('obs')
+  window.history.replaceState(window.history.state, '', url)
+  return true
+}
+
 function App() {
   const [freeTraining, setFreeTraining] = useState(false)
   function leaveFreeTraining() { endFreeTraining(); setFreeTraining(false) }
@@ -268,7 +276,7 @@ function App() {
 
     initialProfile
       .then((profile) => {
-        if (mounted) { if (profile) { endFreeTraining(); setFreeTraining(false) } setActiveProfile(profile) }
+        if (mounted) { if (profile) { endFreeTraining(); setFreeTraining(false); if (takeObsSettingsLink()) setActivePage('settings') } setActiveProfile(profile) }
       })
       .catch((error) => {
         if (mounted) setAuthError(error.message)
@@ -292,6 +300,7 @@ function App() {
       }
       if (profile) { endFreeTraining(); setFreeTraining(false) }
       setActiveProfile(profile)
+      if (profile && takeObsSettingsLink()) setActivePage('settings')
       setAuthError(error?.message ?? '')
       setAuthLoading(false)
       if (!profile) {
@@ -425,7 +434,7 @@ function App() {
   if (!activeProfile) {
     return (
       <>
-        <AuthScreen onTraining={() => {beginFreeTraining();setFreeTraining(true)}} initialMessage={loginMessage} onAuthenticated={(profile) => { setPendingRequests([]); setActiveProfile(profile); setAuthError(''); setLoginMessage('') }} />
+        <AuthScreen onTraining={() => {beginFreeTraining();setFreeTraining(true)}} initialMessage={loginMessage} onAuthenticated={(profile) => { setPendingRequests([]); setActiveProfile(profile); if (takeObsSettingsLink()) setActivePage('settings'); setAuthError(''); setLoginMessage('') }} />
         {authError && <p className="app-auth-error">{authError}</p>}
       </>
     )

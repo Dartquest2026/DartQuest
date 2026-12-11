@@ -104,15 +104,16 @@
   min-height: 1rem;
 }
 
-.obs-training-live {
-  align-self: center;
-  flex: 0 0 auto;
-  margin-inline-end: 0.5rem;
-}
-
 .obs-training-dialog .obs-focus-panel {
   position: static;
   width: auto;
   max-height: none;
   overflow: visible;
+}
+
+.obs-settings-qr {
+  display: block;
+  width: min(216px, 100%);
+  height: auto;
+  margin: 0.75rem auto;
 }

@@ -1,33 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import ObsFocusControls from './ObsFocusControls'
+import { readObsPreference, writeObsPreference } from './obsPreference'
 
-const STORAGE_KEY = 'dartquest.obsPairingLink'
+const MOBILE_ENTRY = 'https://dart-quest.vercel.app/?obs=1'
 
-function obsPairingUrl(value) {
-  try {
-    const url = new URL(value.trim())
-    const privateHost = /^(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/
-    if (url.protocol === 'http:' && privateHost.test(url.hostname) &&
-      url.pathname === '/__obs-lan/remote' && /^#[a-f0-9]{48}$/.test(url.hash) &&
-      !url.username && !url.password && !url.search) return url.href
-  } catch {
-    return null
-  }
-  return null
-}
-
-function storedLink() {
-  try {
-    return localStorage.getItem(STORAGE_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export default function ObsTrainingSetup({ profileId, sendTraining, onSendTraining }) {
+export default function ObsTrainingSetup({ profileId }) {
   const [open, setOpen] = useState(false)
-  const [link, setLink] = useState(storedLink)
-  const [error, setError] = useState('')
+  const [sendTraining, setSendTraining] = useState(() => readObsPreference(profileId))
+  const [message, setMessage] = useState('')
   const dialog = useRef(null)
   const localHost = import.meta.env.MODE === 'obs-lan'
 
@@ -35,15 +15,14 @@ export default function ObsTrainingSetup({ profileId, sendTraining, onSendTraini
     if (open) dialog.current?.showModal()
   }, [open])
 
-  function connectPhone(event) {
-    event.preventDefault()
-    const url = obsPairingUrl(link)
-    if (!url) {
-      setError('Füge den vollständigen Handy-Link aus DartQuest am OBS-Rechner ein.')
-      return
+  function toggleSending(enabled) {
+    try {
+      writeObsPreference(profileId, enabled)
+      setSendTraining(enabled)
+      setMessage('')
+    } catch {
+      setMessage('Diese Einstellung konnte im Browser nicht gespeichert werden.')
     }
-    try { localStorage.setItem(STORAGE_KEY, url) } catch { /* Storage is optional. */ }
-    window.location.assign(url)
   }
 
   return <>
@@ -55,26 +34,19 @@ export default function ObsTrainingSetup({ profileId, sendTraining, onSendTraini
       </header>
       {localHost
         ? <>
-          <p>Verbinde OBS und öffne den Handy-Link im selben WLAN. Der Kameratest läuft hier vor dem Training.</p>
-          {profileId && <p>Starte auf deinem Handy mit demselben Profil eine Fokuswechsel-Übung mit aktivierter OBS-Übertragung.</p>}
+          <p>Scanne den QR-Code am Handy und melde dich mit demselben DartQuest-Profil an.</p>
+          <a href={MOBILE_ENTRY} aria-label="DartQuest-OBS-Einstellungen am Handy öffnen">
+            <img className="obs-settings-qr" src="/dartquest-obs-qr.svg" alt="QR-Code zu den DartQuest-Einstellungen" width="216" height="216" />
+          </a>
           <ObsFocusControls active preflight profileId={profileId} />
         </>
         : <>
-        {profileId && <p>
-          <label><input type="checkbox" checked={sendTraining} onChange={event => onSendTraining(event.target.checked)} />
+          <label><input type="checkbox" checked={sendTraining} onChange={event => toggleSending(event.target.checked)} />
             Fokuswechsel von diesem Gerät an OBS senden
           </label>
-          Melde dich auf dem OBS-Rechner mit demselben Profil an und öffne dort „Mit OBS verbinden“.
-        </p>}
-        <form onSubmit={connectPhone}>
-          <p>Öffne DartQuest am OBS-Rechner, wähle dort „Mit OBS verbinden“ und kopiere den Handy-Link. Beide Geräte müssen im selben WLAN sein.</p>
-          <label>Handy-Link
-            <input type="url" required value={link} placeholder="http://…" autoCapitalize="off" autoCorrect="off" autoComplete="off"
-              onChange={event => { setLink(event.target.value); setError('') }} />
-          </label>
-          <button type="submit">OBS-Fernbedienung öffnen</button>
-          {error && <p role="alert">{error}</p>}
-        </form></>}
+          <p>Öffne am OBS-Rechner mit demselben Profil ebenfalls die OBS-Einstellungen und lass das Fenster dort offen.</p>
+          {message && <p role="alert">{message}</p>}
+        </>}
     </dialog>}
   </>
 }

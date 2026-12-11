@@ -10,11 +10,15 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import CustomTraining from './CustomTraining.jsx'
 import ObsFocusControls from './ObsFocusControls.jsx'
+import Settings from '../settings/Settings.jsx'
 const userId = 'caaaaaaa-1111-4444-8111-111111111111'
 const root = createRoot(document.getElementById('root'))
+const profile = { id: location.pathname === '/settings-other' ? 'other-player' : userId }
 root.render(location.pathname === '/phone'
-  ? <CustomTraining activeProfile={{ id: userId }} onBack={() => {}} />
-  : <ObsFocusControls profileId={userId} active preflight />)
+  ? <CustomTraining activeProfile={profile} onBack={() => {}} />
+  : location.pathname.startsWith('/settings')
+    ? <Settings activeProfile={profile} />
+    : <ObsFocusControls profileId={userId} active preflight />)
 `
 const fakeSupabase = `
 export const supabase = {
@@ -38,9 +42,16 @@ export const supabase = {
       select() { return this },
       delete() { removing = true; return this },
       eq(field, value) { filter[field] = value; return this },
+      abortSignal() { return this },
       order() { return this },
       async range() { return { data: [] } },
-      async maybeSingle() { return { data: JSON.parse(localStorage.getItem(key(filter.user_id, filter.role))) } },
+      async maybeSingle() {
+        if (table === 'obs_owner_access') {
+          window.obsAccessChecked = true
+          return { data: filter.user_id === 'caaaaaaa-1111-4444-8111-111111111111' ? { user_id: filter.user_id } : null }
+        }
+        return { data: JSON.parse(localStorage.getItem(key(filter.user_id, filter.role))) }
+      },
       then(resolve) {
         if (table === 'obs_profile_live' && removing) {
           const itemKey = key(filter.user_id, filter.role)
@@ -108,11 +119,16 @@ try {
   await desk.goto('http://localhost/controller')
   await desk.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).click()
   await desk.getByRole('button', { name: 'OBS trennen', exact: true }).waitFor()
-  await phone.goto('http://localhost/phone')
+  await phone.goto('http://localhost/settings-other')
+  await phone.waitForFunction(() => window.obsAccessChecked)
+  assert.equal(await phone.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).count(), 0)
+  await phone.goto('http://localhost/settings')
   await phone.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).click()
   const setup = phone.getByRole('dialog', { name: 'Mit OBS verbinden' })
   await setup.getByRole('checkbox').check()
   await setup.getByRole('button', { name: 'Schließen', exact: true }).click()
+  await phone.goto('http://localhost/phone')
+  assert.equal(await phone.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).count(), 0)
   await phone.locator('.training-template-toggle').filter({ hasText: 'Fokuswechsel' }).click()
   await phone.getByRole('button', { name: 'HINZUFÜGEN', exact: true }).click()
   await phone.getByRole('button', { name: 'TRAINING STARTEN', exact: true }).click()
@@ -126,9 +142,10 @@ try {
   await phone.getByRole('button', { name: 'COMBO GESCHAFFT', exact: true }).click()
   const next = await phone.locator('.focus-sticky-targets strong').first().textContent()
   await desk.waitForFunction(scene => window.obsScenes.length === 2 && window.obsScenes[1] === scene, obsFocusScene(next))
-  await phone.getByRole('button', { name: 'OBS-Übertragung beenden' }).click()
+  await phone.getByRole('button', { name: 'TRAINING VERLASSEN', exact: true }).click()
+  await phone.getByRole('button', { name: 'TRAINING ABBRECHEN', exact: true }).click()
   await desk.getByText('Handytraining verbunden.', { exact: true }).waitFor({ state: 'hidden' })
-  console.log('Profile training setup, OBS target, next visit and disconnect passed across two browser pages.')
+  console.log('Owner-only OBS settings, training target, next visit and disconnect passed across two browser pages.')
 } finally {
   await browser.close()
 }

@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { acceptsTrainingCode } from '../training/freeTrainingSession'
-import ObsTrainingSetup from '../training/ObsTrainingSetup'
 import logo from '../../assets/dartquest-logo.png'
 import { loginProfile, registerProfile, requestPasswordRecovery } from './profileStorage'
 import { isValidEmail, normalizeEmail } from './passwordRecovery'
@@ -164,7 +163,7 @@ function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
           <button className="auth-primary" type="submit" disabled={busy}>{busy ? 'BITTE WARTEN …' : mode === 'training' ? 'TRAINING ÖFFNEN' : mode === 'register' ? 'PROFIL ERSTELLEN' : mode === 'forgot' ? 'RESET-LINK SENDEN' : 'ANMELDEN'}</button>
         </form>
 
-        {mode === 'training' ? <ObsTrainingSetup /> : mode === 'forgot' ? (
+        {mode === 'training' ? null : mode === 'forgot' ? (
           <button className="auth-secondary" type="button" onClick={returnToLogin}>ZURÜCK ZUR ANMELDUNG</button>
         ) : (
           <button className="auth-secondary" type="button" onClick={switchMode}>
