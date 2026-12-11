@@ -69,12 +69,13 @@ function Home({
           className="home-campaign-card"
           type="button"
           onClick={onContinueCampaign}
+          aria-label="Einzelspieler-Kampagne fortsetzen"
         >
           <div className="home-card-icon">🎯</div>
           <div className="home-card-content">
-            <span>DEINE KAMPAGNE</span>
+            <span>EINZELSPIELER · KAMPAGNE</span>
             <strong>Persönliche Kampagne</strong>
-            <small>Kehre direkt zu deinem aktuellen Fortschritt zurück</small>
+            <small>Dein Einzelspieler-Fortschritt und deine Spielstände</small>
             <b>WEITERSPIELEN <i>›</i></b>
           </div>
         </button>
@@ -84,6 +85,7 @@ function Home({
             className="home-mode-card"
             type="button"
             onClick={onOpenSingleplayer}
+            aria-label="Zum Einzelspieler starten"
           >
             <div className="home-mode-icon">👤</div>
             <strong>Einzelspieler</strong>
@@ -96,6 +98,7 @@ function Home({
             className="home-mode-card"
             type="button"
             onClick={onOpenMultiplayer}
+            aria-label="Zum Mehrspieler starten"
           >
             <div className="home-mode-icon">👥</div>
             <strong>Mehrspieler</strong>

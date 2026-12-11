@@ -146,6 +146,14 @@ function App() {
     slotIndex: null,
   })
 
+  function openSingleplayer() {
+    setActivePage('singleplayer')
+  }
+
+  function openMultiplayer() {
+    setActivePage('multiplayer')
+  }
+
   function startSoloCampaign(difficulty) {
     localStorage.setItem(
       SINGLEPLAYER_DIFFICULTY_STORAGE_KEY,
@@ -436,16 +444,12 @@ function App() {
             continueSoloCampaign
           }
 
-          onOpenSingleplayer={() =>
-            setActivePage(
-              'singleplayer',
-            )
+          onOpenSingleplayer={
+            openSingleplayer
           }
 
-          onOpenMultiplayer={() =>
-            setActivePage(
-              'multiplayer',
-            )
+          onOpenMultiplayer={
+            openMultiplayer
           }
           onOpenProfile={() => setActivePage('profile')}
           onOpenSettings={() => setActivePage('settings')}

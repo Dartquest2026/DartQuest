@@ -48,7 +48,7 @@ Erst nach erfolgreichem Push am anderen Rechner pullen. Aenderungen an `package-
 ## Projektmaterial und Git-Arbeitsordner
 
 `Projektmaterial` enthaelt das Logo und die unveraenderte zweite Aufgaben-Tabelle vom Desktop. Die urspruengliche Tabelle bleibt am bisherigen Projektpfad.
-Der lokale zusaetzliche Git-Arbeitsordner unter `.worktrees` wird nicht mit hochgeladen. Seine vorhandenen, nicht committeten Aenderungen bleiben auf dem Desktop. Sie muessen bei Bedarf separat geprueft und in den passenden Zweig uebernommen werden.
+Der lokale zusaetzliche Git-Arbeitsordner unter `.worktrees` wird nicht mit hochgeladen. Die beiden dort vorhandenen Aenderungen an Startseite und Navigation wurden geprueft und in den aktuellen Hauptzweig uebertragen. Die urspruenglichen Dateien im alten Arbeitsordner bleiben zur Nachvollziehbarkeit erhalten; fuer die weitere Arbeit den Hauptzweig verwenden.
 
 Die ungeklaerten Desktop-Eintraege `Dart checkout.xlsx`, `DQ Cards` und `Dart Kamagne` sind nicht aufgenommen. Der Ordner unter `Dokumente/ChatGPT/Dartquest` enthielt nur ein leeres Git-Repository.
 
