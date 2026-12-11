@@ -65,10 +65,11 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const liveFields = run?.focusTask?.fields
   const liveAttempt = run?.focusAttempts?.length
   const livePaused = Boolean(leave || (run && isPaused(run)))
-  const obsTraining = useMemo(() => liveRunId ? {
-    runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
-  } : null, [liveRunId, liveFields, liveAttempt, livePaused])
-  useObsProfileSender(obsTraining && readObsPreference(userId) ? userId : null, obsTraining)
+  const obsPairCode = readObsPreference(userId)
+  const obsTraining = useMemo(() => liveRunId && obsPairCode ? {
+    runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused, pairCode: obsPairCode,
+  } : null, [liveRunId, liveFields, liveAttempt, livePaused, obsPairCode])
+  useObsProfileSender(obsTraining ? userId : null, obsTraining)
 
   useEffect(() => {
     let live = true

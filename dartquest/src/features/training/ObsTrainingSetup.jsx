@@ -1,50 +1,62 @@
 import { useEffect, useRef, useState } from 'react'
 import ObsFocusControls from './ObsFocusControls'
-import { readObsPreference, writeObsPreference } from './obsPreference'
-
-const MOBILE_ENTRY = 'https://dart-quest.vercel.app/?obs=1'
+import ObsQrScanner from './ObsQrScanner'
+import { getObsControllerCode, readObsPreference, writeObsPreference } from './obsPreference'
+import { assertObsController } from './obsProfileSession'
 
 export default function ObsTrainingSetup({ profileId }) {
   const [open, setOpen] = useState(false)
-  const [sendTraining, setSendTraining] = useState(() => readObsPreference(profileId))
+  const localHost = import.meta.env.MODE === 'obs-lan'
+  const [controllerCode] = useState(() => localHost ? getObsControllerCode(profileId) : null)
+  const [paired, setPaired] = useState(() => Boolean(readObsPreference(profileId)))
+  const [scanning, setScanning] = useState(false)
+  const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
   const dialog = useRef(null)
-  const localHost = import.meta.env.MODE === 'obs-lan'
 
   useEffect(() => {
     if (open) dialog.current?.showModal()
   }, [open])
 
-  function toggleSending(enabled) {
+  async function pair(code) {
+    setScanning(false)
+    setChecking(true)
+    setMessage('')
     try {
-      writeObsPreference(profileId, enabled)
-      setSendTraining(enabled)
-      setMessage('')
-    } catch {
-      setMessage('Diese Einstellung konnte im Browser nicht gespeichert werden.')
+      await assertObsController(profileId, code)
+      writeObsPreference(profileId, code)
+      setPaired(true)
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setChecking(false)
     }
+  }
+
+  function unpair() {
+    writeObsPreference(profileId, null)
+    setPaired(false)
+    setMessage('')
   }
 
   return <>
     <button className="obs-training-launch" type="button" onClick={() => setOpen(true)}>Mit OBS verbinden</button>
-    {open && <dialog className="obs-training-dialog" ref={dialog} onClose={() => setOpen(false)} aria-labelledby="obs-training-title">
+    {open && <dialog className="obs-training-dialog" ref={dialog} onClose={() => { setOpen(false); setScanning(false) }} aria-labelledby="obs-training-title">
       <header>
         <h2 id="obs-training-title">Mit OBS verbinden</h2>
         <button type="button" onClick={() => dialog.current.close()}>Schließen</button>
       </header>
       {localHost
-        ? <>
-          <p>Scanne den QR-Code am Handy und melde dich mit demselben DartQuest-Profil an.</p>
-          <a href={MOBILE_ENTRY} aria-label="DartQuest-OBS-Einstellungen am Handy öffnen">
-            <img className="obs-settings-qr" src="/dartquest-obs-qr.svg" alt="QR-Code zu den DartQuest-Einstellungen" width="216" height="216" />
-          </a>
-          <ObsFocusControls active preflight profileId={profileId} />
-        </>
+        ? <ObsFocusControls active preflight profileId={profileId} pairCode={controllerCode} />
         : <>
-          <label><input type="checkbox" checked={sendTraining} onChange={event => toggleSending(event.target.checked)} />
-            Fokuswechsel von diesem Gerät an OBS senden
-          </label>
-          <p>Öffne am OBS-Rechner mit demselben Profil ebenfalls die OBS-Einstellungen und lass das Fenster dort offen.</p>
+          {paired && <p role="status">OBS-Rechner gekoppelt. Fokuswechsel sendet die Ziele, solange der Rechner verbunden ist.</p>}
+          {scanning
+            ? <ObsQrScanner onScan={pair} onCancel={() => setScanning(false)} />
+            : <button type="button" disabled={checking} onClick={() => { setMessage(''); setScanning(true) }}>
+              {checking ? 'Verbindung wird geprüft …' : 'QR-Code scannen'}
+            </button>}
+          {paired && !scanning && <button type="button" disabled={checking} onClick={unpair}>Kopplung entfernen</button>}
+          {!paired && !scanning && <p>Zeige am OBS-Rechner den QR-Code unter „Mit OBS verbinden“ an.</p>}
           {message && <p role="alert">{message}</p>}
         </>}
     </dialog>}

@@ -117,3 +117,12 @@
   height: auto;
   margin: 0.75rem auto;
 }
+
+.obs-qr-scanner video {
+  display: block;
+  width: 100%;
+  max-height: 45dvh;
+  border-radius: 0.5rem;
+  background: #080e13;
+  object-fit: contain;
+}

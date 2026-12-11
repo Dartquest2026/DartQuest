@@ -1,10 +1,22 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
 const LEASE_MS = 8500
 const HEARTBEAT_MS = 2500
 const FIELD = /^(?:[SDT](?:[1-9]|1\d|20)|[SD]B)$/
-const CONTROLLER = {}
+
+function isLive(row) {
+  return Boolean(row && Math.abs(Date.now() - Date.parse(row.updated_at)) < LEASE_MS)
+}
+
+export async function assertObsController(profileId, pairCode) {
+  const { data, error } = await supabase.from('obs_profile_live').select('state,updated_at')
+    .eq('user_id', profileId).eq('role', 'controller').maybeSingle()
+  if (error) throw Error('Die Verbindung konnte nicht geprüft werden. Prüfe deine Internetverbindung.')
+  if (!isLive(data) || data.state?.pairCode !== pairCode) {
+    throw Error('Der QR-Code passt zu keinem aktiven OBS-Rechner in deinem Profil. Lass das OBS-Fenster offen und scanne erneut.')
+  }
+}
 
 function activeTraining(value) {
   if (typeof value?.runId !== 'string' || !Number.isInteger(value.attempt) ||
@@ -44,7 +56,7 @@ function useProfileLink(profileId, role, outgoing) {
           .select('source,state,updated_at').eq('user_id', profileId).eq('role', opposite).maybeSingle()
         if (disposed) return
         if (error) throw error
-        const live = data && Math.abs(Date.now() - Date.parse(data.updated_at)) < LEASE_MS
+        const live = isLive(data)
         const stamp = live ? `${data.source}:${data.updated_at}` : ''
         if (stamp !== lastReceived) {
           lastReceived = stamp
@@ -90,10 +102,11 @@ export function useObsProfileSender(profileId, training) {
   return Boolean(useProfileLink(profileId, 'training', training).peer)
 }
 
-export function useObsProfileReceiver(profileId) {
-  const { peer, failed } = useProfileLink(profileId, 'controller', CONTROLLER)
+export function useObsProfileReceiver(profileId, pairCode) {
+  const outgoing = useMemo(() => ({ pairCode }), [pairCode])
+  const { peer, failed } = useProfileLink(pairCode ? profileId : null, 'controller', outgoing)
   return {
-    training: activeTraining(peer),
+    training: pairCode && peer?.pairCode === pairCode ? activeTraining(peer) : null,
     status: !profileId ? '' : failed ? 'Profilverbindung fehlgeschlagen. Prüfe deine Anmeldung.'
       : 'Warte auf Fokuswechsel von deinem Profil.',
   }

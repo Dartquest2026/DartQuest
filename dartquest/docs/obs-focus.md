@@ -33,7 +33,7 @@ Die Kopplung läuft lokal im WLAN. Ein Handy-Link gilt, solange DartQuest auf de
 ## Ein laufendes Fokuswechsel-Training übertragen
 
 1. Öffne am OBS-Rechner die lokale Vorschau und melde dich mit dem freigeschalteten Profil an. Gehe zu **Einstellungen → Streaming → Mit OBS verbinden**, verbinde OBS und lass das Fenster offen. Falls noch kein **Boardzoom** angezeigt wird, wähle unter **OBS-Kamera für Boardzoom wählen** die Kamera mit dem gesamten Dartboard. Klicke **OBS-Boardzoom kalibrieren** bei leerem Board mit der 20 oben.
-2. Scanne den QR-Code im OBS-Fenster. Der Code öffnet die öffentliche DartQuest-Seite und führt nach der Anmeldung mit demselben Profil zu den Einstellungen. Schalte unter **Streaming → Mit OBS verbinden** die Option **Fokuswechsel von diesem Gerät an OBS senden** ein.
+2. Öffne deine installierte DartQuest-App am Handy und melde dich mit demselben Profil an. Wähle **Einstellungen → Streaming → Mit OBS verbinden → QR-Code scannen**. Erlaube der App den Kamerazugriff und richte sie auf den QR-Code am OBS-Rechner. Die App bestätigt **OBS-Rechner gekoppelt**. Der Code wird innerhalb der App verarbeitet.
 3. Starte Fokuswechsel auf dem Handy und erlaube der lokalen Vorschau am OBS-Rechner beim ersten Mal den Kamerazugriff. Das Fenster am Rechner zeigt das empfangene Ziel und schaltet die passende OBS-Szene. Wenn gewünscht, zeigt die WLAN-Fernbedienung auf dem Tablet dieselbe Zielanzeige.
 4. Warte vor dem Wurf auf **Wurferkennung bereit**. Nach der Aufnahme trägst du das Ergebnis am Handy ein. Neue Zielfolgen, Pause und Ende werden automatisch an den Rechner übertragen.
 

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import qrcode from 'qrcode-generator'
 import { connectObsFocus, obsFocusScene } from './obsFocus'
 import ObsThrowCamera from './ObsThrowCamera'
 import ObsSourceThrowCamera from './ObsSourceThrowCamera'
 import ObsLanPairing from './ObsLanPairing'
 import { useObsProfileReceiver } from './obsProfileSession'
+import { obsQrText } from './obsPreference'
 import { calibrateObsZoom, obsZoomTransform, ZOOM_SCENE } from './obsBoardZoom'
 import './ObsFocusControls.css'
 
@@ -14,7 +16,7 @@ function storedZoom() {
   try { return JSON.parse(localStorage.getItem(ZOOM_STORAGE)) } catch { return null }
 }
 
-export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active, preflight = false, profileId }) {
+export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active, preflight = false, profileId, pairCode }) {
   const [port, setPort] = useState('4455')
   const [password, setPassword] = useState('')
   const [connecting, setConnecting] = useState(false)
@@ -29,7 +31,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   const [zoomSource, setZoomSource] = useState('')
   const [zoomBusy, setZoomBusy] = useState(false)
   const [zoomMessage, setZoomMessage] = useState('')
-  const { training, status: profileStatus } = useObsProfileReceiver(status.connected ? profileId : null)
+  const { training, status: profileStatus } = useObsProfileReceiver(status.connected ? profileId : null, pairCode)
   const phone = test ? null : training
   const sequence = test ? TEST_FIELDS : phone?.fields ?? fields
   const sequenceId = test ? 'test' : phone ? `${phone.runId}:${phone.attempt}` : attempt
@@ -171,6 +173,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
         </form>
         : <button type="button" onClick={disconnect}>OBS trennen</button>}
       {status.connected && <>
+        {pairCode && <ObsPairingQr code={pairCode} />}
         {preflight && <section aria-label="OBS-Boardzoom">
           {!zoomSources.length && <button type="button" disabled={cameraEnabled} onClick={loadZoomSources}>OBS-Kamera für Boardzoom wählen</button>}
           {zoomSources.length > 0 && <>
@@ -226,4 +229,17 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
     <summary aria-label="OBS-Kamerafokus">OBS</summary>
     {panel}
   </details>
+}
+
+function ObsPairingQr({ code }) {
+  const [image] = useState(() => {
+    const qr = qrcode(0, 'M')
+    qr.addData(obsQrText(code))
+    qr.make()
+    return qr.createDataURL(7, 28)
+  })
+  return <section aria-label="Handy mit OBS koppeln">
+    <img className="obs-settings-qr" src={image} alt="OBS-Kopplungscode für die DartQuest-App" width="216" height="216" />
+    <p>Öffne in der DartQuest-App am Handy die OBS-Einstellungen und wähle „QR-Code scannen“.</p>
+  </section>
 }

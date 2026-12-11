@@ -18,7 +18,7 @@ root.render(location.pathname === '/phone'
   ? <CustomTraining activeProfile={profile} onBack={() => {}} />
   : location.pathname.startsWith('/settings')
     ? <Settings activeProfile={profile} />
-    : <ObsFocusControls profileId={userId} active preflight />)
+    : <ObsFocusControls profileId={userId} pairCode="caaaaaaa-1111-4444-8111-111111111111" active preflight />)
 `
 const fakeSupabase = `
 export const supabase = {
@@ -84,13 +84,17 @@ const built = await build({
   } },
 })
 const output = (Array.isArray(built) ? built[0] : built).output
-const bundle = output.find(asset => asset.type === 'chunk').code
+const bundle = output.find(asset => asset.type === 'chunk' && asset.isEntry)
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const context = await browser.newContext()
-  await context.route('http://localhost/**', route => route.request().url().endsWith('/app.js')
-    ? route.fulfill({ contentType: 'text/javascript', body: bundle })
-    : route.fulfill({ contentType: 'text/html', body: '<div id="root"></div><script type="module" src="/app.js"></script>' }))
+  await context.route('http://localhost/**', route => {
+    const requestPath = new URL(route.request().url()).pathname
+    const chunk = output.find(asset => asset.type === 'chunk' && requestPath === `/${asset.fileName}`)
+    return chunk
+      ? route.fulfill({ contentType: 'text/javascript', body: chunk.code })
+      : route.fulfill({ contentType: 'text/html', body: `<div id="root"></div><script type="module" src="/${bundle.fileName}"></script>` })
+  })
   const desk = await context.newPage()
   const phone = await context.newPage()
   await desk.addInitScript(() => {
@@ -125,7 +129,28 @@ try {
   await phone.goto('http://localhost/settings')
   await phone.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).click()
   const setup = phone.getByRole('dialog', { name: 'Mit OBS verbinden' })
-  await setup.getByRole('checkbox').check()
+  const qr = await desk.getByRole('img', { name: 'OBS-Kopplungscode für die DartQuest-App' }).getAttribute('src')
+  await phone.evaluate(async url => {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const canvas = CanvasRenderingContext2D.prototype
+    const draw = canvas.drawImage
+    canvas.drawImage = function (source, ...args) {
+      return draw.call(this, source instanceof HTMLVideoElement ? image : source, ...args)
+    }
+    Object.defineProperties(HTMLVideoElement.prototype, {
+      videoWidth: { get: () => image.width },
+      videoHeight: { get: () => image.height },
+      readyState: { get: () => 4 },
+      play: { value: async () => {} },
+    })
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: async () => new MediaStream() },
+    })
+  }, qr)
+  await setup.getByRole('button', { name: 'QR-Code scannen' }).click()
+  await setup.getByText('OBS-Rechner gekoppelt.', { exact: false }).waitFor()
   await setup.getByRole('button', { name: 'Schließen', exact: true }).click()
   await phone.goto('http://localhost/phone')
   assert.equal(await phone.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).count(), 0)
@@ -145,7 +170,7 @@ try {
   await phone.getByRole('button', { name: 'TRAINING VERLASSEN', exact: true }).click()
   await phone.getByRole('button', { name: 'TRAINING ABBRECHEN', exact: true }).click()
   await desk.getByText('Handytraining verbunden.', { exact: true }).waitFor({ state: 'hidden' })
-  console.log('Owner-only OBS settings, training target, next visit and disconnect passed across two browser pages.')
+  console.log('Owner-only OBS settings, camera QR pairing, training target, next visit and disconnect passed.')
 } finally {
   await browser.close()
 }
