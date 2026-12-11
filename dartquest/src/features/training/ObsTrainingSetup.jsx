@@ -25,7 +25,7 @@ export default function ObsTrainingSetup({ profileId }) {
     setChecking(true)
     setMessage('')
     try {
-      await assertObsController(profileId, code)
+      await assertObsController(code)
       writeObsPreference(profileId, code)
       setPairedCode(code)
     } catch (error) {

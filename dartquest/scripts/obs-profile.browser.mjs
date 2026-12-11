@@ -23,6 +23,11 @@ root.render(location.pathname === '/phone'
 const fakeSupabase = `
 export const supabase = {
   async rpc(name, args) {
+    if (name === 'read_obs_profile_peer') {
+      const peer = JSON.parse(localStorage.getItem('obs-test:caaaaaaa-1111-4444-8111-111111111111:' + args.peer_role))
+      const left = peer ? 8500 - (new Date().getTime() - Date.parse(peer.updated_at)) : 0
+      return { data: left > 0 ? { ...peer, lease_ms: left } : null }
+    }
     if (name !== 'start_custom_training') return { data: [] }
     const now = Date.now()
     return { data: {
@@ -36,6 +41,9 @@ export const supabase = {
     const key = (user, role) => \`obs-test:\${user}:\${role}\`
     return {
       async upsert(data) {
+        if (window.blockObsAcknowledgement && data.role === 'controller') {
+          data = { ...data, state: { ...data.state, acknowledgedSource: null } }
+        }
         localStorage.setItem(key(data.user_id, data.role), JSON.stringify({...data, updated_at: new Date().toISOString()}))
         return { error: null }
       },
@@ -98,6 +106,9 @@ try {
   const desk = await context.newPage()
   const phone = await context.newPage()
   await desk.addInitScript(() => {
+    const now = Date.now.bind(Date)
+    Date.now = () => now() + 5 * 60 * 1000
+    window.blockObsAcknowledgement = true
     window.obsScenes = []
     window.WebSocket = class extends EventTarget {
       static OPEN = 1
@@ -150,8 +161,10 @@ try {
     })
   }, qr)
   await setup.getByRole('button', { name: 'QR-Code scannen' }).click()
-  await setup.getByText('Mit OBS-Rechner verbunden.', { exact: true }).waitFor()
   await desk.getByText('Handy verbunden.', { exact: true }).waitFor()
+  await setup.getByText('Kopplung gespeichert. Warte auf den OBS-Rechner.', { exact: true }).waitFor()
+  await desk.evaluate(() => { window.blockObsAcknowledgement = false })
+  await setup.getByText('Mit OBS-Rechner verbunden.', { exact: true }).waitFor()
   await desk.getByRole('button', { name: 'OBS trennen', exact: true }).click()
   await setup.getByText('Kopplung gespeichert. Warte auf den OBS-Rechner.', { exact: true }).waitFor()
   await desk.getByRole('button', { name: 'Mit OBS verbinden', exact: true }).click()
@@ -176,7 +189,7 @@ try {
   await phone.getByRole('button', { name: 'TRAINING VERLASSEN', exact: true }).click()
   await phone.getByRole('button', { name: 'TRAINING ABBRECHEN', exact: true }).click()
   await desk.getByText('Handytraining verbunden.', { exact: true }).waitFor({ state: 'hidden' })
-  console.log('Owner-only settings, camera QR pairing, live connection on both devices, reconnect and training passed.')
+  console.log('QR pairing, confirmed two-way connection with five minutes of clock skew, reconnect and training passed.')
 } finally {
   await browser.close()
 }
