@@ -24,7 +24,7 @@ function storedLink() {
   }
 }
 
-export default function ObsTrainingSetup() {
+export default function ObsTrainingSetup({ profileId, sendTraining, onSendTraining }) {
   const [open, setOpen] = useState(false)
   const [link, setLink] = useState(storedLink)
   const [error, setError] = useState('')
@@ -56,9 +56,17 @@ export default function ObsTrainingSetup() {
       {localHost
         ? <>
           <p>Verbinde OBS und öffne den Handy-Link im selben WLAN. Der Kameratest läuft hier vor dem Training.</p>
-          <ObsFocusControls active preflight />
+          {profileId && <p>Starte auf deinem Handy mit demselben Profil eine Fokuswechsel-Übung mit aktivierter OBS-Übertragung.</p>}
+          <ObsFocusControls active preflight profileId={profileId} />
         </>
-        : <form onSubmit={connectPhone}>
+        : <>
+        {profileId && <p>
+          <label><input type="checkbox" checked={sendTraining} onChange={event => onSendTraining(event.target.checked)} />
+            Fokuswechsel von diesem Gerät an OBS senden
+          </label>
+          Melde dich auf dem OBS-Rechner mit demselben Profil an und öffne dort „Mit OBS verbinden“.
+        </p>}
+        <form onSubmit={connectPhone}>
           <p>Öffne DartQuest am OBS-Rechner, wähle dort „Mit OBS verbinden“ und kopiere den Handy-Link. Beide Geräte müssen im selben WLAN sein.</p>
           <label>Handy-Link
             <input type="url" required value={link} placeholder="http://…" autoCapitalize="off" autoCorrect="off" autoComplete="off"
@@ -66,7 +74,7 @@ export default function ObsTrainingSetup() {
           </label>
           <button type="submit">OBS-Fernbedienung öffnen</button>
           {error && <p role="alert">{error}</p>}
-        </form>}
+        </form></>}
     </dialog>}
   </>
 }

@@ -5,6 +5,7 @@ import Metronome from './Metronome'
 import FocusSwitchPlay, {FocusOptions} from './FocusSwitch'
 import ObsFocusControls from './ObsFocusControls'
 import ObsTrainingSetup from './ObsTrainingSetup'
+import { useObsProfileSender } from './obsProfileSession'
 import {enterFocusResult,focusVariant} from './focusSwitchRules'
 import FavoriteComboFrame from './FavoriteComboFrame'
 import TrainingScoreboard from './TrainingScoreboard'
@@ -16,7 +17,7 @@ import BullCounter from './BullCounter'
 import { unlockTrainingAudio } from './trainingAudio'
 import TrainingIcon from './TrainingIcon'
 import { AroundClockOptions, AroundClockComparison } from './AroundClockDetails'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScoreKeypad } from '../campaignModes/components/CampaignGameUI'
 import { triggerHaptic } from '../settings/haptics'
 import { possibleComboCounts, FAVORITE_DOUBLES, CUSTOM_GAMES, DEFAULT_ROUTE, DURATIONS, beginTimedFinalEntry, finalEntryUsed, canEnterTrainingScore, finishTimedFinalEntry, bullsFinalHits, finishBullsFinalEntry, aroundVariant, elapsedClockMs, finishAroundClock, isAroundClock, recordAroundMiss, bestResults, favoriteSessionCounts, favoriteDoubleEntry, favoritePendingCount, hasOpenEntry, isSeriesGame, pointsLabel, recordRouteThrow, remainingSeconds, routeLabel, summary, validCombo } from './customTrainingRules'
@@ -37,6 +38,7 @@ function Clock({ run, seconds, onPause }) {
 
 export default function CustomTraining({ activeProfile, onBack, freeTraining = false }) {
   const userId = activeProfile?.id
+  const [sendTraining, setSendTraining] = useState(false)
   const [metronome,setMetronome]=useState(false)
   const [trainingName, setTrainingName] = useState('')
   const [plan, setPlan] = useState([]), [editing, setEditing] = useState(null), [duration, setDuration] = useState(15)
@@ -61,6 +63,14 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const finalHits = bullsFinalHits(run)
   const current = run ? summary(run) : null
   const game = CUSTOM_GAMES.find(g => g.id === run?.game)
+  const liveRunId = run?.game === 'focus-switch' && run.phase === 'playing' && seconds > 0 ? run.id : null
+  const liveFields = run?.focusTask?.fields
+  const liveAttempt = run?.focusAttempts?.length
+  const livePaused = Boolean(leave || (run && isPaused(run)))
+  const obsTraining = useMemo(() => liveRunId ? {
+    runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
+  } : null, [liveRunId, liveFields, liveAttempt, livePaused])
+  const obsReceiving = useObsProfileSender(sendTraining && obsTraining ? userId : null, obsTraining)
 
   useEffect(() => {
     let live = true
@@ -203,7 +213,7 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   if (prepared) {
     const next = prepared.queue[prepared.index]
     const nextGame = CUSTOM_GAMES.find(g => g.id === next.id)
-    return <main className="custom-training training-builder"><header className="training-page-header"><button aria-label="Zurück" disabled={busy} onClick={() => { setPrepared(null); setError('') }}>‹</button><div><span>ANGEPASSTES TRAINING · {prepared.index + 1} / {prepared.queue.length}</span><h1>{nextGame.title}</h1></div></header><section className="custom-result"><span>BEREIT FÜR DEIN TRAINING?</span><h2>{isAroundClock(next.id) ? aroundVariant(next.includeBull) : `${next.minutes} Minuten`}</h2><p>{nextGame.description}</p>{isAroundClock(next.id) && <><AroundClockOptions value={next.includeBull} disabled={busy} onChange={includeBull => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, includeBull } : task) }))}/><p>Spiele die Ziele in Reihenfolge. Trage nur Fehlwürfe ein. Wenn du alle Ziele getroffen hast, tippe auf „Spiel beendet“.{next.includeBull ? ' Am Ende zählt Bull 25 oder 50.' : ''}</p></>}{next.id==='focus-switch'&&<FocusOptions value={next.focusSize} disabled={busy} onChange={focusSize=>setPrepared(p=>({...p,queue:p.queue.map((task,index)=>index===p.index?{...task,focusSize}:task)}))}/ >}{next.id === 'favorite-double' && <FavoriteDoubleSelector value={next.favoriteDouble} disabled={busy} onChange={favoriteDouble => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, favoriteDouble } : task) }))}/>}{next.id === 'double-route' && <RouteSelector value={next.route} disabled={busy} onChange={route => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, route } : task) }))}/>}<p>Nach „Starten“ zählt der Vorlauf fünf Sekunden herunter. Danach beginnt deine Trainingszeit.</p><button onClick={() => setStatsGame(next.id)} disabled={busy}>STATISTIK</button>{error && <p className="custom-error" role="alert">{error}</p>}{next.id === 'focus-switch' && <ObsTrainingSetup />}<button className="training-start-button" disabled={busy} onClick={() => {unlockTrainingAudio();setStartCountdown({queue:prepared.queue,index:prepared.index})}}>{busy ? 'WIRD GESTARTET …' : 'STARTEN'}</button></section></main>
+    return <main className="custom-training training-builder"><header className="training-page-header"><button aria-label="Zurück" disabled={busy} onClick={() => { setPrepared(null); setError('') }}>‹</button><div><span>ANGEPASSTES TRAINING · {prepared.index + 1} / {prepared.queue.length}</span><h1>{nextGame.title}</h1></div></header><section className="custom-result"><span>BEREIT FÜR DEIN TRAINING?</span><h2>{isAroundClock(next.id) ? aroundVariant(next.includeBull) : `${next.minutes} Minuten`}</h2><p>{nextGame.description}</p>{isAroundClock(next.id) && <><AroundClockOptions value={next.includeBull} disabled={busy} onChange={includeBull => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, includeBull } : task) }))}/><p>Spiele die Ziele in Reihenfolge. Trage nur Fehlwürfe ein. Wenn du alle Ziele getroffen hast, tippe auf „Spiel beendet“.{next.includeBull ? ' Am Ende zählt Bull 25 oder 50.' : ''}</p></>}{next.id==='focus-switch'&&<FocusOptions value={next.focusSize} disabled={busy} onChange={focusSize=>setPrepared(p=>({...p,queue:p.queue.map((task,index)=>index===p.index?{...task,focusSize}:task)}))}/ >}{next.id === 'favorite-double' && <FavoriteDoubleSelector value={next.favoriteDouble} disabled={busy} onChange={favoriteDouble => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, favoriteDouble } : task) }))}/>}{next.id === 'double-route' && <RouteSelector value={next.route} disabled={busy} onChange={route => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, route } : task) }))}/>}<p>Nach „Starten“ zählt der Vorlauf fünf Sekunden herunter. Danach beginnt deine Trainingszeit.</p><button onClick={() => setStatsGame(next.id)} disabled={busy}>STATISTIK</button>{error && <p className="custom-error" role="alert">{error}</p>}{next.id === 'focus-switch' && <ObsTrainingSetup profileId={userId} sendTraining={sendTraining} onSendTraining={setSendTraining} />}<button className="training-start-button" disabled={busy} onClick={() => {unlockTrainingAudio();setStartCountdown({queue:prepared.queue,index:prepared.index})}}>{busy ? 'WIRD GESTARTET …' : 'STARTEN'}</button></section></main>
   }
 
   return <main data-game={run?.game} className={`custom-training training-builder${run && run.phase !== 'result' ? ' custom-playing' : ''}${timedFinal ? ' custom-final-entry' : ''}`}><header className="training-page-header"><button aria-label="Zurück" disabled={run?.phase === 'saving' && !error} onClick={() => run ? run.phase === 'result' ? exitRun(false) : setLeave(true) : onBack()}>‹</button><div><span>ANGEPASSTES TRAINING</span><h1>{game?.title ?? 'Dein Trainingsplan'}</h1></div></header>
@@ -215,7 +225,7 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
       {plan.length > 0 && <section className="custom-plan"><h2>DEIN TRAININGSPLAN</h2>{plan.map((p, i) => <article key={i}><span className="custom-plan-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><strong>{CUSTOM_GAMES.find(g => g.id === p.id)?.title} · {isAroundClock(p.id) ? aroundVariant(p.includeBull) : `${p.minutes} Min.`}{p.id==='focus-switch'&&<small> · {focusVariant(p.focusSize)}</small>}{p.id === 'double-route' && <small> · {routeLabel(p.route ?? DEFAULT_ROUTE)}</small>}{p.id === 'favorite-double' && <small> · D{p.favoriteDouble ?? 16}</small>}</strong><button onClick={() => { setEditing({ game: CUSTOM_GAMES.find(g => g.id === p.id), index: i }); setDuration(p.minutes); setSelectedRoute(p.route ?? DEFAULT_ROUTE); setSelectedFavoriteDouble(FAVORITE_DOUBLES.includes(p.favoriteDouble) ? p.favoriteDouble : 16); setIncludeBull(Boolean(p.includeBull));setFocusSize(p.focusSize??3) }}>Bearbeiten</button><div className="custom-plan-controls"><button aria-label="Übung nach oben verschieben" disabled={i === 0} onClick={() => movePlan(i, -1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button><button aria-label="Übung nach unten verschieben" disabled={i === plan.length - 1} onClick={() => movePlan(i, 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button><button className="custom-plan-remove" aria-label="Übung entfernen" onClick={() => setPlan(list => list.filter((_, j) => i !== j))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div></article>)}</section>}
       {!userId && <p>{freeTraining ? 'Freies Training: Abgeschlossene Ergebnisse bleiben mit Datum und Uhrzeit auf diesem Gerät.' : 'Gasttraining: Ergebnisse werden auf diesem Gerät gespeichert.'}</p>}
       <div className="custom-start-dock">
-        <ObsTrainingSetup />
+        <ObsTrainingSetup profileId={userId} sendTraining={sendTraining} onSendTraining={setSendTraining} />
         <button className="training-start-button" disabled={!plan.length || busy || Boolean(savedRun)} onClick={() => { setPrepared({ queue: [...plan], index: 0 }); setError('') }}>TRAINING STARTEN</button>
       </div>
       {savedRun && <p>Setze dein gespeichertes Training fort oder beende es dort, bevor du ein neues startest.</p>}
@@ -254,7 +264,10 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
         {timedFinal && <button className="custom-bulls-finish" disabled={hasOpenEntry(run)} onClick={() => setRun(r => finishTimedFinalEntry(flushVisit(r,Date.now(),true)))}>FERTIG · ERGEBNIS SPEICHERN</button>}
         <TrainingVisitActions run={run} now={now} onEmpty={()=>{triggerHaptic('light');setRun(r=>emptyVisit(r))}} onUndo={()=>setRun(r=>undoVisit(r))}/>
         <footer className="custom-play-footer">
-          {run.game === 'focus-switch' && run.phase === 'playing' && <ObsFocusControls key={run.id} fields={run.focusTask.fields} attempt={run.focusAttempts.length} active={!isPaused(run) && !leave && !isVisitLocked(run, now) && seconds > 0}/>}
+          {run.game === 'focus-switch' && run.phase === 'playing' && (userId && sendTraining
+            ? <button className="obs-training-live" type="button" onClick={() => setSendTraining(false)}
+              aria-label="OBS-Übertragung beenden">{obsReceiving ? 'OBS verbunden' : 'OBS wartet'}</button>
+            : <ObsFocusControls key={run.id} fields={run.focusTask.fields} attempt={run.focusAttempts.length} active={!isPaused(run) && !leave && !isVisitLocked(run, now) && seconds > 0}/>)}
           {METRONOME_TRAINING_GAMES.includes(run.game)&&<TrainingMetronome key={`${run.id}-${run.phase}-${Boolean(run.pausedAt)}-${leave}`} userId={userId} freeTraining={freeTraining} disabled={isPaused(run)||run.phase!=='playing'||leave}/>}
           <button className="custom-exit" disabled={run.phase === 'saving' && !error} onClick={() => setLeave(true)}>TRAINING VERLASSEN</button>
         </footer>

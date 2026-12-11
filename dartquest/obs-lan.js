@@ -78,6 +78,7 @@ function respond(response, status, value) {
 
 export function obsLan() {
   let session
+  let boardZoom = null
   return {
     name: 'dartquest-obs-lan',
     configurePreviewServer(server) {
@@ -96,6 +97,13 @@ export function obsLan() {
         }
         if (session && Date.now() - session.lastHost > MAX_IDLE) session = undefined
         try {
+          if (path === `${PREFIX}/board-zoom` && local) {
+            if (request.method === 'GET') return respond(response, 200, boardZoom)
+            if (request.method === 'POST') {
+              boardZoom = await requestBody(request)
+              return respond(response, 200, {})
+            }
+          }
           if (path === `${PREFIX}/host` && request.method === 'POST' && local) {
             const state = await requestBody(request)
             if (typeof state.owner !== 'string' || state.owner.length !== 36) return respond(response, 400, {})

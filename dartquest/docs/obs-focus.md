@@ -29,3 +29,12 @@ Die Erkennung braucht einen sichtbaren, im Board bleibenden Pfeil. Abpraller und
 4. Warte auf **Wurferkennung bereit**. Wirf dann nacheinander auf T20, Bullseye und D16.
 
 Die Kopplung läuft lokal im WLAN. Ein Handy-Link gilt, solange DartQuest auf dem Rechner die Kopplung aktiv hält. Nach Ablauf der Kopplung erzeugt DartQuest beim erneuten Aktivieren einen neuen Link. Die öffentliche App benötigt die lokale Vorschau für diesen Handy-Test.
+
+## Ein laufendes Fokuswechsel-Training übertragen
+
+1. Öffne am OBS-Rechner die lokale Vorschau und melde dich mit deinem DartQuest-Profil an. Gehe zu **Training → Mit OBS verbinden**, verbinde OBS und lass das Fenster offen. Falls noch kein **Boardzoom** angezeigt wird, wähle unter **OBS-Kamera für Boardzoom wählen** die Kamera mit dem gesamten Dartboard. Klicke **OBS-Boardzoom kalibrieren** bei leerem Board mit der 20 oben.
+2. Melde dich auf der öffentlichen DartQuest-Seite am Handy mit demselben Profil an. Wähle im Trainingsplan oder vor dem Start von **Fokuswechsel** unter **Mit OBS verbinden** die Option **Fokuswechsel von diesem Gerät an OBS senden**.
+3. Starte Fokuswechsel auf dem Handy und erlaube der lokalen Vorschau am OBS-Rechner beim ersten Mal den Kamerazugriff. Das Fenster am Rechner zeigt das empfangene Ziel und schaltet die passende OBS-Szene. Wenn gewünscht, zeigt die WLAN-Fernbedienung auf dem Tablet dieselbe Zielanzeige.
+4. Warte vor dem Wurf auf **Wurferkennung bereit**. Nach der Aufnahme trägst du das Ergebnis am Handy ein. Neue Zielfolgen, Pause und Ende werden automatisch an den Rechner übertragen.
+
+Für die Profilverbindung wird kein Handy-Link benötigt. DartQuest gleicht Trainings-ID, aktuelle Zielkürzel, Aufnahmennummer und Pausenstatus über das angemeldete Profil ab. Die Boardkamera und das OBS-Passwort bleiben am OBS-Rechner. Nach der Kalibrierung berechnet DartQuest die Ausschnitte in der eigenen Szene **DartQuest Kamerazoom** aus dem Bild der gewählten OBS-Kamera. Kalibriere erneut, wenn sich die Kamera oder das Board bewegt.

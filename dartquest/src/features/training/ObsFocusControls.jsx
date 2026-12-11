@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { connectObsFocus, obsFocusScene } from './obsFocus'
 import ObsThrowCamera from './ObsThrowCamera'
+import ObsSourceThrowCamera from './ObsSourceThrowCamera'
 import ObsLanPairing from './ObsLanPairing'
+import { useObsProfileReceiver } from './obsProfileSession'
+import { calibrateObsZoom, obsZoomTransform, ZOOM_SCENE } from './obsBoardZoom'
 import './ObsFocusControls.css'
 
 const TEST_FIELDS = ['T20', 'DB', 'D16']
+const ZOOM_STORAGE = 'dartquest.obsBoardZoom'
 
-export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active, preflight = false }) {
+function storedZoom() {
+  try { return JSON.parse(localStorage.getItem(ZOOM_STORAGE)) } catch { return null }
+}
+
+export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active, preflight = false, profileId }) {
   const [port, setPort] = useState('4455')
   const [password, setPassword] = useState('')
   const [connecting, setConnecting] = useState(false)
@@ -15,16 +23,28 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   const [test, setTest] = useState(false)
   const [pairing, setPairing] = useState(preflight)
   const [cameraMessage, setCameraMessage] = useState('')
-  const sequence = test ? TEST_FIELDS : fields
-  const sequenceId = test ? 'test' : attempt
+  const [cameraRevision, setCameraRevision] = useState(0)
+  const [zoom, setZoom] = useState(storedZoom)
+  const [zoomSources, setZoomSources] = useState([])
+  const [zoomSource, setZoomSource] = useState('')
+  const [zoomBusy, setZoomBusy] = useState(false)
+  const [zoomMessage, setZoomMessage] = useState('')
+  const { training, status: profileStatus } = useObsProfileReceiver(status.connected ? profileId : null)
+  const phone = test ? null : training
+  const sequence = test ? TEST_FIELDS : phone?.fields ?? fields
+  const sequenceId = test ? 'test' : phone ? `${phone.runId}:${phone.attempt}` : attempt
   const [cursor, setCursor] = useState({ sequenceId, throws: 0 })
   const connection = useRef(null)
   const throws = cursor.sequenceId === sequenceId ? cursor.throws : 0
   if (cursor.sequenceId !== sequenceId) setCursor({ sequenceId, throws: 0 })
   const index = Math.min(throws, sequence.length - 1)
-  const scene = obsFocusScene(sequence[index])
+  const field = sequence[index]
+  const scene = zoom ? ZOOM_SCENE : obsFocusScene(field)
   const canAdvance = !preflight && active && status.connected && !camera && index < sequence.length - 1
-  const readyToTest = active && status.connected && !camera
+  const readyToTest = active && status.connected && !camera && !phone
+  const focusActive = active && !phone?.paused && (!preflight || test || Boolean(phone))
+  const cameraEnabled = camera || Boolean(phone)
+  const ThrowCamera = zoom ? ObsSourceThrowCamera : ObsThrowCamera
 
   function startTest() {
     if (!readyToTest) return
@@ -42,8 +62,37 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
   useEffect(() => () => connection.current?.close(), [])
 
   useEffect(() => {
-    if (active && status.connected && (!preflight || test)) connection.current?.focus(scene)
-  }, [active, sequenceId, index, scene, status.connected, preflight, test])
+    if (!preflight || import.meta.env.MODE !== 'obs-lan') return
+    const controller = new AbortController()
+    void fetch('/__obs-lan/board-zoom', { signal: controller.signal }).then(response => response.json()).then(profile => {
+      if (!profile || controller.signal.aborted) return
+      setZoom(profile)
+      try { localStorage.setItem(ZOOM_STORAGE, JSON.stringify(profile)) } catch { /* Optional persistence. */ }
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [preflight])
+
+  useEffect(() => {
+    if (!focusActive || !status.connected || !connection.current) return
+    const obs = connection.current
+    if (!zoom) {
+      obs.focus(scene)
+      return
+    }
+    let activeRequest = true
+    async function focusZoom() {
+      try {
+        await obs.request('SetSceneItemTransform', {
+          sceneName: scene, sceneItemId: zoom.sceneItemId, sceneItemTransform: obsZoomTransform(zoom, field),
+        })
+        if (activeRequest) obs.focus(scene)
+      } catch (error) {
+        if (activeRequest) setZoomMessage(`Boardzoom fehlgeschlagen: ${error.message}`)
+      }
+    }
+    void focusZoom()
+    return () => { activeRequest = false }
+  }, [focusActive, sequenceId, index, field, scene, status.connected, zoom])
 
   useEffect(() => {
     if (!canAdvance) return
@@ -81,6 +130,38 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
     setStatus({ connected: false, message: 'OBS-Verbindung getrennt.' })
   }
 
+  async function loadZoomSources() {
+    try {
+      const { inputs } = await connection.current.request('GetInputList')
+      const sources = inputs.filter(({ inputKind }) => /^(dshow_input|v4l2_input|av_capture_input)/.test(inputKind))
+      setZoomSources(sources)
+      setZoomSource(zoom?.sourceName ?? (sources.length === 1 ? sources[0].inputName : ''))
+      setZoomMessage(sources.length ? '' : 'OBS meldet keine Kameraquelle.')
+    } catch (error) {
+      setZoomMessage(error.message)
+    }
+  }
+
+  async function configureZoom() {
+    setZoomBusy(true)
+    setZoomMessage('Board wird im OBS-Kamerabild gesucht …')
+    try {
+      const next = await calibrateObsZoom(connection.current, zoomSource)
+      setZoom(next)
+      try { localStorage.setItem(ZOOM_STORAGE, JSON.stringify(next)) } catch { /* Zoom works for this session. */ }
+      if (import.meta.env.MODE === 'obs-lan') {
+        void fetch('/__obs-lan/board-zoom', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next),
+        }).catch(() => {})
+      }
+      setZoomMessage(`${next.sourceName} kalibriert.`)
+    } catch (error) {
+      setZoomMessage(error.message)
+    } finally {
+      setZoomBusy(false)
+    }
+  }
+
   const panel = <div className="obs-focus-panel">
       {!status.connected && !connecting
         ? <form onSubmit={connect}>
@@ -90,17 +171,33 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
         </form>
         : <button type="button" onClick={disconnect}>OBS trennen</button>}
       {status.connected && <>
-        {(!preflight || test) && <p>{test && 'Test · '}Pfeil {index + 1} · {sequence[index]} · {scene}</p>}
-        {camera
+        {preflight && <section aria-label="OBS-Boardzoom">
+          {!zoomSources.length && <button type="button" disabled={cameraEnabled} onClick={loadZoomSources}>OBS-Kamera für Boardzoom wählen</button>}
+          {zoomSources.length > 0 && <>
+            <label>OBS-Boardkamera
+              <select disabled={zoomBusy || cameraEnabled} value={zoomSource} onChange={event => setZoomSource(event.target.value)}>
+                <option value="">Quelle auswählen</option>
+                {zoomSources.map(({ inputName }) => <option key={inputName}>{inputName}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={!zoomSource || zoomBusy || cameraEnabled} onClick={configureZoom}>OBS-Boardzoom kalibrieren</button>
+          </>}
+          {zoom && <p>Boardzoom · {zoom.sourceName}</p>}
+          {zoomMessage && <p role="status">{zoomMessage}</p>}
+        </section>}
+        {(!preflight || test || phone) && <p>{test ? 'Test · ' : phone ? 'Handytraining · ' : ''}Pfeil {index + 1} · {sequence[index]} · {scene}</p>}
+        {!phone && (camera
           ? <button type="button" onClick={stopTest}>Kamera ausschalten</button>
           : <>
             {!preflight && <button type="button" disabled={!active} onClick={() => setCamera(true)}>Kamera einschalten</button>}
             <button type="button" disabled={!active} onClick={startTest}>Kameratest T20 → Bullseye → D16</button>
             {!preflight && <button type="button" disabled={!canAdvance} onClick={() => setCursor({ sequenceId, throws: index + 1 })}>Nächster Pfeil (F8)</button>}
-          </>}
-        {camera && <ObsThrowCamera attempt={sequenceId} active={active} finished={throws >= sequence.length}
+          </>)}
+        {phone && <button type="button" onClick={() => setCameraRevision(value => value + 1)}>Boardkamera neu starten</button>}
+        {cameraEnabled && <ThrowCamera key={cameraRevision} connection={connection} profile={zoom} attempt={sequenceId} active={focusActive} finished={throws >= sequence.length}
           onStatus={setCameraMessage}
           onThrow={() => setCursor(current => ({ sequenceId, throws: Math.min(current.throws + 1, sequence.length) }))}/>}
+        {zoom && cameraEnabled && <p role="status">{cameraMessage}</p>}
       </>}
       {import.meta.env.MODE === 'obs-lan' && <>
         <button type="button" aria-expanded={pairing} onClick={() => setPairing(value => !value)}>
@@ -111,9 +208,9 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
             ready: readyToTest,
             testing: test && camera && status.connected,
             message: !status.connected ? 'Verbinde DartQuest am Rechner mit OBS.'
-              : !active ? 'Das Training am Rechner ist angehalten.'
-              : status.message || cameraMessage || 'Bereit für den Kameratest.',
-            target: test && camera && status.connected ? `Pfeil ${index + 1} · ${sequence[index]}` : '',
+              : !active || phone?.paused ? 'Das Training ist angehalten.'
+              : status.message || (cameraEnabled ? cameraMessage : '') || profileStatus || 'Bereit für den Kameratest.',
+            target: (test || phone) && cameraEnabled && status.connected ? `Pfeil ${index + 1} · ${sequence[index]}` : '',
           }}
           onCommand={command => {
             if (command === 'start') startTest()
@@ -121,6 +218,7 @@ export default function ObsFocusControls({ fields = TEST_FIELDS, attempt, active
           }}
         />}
       </>}
+      {profileId && <p role="status">{phone ? 'Handytraining verbunden.' : profileStatus}</p>}
       <p role="status">{status.message}</p>
     </div>
   if (preflight) return panel
