@@ -84,16 +84,24 @@ export function obsZoomTransform(profile, field, framing = 'board') {
   const frameWidth = Math.ceil(bounds.right) - Math.floor(bounds.left)
   const frameHeight = Math.ceil(bounds.bottom) - Math.floor(bounds.top)
   const room = focused ? 1 : 1.15
-  const cropWidth = Math.min(width, Math.max(2, Math.ceil(Math.max(frameWidth, frameHeight * aspect) * room)))
-  const cropHeight = Math.min(height, Math.max(2, Math.ceil(Math.max(frameHeight, frameWidth / aspect) * room)))
+  const fittedWidth = Math.min(width, Math.max(2, Math.ceil(Math.max(frameWidth, frameHeight * aspect) * room)))
+  const fittedHeight = Math.min(height, Math.max(2, Math.ceil(Math.max(frameHeight, frameWidth / aspect) * room)))
+  const scale = 0.8 * Math.min(baseWidth / fittedWidth, baseHeight / fittedHeight)
+  const cropWidth = Math.min(width, Math.floor(baseWidth / scale))
+  const cropHeight = Math.min(height, Math.floor(baseHeight / scale))
   const x = cropStart(bounds.left, bounds.right, aim.x, cropWidth, width)
   const y = cropStart(bounds.top, bounds.bottom, aim.y, cropHeight, height)
-  const scale = Math.min(baseWidth / cropWidth, baseHeight / cropHeight)
   return {
     cropLeft: x, cropTop: y, cropRight: width - x - cropWidth, cropBottom: height - y - cropHeight,
-    scaleX: scale, scaleY: scale, positionX: (baseWidth - cropWidth * scale) / 2,
-    positionY: (baseHeight - cropHeight * scale) / 2, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_NONE',
+    scaleX: scale, scaleY: scale,
+    positionX: positionWithinFrame(baseWidth, cropWidth, scale, aim.x - x),
+    positionY: positionWithinFrame(baseHeight, cropHeight, scale, aim.y - y),
+    rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_NONE',
   }
+}
+
+function positionWithinFrame(outputSize, cropSize, scale, aim) {
+  return Math.max(0, Math.min(outputSize - cropSize * scale, outputSize / 2 - aim * scale))
 }
 
 function cropStart(start, end, aim, size, limit) {
