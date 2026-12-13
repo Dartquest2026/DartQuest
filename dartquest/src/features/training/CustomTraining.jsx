@@ -68,8 +68,8 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
     mode: game?.title || run.game, phase: run.phase, seconds, fields: liveFields,
     ...(run.game === 'bulls-warm-up' ? {
       phase: isPaused(run) && run.phase === 'playing' ? 'paused' : run.phase,
-      points: current.points, singleBull: run.singleBull, doubleBull: run.doubleBull,
-      progress: current.points + ' Punkte · ' + run.singleBull + ' Single · ' + run.doubleBull + ' Double',
+      points: current.points, singleBull: run.singleBull, doubleBull: run.doubleBull, visits: run.visits?.length,
+      progress: current.points + ' Punkte · ' + run.singleBull + ' Single · ' + run.doubleBull + ' Double' + (run.visits ? ' · ' + run.visits.length + ' Aufnahmen' : ''),
     } : {}),
   } : null, liveRunId ? {
     runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
