@@ -1,3 +1,4 @@
+import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { searchProfiles } from '../community/communityStorage'
@@ -48,6 +49,11 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back })
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
   const game = rows.find(row => row.id === selected)
+  useHubGame(profile?.id, game && ['playing', 'finished'].includes(game.status) ? {
+    mode: 'Online ' + game.points, start: game.points, active: game.turn_no - 1,
+    target: game.legs_needed, sets: game.sets_needed, finished: game.status === 'finished',
+    players: game.names.map((name, i) => ({ name, score: game.scores[i], legs: game.legs[i], sets: game.sets[i] })),
+  } : null)
   const uid = profile?.id
 
   useEffect(() => {

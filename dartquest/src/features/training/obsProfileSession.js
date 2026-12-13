@@ -1,5 +1,7 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useSyncExternalStore, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+
+import { readObsPreference } from './obsPreference'
 
 const HEARTBEAT_MS = 2500
 const FIELD = /^(?:[SDT](?:[1-9]|1\d|20)|[SD]B)$/
@@ -8,7 +10,7 @@ export async function assertObsController(pairCode) {
   const { data, error } = await supabase.rpc('read_obs_profile_peer', { peer_role: 'controller' })
   if (error) throw Error('Die Verbindung konnte nicht geprüft werden. Prüfe deine Internetverbindung.')
   if (!data || data.state?.pairCode !== pairCode) {
-    throw Error('Der QR-Code passt zu keinem aktiven OBS-Rechner in deinem Profil. Lass das OBS-Fenster offen und scanne erneut.')
+    throw Error('Der QR-Code passt zu keinem aktiven Hub in deinem Profil. Lass StreamHub offen und scanne erneut.')
   }
 }
 
@@ -101,11 +103,44 @@ function useProfileLink(profileId, role, outgoing) {
   return { peer: profileId ? peer : null, failed }
 }
 
+// The database allows a single training row per profile. Use the existing
+// settings / focus sender while mounted and suspend the idle heartbeat.
+const owners = new Set()
+const listeners = new Set()
+const subscribe = callback => { listeners.add(callback); return () => listeners.delete(callback) }
+const busy = () => owners.size > 0
+function notify() { for (const listener of listeners) listener() }
+
 export function useObsProfileSender(profileId, training) {
+  useEffect(() => {
+    if (!profileId) return
+    const owner = Symbol()
+    owners.add(owner)
+    notify()
+    return () => { owners.delete(owner); notify() }
+  }, [profileId])
+  return useSender(profileId, training)
+}
+
+function useSender(profileId, training) {
   const { peer, failed } = useProfileLink(profileId, 'training', training)
   const connected = Boolean(training?.pairCode && peer?.state.pairCode === training.pairCode &&
     peer.state.acknowledgedSource === peer.localSource)
   return { connected, failed }
+}
+
+export function useHubIdle(profileId, page) {
+  const claimed = useSyncExternalStore(subscribe, busy)
+  const pairCode = readObsPreference(profileId)
+  const outgoing = useMemo(() => pairCode ? { pairCode, game: { page } } : null, [pairCode, page])
+  useSender(!claimed && pairCode ? profileId : null, outgoing)
+}
+
+export function useHubGame(profileId, game, focus = null) {
+  const pairCode = readObsPreference(profileId)
+  const payload = pairCode && game ? JSON.stringify({ ...focus, pairCode, game }) : null
+  const outgoing = useMemo(() => payload ? JSON.parse(payload) : null, [payload])
+  useObsProfileSender(outgoing ? profileId : null, outgoing)
 }
 
 export function useObsPhoneStatus(profileId, pairCode) {

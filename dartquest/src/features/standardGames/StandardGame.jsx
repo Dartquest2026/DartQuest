@@ -1,3 +1,4 @@
+import { useHubGame } from '../training/obsProfileSession'
 import { recordVisit } from './visit'
 import { levels, playComputer, undoHumanDart } from './computer'
 import DartInput from './DartInput'
@@ -32,6 +33,15 @@ function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activePro
   const [match, setMatch] = useState(null)
   const [legs, setLegs] = useState(3)
   const [sets, setSets] = useState(0)
+  const liveResult = match?.winnerIndex == null ? match : seriesResult(match, legs, sets)
+  useHubGame(activeProfile?.id, match ? {
+    mode: String(match.startScore), target: legs, sets, finished: Boolean(liveResult.finished),
+    active: match.winnerIndex ?? match.currentPlayerIndex,
+    players: match.players.map((player, index) => ({
+      name: player.name.slice(0, 24), score: player.score, count: player.dartsThrown,
+      legs: liveResult.legs[index], sets: liveResult.sets[index],
+    })),
+  } : null)
   const [online, setOnline] = useState(false)
   const rules = <>
     <label>Startpunkte<select value={startScore} onChange={e => setStartScore(+e.target.value)}>

@@ -42,19 +42,19 @@ export default function ObsTrainingSetup({ profileId }) {
   }
 
   return <>
-    <button className="obs-training-launch" type="button" onClick={() => setOpen(true)}>Mit OBS verbinden</button>
+    <button className="obs-training-launch" type="button" onClick={() => setOpen(true)}>Mit dem Hub verbinden</button>
     {open && <dialog className="obs-training-dialog" ref={dialog} onClose={() => { setOpen(false); setScanning(false) }} aria-labelledby="obs-training-title">
       <header>
-        <h2 id="obs-training-title">Mit OBS verbinden</h2>
+        <h2 id="obs-training-title">Mit dem Hub verbinden</h2>
         <button type="button" onClick={() => dialog.current.close()}>Schließen</button>
       </header>
       {localHost
         ? <ObsFocusControls active preflight profileId={profileId} pairCode={controllerCode} />
         : <>
           <ObsConnectionStatus connected={connected}>
-            {connected ? 'Mit OBS-Rechner verbunden.' : !pairedCode ? 'Kein OBS-Rechner gekoppelt.'
+            {connected ? 'Mit dem Hub verbunden.' : !pairedCode ? 'Kein Hub gekoppelt.'
               : failed ? 'Verbindung unterbrochen. Prüfe deine Internetverbindung.'
-              : 'Kopplung gespeichert. Warte auf den OBS-Rechner.'}
+              : 'Kopplung gespeichert. Warte auf den Hub.'}
           </ObsConnectionStatus>
           {scanning
             ? <ObsQrScanner onScan={pair} onCancel={() => setScanning(false)} />
@@ -62,7 +62,7 @@ export default function ObsTrainingSetup({ profileId }) {
               {checking ? 'Verbindung wird geprüft …' : 'QR-Code scannen'}
             </button>}
           {pairedCode && !scanning && <button type="button" disabled={checking} onClick={unpair}>Kopplung entfernen</button>}
-          {!pairedCode && !scanning && <p>Zeige am OBS-Rechner den QR-Code unter „Mit OBS verbinden“ an.</p>}
+          {!pairedCode && !scanning && <p>Öffne in StreamHub „Mit DartQuest verbinden“.</p>}
           {message && <p role="alert">{message}</p>}
         </>}
     </dialog>}

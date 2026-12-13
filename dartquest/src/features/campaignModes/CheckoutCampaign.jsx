@@ -1,3 +1,4 @@
+import { useHubGame } from '../training/obsProfileSession'
 import { useMemo, useState } from 'react'
 import { isCampaignLevelUnlocked, loadCampaignProgress, saveCampaignProgress } from './campaignModeStorage'
 import { checkoutDartOptions, checkoutRewards, checkoutStarsForDarts } from './checkoutRules'
@@ -14,6 +15,9 @@ export default function CheckoutCampaign({ activeProfile, onProfileRewards, onBa
   const [progress, setProgress] = useState(() => loadCampaignProgress(activeProfile?.id, 'checkout'))
   const [level, setLevel] = useState(null)
   const [state, setState] = useState(() => freshState(2))
+  useHubGame(activeProfile?.id, level ? {
+    mode: 'Checkout', phase: 'Level ' + level, progress: state.rest + ' Rest · ' + state.darts + ' Darts',
+  } : null)
   const [value, setValue] = useState('')
   const [checkout, setCheckout] = useState(null)
   const [saving, setSaving] = useState(false)

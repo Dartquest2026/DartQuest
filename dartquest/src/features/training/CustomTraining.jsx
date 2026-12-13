@@ -3,8 +3,7 @@ import TrainingMetronome from './TrainingMetronome'
 import {METRONOME_TRAINING_GAMES} from './metronomeModel'
 import Metronome from './Metronome'
 import FocusSwitchPlay, {FocusOptions} from './FocusSwitch'
-import { readObsPreference } from './obsPreference'
-import { useObsProfileSender } from './obsProfileSession'
+import { useHubGame } from './obsProfileSession'
 import {enterFocusResult,focusVariant} from './focusSwitchRules'
 import FavoriteComboFrame from './FavoriteComboFrame'
 import TrainingScoreboard from './TrainingScoreboard'
@@ -16,7 +15,7 @@ import BullCounter from './BullCounter'
 import { unlockTrainingAudio } from './trainingAudio'
 import TrainingIcon from './TrainingIcon'
 import { AroundClockOptions, AroundClockComparison } from './AroundClockDetails'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ScoreKeypad } from '../campaignModes/components/CampaignGameUI'
 import { triggerHaptic } from '../settings/haptics'
 import { possibleComboCounts, FAVORITE_DOUBLES, CUSTOM_GAMES, DEFAULT_ROUTE, DURATIONS, beginTimedFinalEntry, finalEntryUsed, canEnterTrainingScore, finishTimedFinalEntry, bullsFinalHits, finishBullsFinalEntry, aroundVariant, elapsedClockMs, finishAroundClock, isAroundClock, recordAroundMiss, bestResults, favoriteSessionCounts, favoriteDoubleEntry, favoritePendingCount, hasOpenEntry, isSeriesGame, pointsLabel, recordRouteThrow, remainingSeconds, routeLabel, summary, validCombo } from './customTrainingRules'
@@ -65,11 +64,11 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const liveFields = run?.focusTask?.fields
   const liveAttempt = run?.focusAttempts?.length
   const livePaused = Boolean(leave || (run && isPaused(run)))
-  const obsPairCode = readObsPreference(userId)
-  const obsTraining = useMemo(() => liveRunId && obsPairCode ? {
-    runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused, pairCode: obsPairCode,
-  } : null, [liveRunId, liveFields, liveAttempt, livePaused, obsPairCode])
-  useObsProfileSender(obsTraining ? userId : null, obsTraining)
+  useHubGame(userId, run ? {
+    mode: game?.title || run.game, phase: run.phase, seconds, fields: liveFields,
+  } : null, liveRunId ? {
+    runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
+  } : null)
 
   useEffect(() => {
     let live = true

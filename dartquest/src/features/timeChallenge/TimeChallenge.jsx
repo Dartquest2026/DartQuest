@@ -1,3 +1,4 @@
+import { useHubGame } from '../training/obsProfileSession'
 import useCountdownAudio from '../training/useCountdownAudio'
 import { unlockTrainingAudio } from '../training/trainingAudio'
 import { useEffect, useRef, useState } from 'react'
@@ -18,6 +19,9 @@ function TimeChallenge({ activeProfile, onBack }) {
   const [status, setStatus] = useState('ready')
   const [elapsedMs, setElapsedMs] = useState(0)
   const [displayElapsedMs, setDisplayElapsedMs] = useState(0)
+  useHubGame(activeProfile?.id, challenge && !['list','setup'].includes(screen) ? {
+    mode: 'Zeit-Challenge', phase: challenge.title, seconds: Math.floor(displayElapsedMs / 1000),
+  } : null)
   const [saveState, setSaveState] = useState('idle')
   const runningSinceRef = useRef(null)
   const warningsRef = useRef(new Set())

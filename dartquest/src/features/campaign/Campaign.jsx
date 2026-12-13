@@ -1,3 +1,4 @@
+import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useRef, useState } from 'react'
 
 import {
@@ -168,6 +169,10 @@ function Campaign({
     selectedLevel,
     setSelectedLevel,
   ] = useState(null)
+  useHubGame(activeProfile?.id, selectedLevel ? {
+    mode: settings.multiplayer ? 'Mehrspieler-Kampagne' : 'Kampagne',
+    phase: 'Level ' + selectedLevel.id, progress: selectedLevel.title,
+  } : null)
 
   const [
     selectedWorld,

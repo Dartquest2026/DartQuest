@@ -1,3 +1,4 @@
+import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useRef, useState } from 'react'
 import { applyVisit, checkoutAttemptsForFinish, createAiVisit, createChallengeRivalMatch, createRivalMatch, currentLegStats, getAvailableCheckoutDartCounts, isValidCheckoutAttempt, playerMatchStats, rivalAverageForLevel, rivalMatchResult, shouldRequestCheckoutConfirmation, undoPlayerRound } from './rivalEngine'
 import { buildVisitRows } from './rivalHistory'
@@ -48,6 +49,11 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   const savedDraft = challenge || cameraTest ? null : loadRivalDraft(activeProfile?.id)
   const [progress, setProgress] = useState(() => loadCampaignProgress(activeProfile?.id, 'rival'))
   const [match, setMatch] = useState(() => challenge ? createChallengeRivalMatch(activeProfile?.name, challenge) : savedDraft?.match ?? null)
+  useHubGame(activeProfile?.id, match ? {
+    mode: (cameraTest ? 'Kameratest ' : 'Rivalen ') + match.startScore, start: match.startScore,
+    active: match.winner ?? match.active, target: match.firstTo, sets: 0, finished: match.winner != null,
+    players: match.players.map(player => ({ name: player.name, score: player.score, legs: player.legs })),
+  } : null)
   const [input, setInput] = useState(() => savedDraft?.input ?? '')
   const [checkoutPrompt, setCheckoutPrompt] = useState(() => savedDraft?.checkoutPrompt ?? null)
   const [checkoutDartsInput, setCheckoutDartsInput] = useState(() => savedDraft?.checkoutDartsInput ?? savedDraft?.doubleAttempts ?? 0)

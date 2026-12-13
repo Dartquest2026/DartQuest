@@ -1,3 +1,4 @@
+import { useHubGame } from './obsProfileSession'
 import TrainingStartCountdown from './TrainingStartCountdown'
 import { standardVisitCount } from './standardVisits'
 import useCountdownAudio from './useCountdownAudio'
@@ -68,6 +69,14 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   const [taskIndex,setTaskIndex]=useState(()=>initialSession?.taskIndex??0),task=tasks[taskIndex]
   const [states,setStates]=useState(()=>initialSession?.states??players.map(()=>makeState(tasks[0])))
   const [active,setActive]=useState(()=>initialSession?.activePlayerIndex??0),[score,setScore]=useState(()=>initialSession?.score??''),[checkoutPrompt,setCheckoutPrompt]=useState(()=>initialSession?.checkoutPrompt??null),[history,setHistory]=useState(()=>initialSession?.undoHistory??[]),[notice,setNotice]=useState(()=>initialSession?.notice??''),[result,setResult]=useState(null),[taskResult,setTaskResult]=useState(()=>initialSession?.taskResult??null)
+  const live = states[active]
+  useHubGame(activeProfile?.id, task && live ? {
+    mode: task.type === '201' ? '201 Training' : task.title || task.type,
+    phase: 'Aufgabe ' + (taskIndex + 1),
+    progress: task.type === '201' ? live.remaining + ' Rest · ' + live.dartsThisRound + ' Darts'
+      : task.type === 'bullFinisher' ? live.points + ' / ' + live.pointsGoal + ' Punkte'
+      : 'Ziel ' + live.currentTarget + ' · ' + live.successes + ' Erfolge',
+  } : null)
   const [nextCountdown,setNextCountdown]=useState(false)
   const [pausedAt,setPausedAt]=useState(()=>initialSession?.pausedAt??null)
   const timerDeadline=useRef(initialSession?.timerDeadline??null)

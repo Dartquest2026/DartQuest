@@ -44,7 +44,7 @@ export default function ObsQrScanner({ onScan, onCancel }) {
         await video.play()
         const { default: decode } = await import('jsqr')
         if (!active) return
-        setMessage('Halte den QR-Code am OBS-Rechner ins Kamerabild.')
+        setMessage('Halte den QR-Code in StreamHub ins Kamerabild.')
         function scanFrame() {
           if (!active) return
           if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
@@ -61,7 +61,7 @@ export default function ObsQrScanner({ onScan, onCancel }) {
                 scanned(code)
                 return
               }
-              setMessage('Das ist kein OBS-Kopplungscode. Scanne den Code aus den DartQuest-Einstellungen am Rechner.')
+              setMessage('Das ist kein Hub-Kopplungscode. Öffne in StreamHub „Mit DartQuest verbinden“.')
             }
           }
           timer = setTimeout(scanFrame, 180)

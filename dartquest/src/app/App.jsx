@@ -1,3 +1,4 @@
+import { useHubIdle } from '../features/training/obsProfileSession'
 import CustomTraining from '../features/training/CustomTraining'
 import { beginFreeTraining, endFreeTraining } from '../features/training/freeTrainingSession'
 import { useCallback, useEffect, useState } from 'react'
@@ -119,6 +120,7 @@ function App() {
 
   const [activePage, setActivePage] =
     useState('home')
+  useHubIdle(activeProfile?.id, activePage)
 
   const [rootNavigationKeys, setRootNavigationKeys] =
     useState({ home: 0, campaign: 0, community: 0, profile: 0 })
