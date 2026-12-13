@@ -66,6 +66,11 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const livePaused = Boolean(leave || (run && isPaused(run)))
   useHubGame(userId, run ? {
     mode: game?.title || run.game, phase: run.phase, seconds, fields: liveFields,
+    ...(run.game === 'bulls-warm-up' ? {
+      phase: isPaused(run) && run.phase === 'playing' ? 'paused' : run.phase,
+      points: current.points, singleBull: run.singleBull, doubleBull: run.doubleBull,
+      progress: current.points + ' Punkte · ' + run.singleBull + ' Single · ' + run.doubleBull + ' Double',
+    } : {}),
   } : null, liveRunId ? {
     runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
   } : null)
