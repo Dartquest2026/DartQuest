@@ -12,7 +12,7 @@ function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activePro
     ? [initialPlayers[0], 'Spieler 2', 'Spieler 3', 'Spieler 4']
     : initialPlayers.map(String))
   const [count, setCount] = useState(initialPlayers.length)
-  const [startScore, setStartScore] = useState(quick ? 301 : 501)
+  const [startScore, setStartScore] = useState(501)
   const [accounts, setAccounts] = useState({})
   const [againstPC, setAgainstPC] = useState(false)
   const [difficulty, setDifficulty] = useState(0)
@@ -30,7 +30,7 @@ function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activePro
   }
   const [startPlayerIndex, setStartPlayerIndex] = useState(0)
   const [match, setMatch] = useState(null)
-  const [legs, setLegs] = useState(1)
+  const [legs, setLegs] = useState(3)
   const [sets, setSets] = useState(0)
   const [online, setOnline] = useState(false)
   const rules = <>
@@ -76,7 +76,14 @@ function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activePro
   function startMatch() { if (validSetup) setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }) }
   function addVisit(darts, bust) { setMatch(current => recordVisit(current, darts, bust)) }
   function restart() { setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }); setConfirmation(null); setMenuOpen(false) }
-  function leaveMatch() { setMatch(null); setConfirmation(null); setMenuOpen(false) }
+  function leaveMatch() {
+    setMatch(null)
+    setConfirmation(null)
+    setMenuOpen(false)
+    setStartScore(501)
+    setLegs(3)
+    setSets(0)
+  }
 
   if (settingsOpen) return <div className="standard-settings"><Settings activeProfile={activeProfile} onBack={() => { setSettingsOpen(false); window.setTimeout(() => menuButton.current?.focus(), 0) }} /></div>
 
@@ -117,7 +124,7 @@ function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activePro
           </select>
         </label>}
         {rules}
-      </> : <h2>Match einrichten</h2>}
+      </> : <><h2>Match einrichten</h2><Target label="Gewinnlegs" value={legs} change={setLegs} /></>}
       <p>{startScore} · Double Out · maximal drei Darts pro Aufnahme</p>
       <div className="standard-name-list">{localNames.map((name, index) => quick && index > 0 ?
         <div key={index}>
@@ -146,7 +153,7 @@ function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activePro
   const result = winner && seriesResult(match, legs, sets)
   return <main className="standard-game">
     <header><button ref={menuButton} type="button" onClick={() => setMenuOpen(true)} aria-label="Pausenmenü öffnen">☰</button><div><span>{match.startScore} · DOUBLE OUT</span><h1>{winner ? (result.finished ? 'Match beendet' : result.setWon ? 'Set beendet' : 'Leg beendet') : `${currentPlayer.name} ist am Zug`}</h1></div></header>
-    <section className="standard-scoreboard" aria-label="Punktestände">{match.players.map((player, index) => <article key={player.id} className={index === match.currentPlayerIndex ? 'active' : ''}><span>{player.name}</span><strong>{player.score}</strong>{quick && <small>Legs {(result || match).legs[index]}/{legs} {sets > 0 && <>· Sets {(result || match).sets[index]}/{sets}</>}</small>}<small>{player.dartsThrown} Darts · Ø {playerAverage(player).toFixed(1)}</small></article>)}</section>
+    <section className="standard-scoreboard" aria-label="Punktestände">{match.players.map((player, index) => <article key={player.id} className={index === match.currentPlayerIndex ? 'active' : ''}><span>{player.name}</span><strong>{player.score}</strong><small>Legs {(result || match).legs[index]}/{legs} {sets > 0 && <>· Sets {(result || match).sets[index]}/{sets}</>}</small><small>{player.dartsThrown} Darts · Ø {playerAverage(player).toFixed(1)}</small></article>)}</section>
     <p className="standard-live" aria-live="polite">{match.notice}</p>
     {!winner && <section className="quick-entry">
       {computerTurn ? <p className="standard-live">PC wirft … {match.currentVisit.map(dart => dart.label).join(" · ")}</p> : <DartInput key={match.history.length} score={currentPlayer.score} onVisit={addVisit} />}
