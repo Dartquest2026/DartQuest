@@ -23,3 +23,19 @@
 .standard-game fieldset:disabled { opacity: .55; }
 .standard-panel + .standard-panel { margin-top: 12px; }
 .standard-game input, .standard-game select { min-width: 0; width: 100%; }
+.quick-opponent { margin-top: 14px; }
+.quick-level { margin-top: 12px; padding: 12px 8px; border-radius: 12px; background: #03110d; text-align: center; }
+.quick-level .quick-modes { grid-template-columns: 52px minmax(0,1fr) 52px; gap: 4px; margin: 10px 0; }
+.quick-level button { padding: 0; font-variant-numeric: tabular-nums; }
+.quick-level small { color: #b6d2c6; }
+
+.quick-level button:disabled { opacity: .35; }
+.quick-level select { text-align: center; font-weight: 800; }
+.quick-entry .standard-undo {
+  width: 100%; margin-top: 10px; min-height: 44px; border-radius: 10px;
+  background: #092019; border: 1px solid #42e69544; color: #dff8ed;
+}
+.quick-entry .standard-undo:disabled { opacity: .4; }
+.quick-entry .score-keypad button { min-height: clamp(40px, 6dvh, 60px); }
+.quick-entry .score-display { height: clamp(42px, 6dvh, 60px); }
+.quick-entry small { display: block; margin-top: 10px; color: #b6d2c6; }

@@ -1,11 +1,47 @@
 import { useState } from 'react'
-import { createDart } from './x01Engine'
+import { ScoreKeypad } from '../campaignModes/components/CampaignGameUI'
+import { getAvailableCheckoutDartCounts } from '../campaignModes/rivalEngine'
+import { visitRoute } from './visit'
+import '../campaignModes/CampaignModes.css'
 
-export default function DartInput({ addDart }) {
-  const [segment, setSegment] = useState(20)
+export default function DartInput({ score, onVisit, disabled = false, available = 3 }) {
+  const [value, setValue] = useState('')
+  const [prompt, setPrompt] = useState(false)
+  const [error, setError] = useState('')
+  const options = getAvailableCheckoutDartCounts(score).filter(n => n <= available)
+
+  function submit(checkoutDarts = 0, rejected = false) {
+    if (disabled) return
+    const points = checkoutDarts ? score : Number(value)
+    if (!checkoutDarts && !rejected && points === score && options.length) {
+      setPrompt(true)
+      return
+    }
+    const route = visitRoute(points, score, checkoutDarts || available, Boolean(checkoutDarts))
+    if (!route) {
+      setError('Diese Punktzahl ist mit der verfügbaren Dartzahl nicht möglich.')
+      return
+    }
+    setValue('')
+    setPrompt(false)
+    setError('')
+    onVisit(route, !checkoutDarts && points >= score - 1)
+  }
+
   return <>
-    <label>Segment<select value={segment} onChange={(event) => setSegment(Number(event.target.value))}>{Array.from({ length: 20 }, (_, index) => index + 1).map((number) => <option key={number} value={number}>{number}</option>)}</select></label>
-      <div className="standard-multipliers"><button type="button" onClick={() => addDart(createDart(segment, 1))}>SINGLE {segment}</button><button type="button" onClick={() => addDart(createDart(segment, 2))}>DOUBLE {segment}</button><button type="button" onClick={() => addDart(createDart(segment, 3))}>TRIPLE {segment}</button></div>
-      <div className="standard-specials"><button type="button" onClick={() => addDart(createDart('miss'))}>MISS</button><button type="button" onClick={() => addDart(createDart('bull', 1))}>BULL 25</button><button type="button" onClick={() => addDart(createDart('bull', 2))}>DOUBLE BULL 50</button></div>
+    {error && <p role="alert">{error}</p>}
+    <ScoreKeypad fill value={value} onChange={v => { setValue(v); setError('') }}
+      onConfirm={() => submit()} disabled={disabled || prompt}
+      checkoutDartCounts={options} onCheckoutLongPress={submit} />
+    {prompt && <div className="standard-overlay">
+      <section role="dialog" aria-modal="true" aria-label="Checkout bestätigen">
+        <h2>Checkout bestätigen</h2>
+        <p>Mit wie vielen Darts hast du {score} Punkte ausgecheckt?</p>
+        {options.map(n => <button type="button" disabled={disabled} key={n}
+          onClick={() => submit(n)}>{n} {n === 1 ? 'Dart' : 'Darts'}</button>)}
+        <button type="button" disabled={disabled} className="danger" onClick={() => submit(0, true)}>Bust · Kein Doppel</button>
+        <button type="button" onClick={() => setPrompt(false)}>Zurück</button>
+      </section>
+    </div>}
   </>
 }

@@ -126,13 +126,16 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back })
         {game.status === 'finished' && game.names[turn] + ' gewinnt das Match!'}
         {game.status === 'closed' && 'Duell geschlossen'}
       </p>
-      <p>{game.last_play}</p>
+      {game.last_play.includes("gewinnt das Set") && <p>{game.last_play}</p>}
       {waiting && me === 1 && <button className="standard-primary" disabled={busy} onClick={() => act(game,'accept')}>Annehmen</button>}
-      {playing && <fieldset className="standard-input" disabled={busy || offline || turn !== me}>
-        <div className="standard-visit"><span>Aufnahme</span>{[0,1,2].map(i => <strong key={i}>{game.visit[i] ?? '–'}</strong>)}</div>
-        <DartInput addDart={dart => act(game, dart.segment + ':' + dart.multiplier)} />
-        <small>Online wird jeder Dart sofort verbindlich gesendet.</small>
-      </fieldset>}
+      {playing && turn === me && <section className="quick-entry">
+        <DartInput key={game.revision} score={game.scores[turn]} available={3 - game.visit.length}
+          disabled={busy || offline} onVisit={darts => send(supabase.rpc('quick_visit', {
+            duel_id: game.id, expected_revision: game.revision,
+            throws_in_visit: darts.map(dart => dart.segment + ':' + dart.multiplier),
+          }))} />
+        <small>Online wird die bestätigte Aufnahme verbindlich gesendet.</small>
+      </section>}
       {(playing || waiting) && <button className="standard-primary" disabled={busy} onClick={() => {
         if (!playing || window.confirm('Duell für beide beenden?')) act(game, 'close')
       }}>{playing ? 'Duell abbrechen' : me ? 'Ablehnen' : 'Einladung zurückziehen'}</button>}
