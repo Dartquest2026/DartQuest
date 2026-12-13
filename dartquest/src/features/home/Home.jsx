@@ -1,3 +1,4 @@
+import StandardGame from '../standardGames/StandardGame'
 import CustomTraining from '../training/CustomTraining'
 import { useState } from 'react'
 import logo from '../../assets/dartquest-logo.png'
@@ -24,6 +25,11 @@ function Home({
   const levelXP = xp % XP_PER_PLAYER_LEVEL
   const nextLevelXP = playerLevel * XP_PER_PLAYER_LEVEL
   const xpPercent = Math.min((levelXP / XP_PER_PLAYER_LEVEL) * 100, 100)
+
+  if (homeView === 'quick') return (
+    <StandardGame quick initialPlayers={[activeProfile?.name || 'Spieler 1']}
+      activeProfile={activeProfile} onBack={() => setHomeView('home')} />
+  )
 
   if (homeView === 'training') return <CustomTraining activeProfile={activeProfile} onBack={() => setHomeView('home')} />
 
@@ -108,6 +114,12 @@ function Home({
           </button>
         </div>
 
+        <button className="home-season-card" type="button" onClick={() => setHomeView('quick')}>
+          <span className="home-season-icon" aria-hidden="true">⚡</span>
+          <span className="home-season-copy"><small>SOLO · LOKAL · ONLINE</small><strong>Schnelles Spiel</strong><em>101 bis 501 · Lokal oder online</em></span>
+          <span className="home-season-arrow" aria-hidden="true">›</span>
+        </button>
+
         <button className="home-season-card" type="button" onClick={() => setHomeView('training')}>
           <span className="home-season-icon" aria-hidden="true">🎯</span>
           <span className="home-season-copy"><small>ANGEPASSTES TRAINING</small><strong>Training</strong><em>Stelle deinen Trainingsplan zusammen und leg los.</em></span>
@@ -133,3 +145,4 @@ function Home({
 }
 
 export default Home
+

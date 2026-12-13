@@ -17,7 +17,7 @@ export function createX01Match({ names, startPlayerIndex = 0, startScore = 501 }
   if (cleanNames.length < 1 || cleanNames.length > 4 || cleanNames.some((name) => !name)) throw new Error('Es werden ein bis vier Spielernamen benötigt.')
   if (!Number.isInteger(startPlayerIndex) || startPlayerIndex < 0 || startPlayerIndex >= cleanNames.length) throw new Error('Ungültiger Startspieler.')
   return {
-    version: X01_VERSION, mode: '501', checkout: 'double-out', startScore,
+    version: X01_VERSION, mode: String(startScore), checkout: 'double-out', startScore,
     players: cleanNames.map((name, id) => ({ id, name, score: startScore, dartsThrown: 0, visits: 0, totalScored: 0, highestVisit: 0, checkoutDarts: null })),
     currentPlayerIndex: startPlayerIndex, startPlayerIndex, visitStartScore: startScore,
     currentVisit: [], history: [], winnerIndex: null, notice: `${cleanNames[startPlayerIndex]} beginnt.`,
@@ -73,4 +73,24 @@ export function undoX01(match) {
 
 export function playerAverage(player) {
   return player.dartsThrown ? (player.totalScored / player.dartsThrown) * 3 : 0
+}
+
+export function seriesResult(match, legsNeeded, setsNeeded) {
+  const legs = [...match.legs]
+  const sets = [...match.sets]
+  const winner = match.winnerIndex
+  legs[winner]++
+  const targetReached = legs[winner] >= legsNeeded
+  const setWon = targetReached && setsNeeded > 0
+  if (setWon) sets[winner]++
+  return { legs, sets, setWon, finished: targetReached && sets[winner] >= setsNeeded }
+}
+
+export function nextLeg(match, result) {
+  const next = createX01Match({
+    names: match.players.map(player => player.name),
+    startScore: match.startScore,
+    startPlayerIndex: (match.startPlayerIndex + 1) % match.players.length,
+  })
+  return { ...next, legs: result.setWon ? result.legs.map(() => 0) : result.legs, sets: result.sets }
 }

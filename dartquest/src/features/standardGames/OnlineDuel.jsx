@@ -1,0 +1,141 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { searchProfiles } from '../community/communityStorage'
+import DartInput from './DartInput'
+
+const table = () => supabase.from('quick_duels')
+
+export function Search({ invite, busy, local = false, excluded = [] }) {
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    if (query.trim().length < 2) return
+    let stale = false
+    const timer = setTimeout(async () => {
+      try {
+        const players = await searchProfiles(query.trim())
+        if (!stale) {
+          setResults(players)
+          setNotice(players.length ? '' : 'Keine Treffer')
+        }
+      } catch {
+        if (!stale) setNotice('Suche fehlgeschlagen. Bitte erneut versuchen.')
+      }
+    }, 350)
+    return () => { stale = true; clearTimeout(timer) }
+  }, [query])
+  return <>
+    <label>Registrierte Spieler suchen
+      <input placeholder="Mindestens zwei Zeichen" value={query} maxLength={40}
+        onChange={e => { setQuery(e.target.value); setResults([]); setNotice('') }} />
+    </label>
+    <div role="status">{notice}</div>
+    {results.filter(p => !excluded.includes(p.profileId)).map(p => <button key={p.profileId} className="standard-primary" disabled={busy}
+      onClick={() => invite(local ? p : p.profileId)}>{p.name} · Level {p.playerLevel} {local ? 'auswählen' : 'einladen'}</button>)}
+  </>
+}
+
+function format(row) {
+  return [row.points, 'Double Out', row.legs_needed + ' Gewinnlegs' +
+    (row.sets_needed ? ' pro Set · ' + row.sets_needed + ' Gewinnsets' : '')].join(' · ')
+}
+
+export default function OnlineDuel({ profile, rules, points, legs, sets, back }) {
+  const [rows, setRows] = useState([])
+  const [selected, select] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [offline, setOffline] = useState(false)
+  const game = rows.find(row => row.id === selected)
+  const uid = profile?.id
+
+  useEffect(() => {
+    let stale = false
+    let timer
+    async function refresh() {
+      const query = table().select('*')
+      const { data, error } = await (selected ? query.eq('id', selected) :
+        query.neq('status', 'closed').gte('changed', new Date(Date.now() - 86400000).toISOString())
+          .order('changed', { ascending: false }))
+      if (stale) return
+      setOffline(Boolean(error))
+      if (data) setRows(prev => data.map(row => {
+        const newer = prev.find(p => p.id === row.id && p.revision > row.revision)
+        return newer || row
+      }))
+      timer = setTimeout(refresh, selected ? 1500 : 4000)
+    }
+    refresh()
+    return () => { stale = true; clearTimeout(timer) }
+  }, [selected])
+
+  async function send(request, inviting = false) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const { data, error } = await request.select().single()
+      if (error) throw error
+      setRows(prev => [data, ...prev.filter(r => r.id !== data.id)])
+      select(data.status === 'closed' ? null : data.id)
+    } catch {
+      setError(inviting ? 'Einladung fehlgeschlagen. Prüfe offene Duelle oder versuche es später erneut.' :
+        'Aktion nicht bestätigt. Bitte prüfe den aktuellen Spielstand.')
+    } finally { setBusy(false) }
+  }
+  function act(row, action) {
+    return send(table().update({ action }).eq('id', row.id).eq('revision', row.revision))
+  }
+  const me = game?.host === uid ? 0 : 1
+  const turn = game?.turn_no - 1
+  const playing = game?.status === 'playing'
+  const waiting = game?.status === 'waiting'
+  return <main className="standard-game">
+    <header><button aria-label="Zurück" disabled={busy} onClick={() => {
+      setError('')
+      if (selected) select(null)
+      else back()
+    }}>‹</button><div><span>SCHNELLES SPIEL</span><h1>Online-Duell</h1></div></header>
+    {offline && <p role="alert">Verbindung unterbrochen. Neuer Versuch läuft …</p>}
+    {error && <p role="alert">{error}</p>}
+    {!game ? <>
+      <section className="standard-panel">
+        <h2>Meine Duelle</h2>
+        <p>Einladungen und Partien bleiben nach der letzten Aktion 24 Stunden offen.</p>
+        {rows.filter(r => r.status !== 'closed').map(r => <button key={r.id} className="standard-primary"
+          onClick={() => select(r.id)}>{r.status === 'waiting' ? (r.host === uid ? 'Gesendet' : 'Einladung') :
+            r.status === 'finished' ? 'Beendet' : 'Weiterspielen'} · {r.names[r.host === uid ? 1 : 0]} · {r.points}</button>)}
+      </section>
+      <section className="standard-panel">
+        <h2>Neues Duell</h2>
+        <p>Du beginnst. Dein Gegner nimmt unter „Online-Duell“ an. Ihr tragt eure Würfe selbst ein.</p>
+        {rules}
+        <Search busy={busy} invite={guest => send(table().insert({ guest, points, legs_needed: legs, sets_needed: sets }), true)} />
+      </section>
+    </> : <>
+      <p>{format(game)}</p>
+      <section className="standard-scoreboard">{game.names.map((name, i) =>
+        <article key={i} className={turn === i ? 'active' : ''}>
+          <span>{name}{i === me ? ' (Du)' : ''}</span><strong>{game.scores[i]}</strong>
+          <small>Legs {game.legs[i]} {game.sets_needed > 0 && <>· Sets {game.sets[i]}</>}</small>
+        </article>)}</section>
+      <p className="standard-live" aria-live="polite">
+        {waiting && (me === 0 ? 'Warte auf Annahme …' : 'Du wurdest eingeladen.')}
+        {playing && (turn === me ? 'Du bist am Zug' : game.names[turn] + ' ist am Zug')}
+        {game.status === 'finished' && game.names[turn] + ' gewinnt das Match!'}
+        {game.status === 'closed' && 'Duell geschlossen'}
+      </p>
+      <p>{game.last_play}</p>
+      {waiting && me === 1 && <button className="standard-primary" disabled={busy} onClick={() => act(game,'accept')}>Annehmen</button>}
+      {playing && <fieldset className="standard-input" disabled={busy || offline || turn !== me}>
+        <div className="standard-visit"><span>Aufnahme</span>{[0,1,2].map(i => <strong key={i}>{game.visit[i] ?? '–'}</strong>)}</div>
+        <DartInput addDart={dart => act(game, dart.segment + ':' + dart.multiplier)} />
+        <small>Online wird jeder Dart sofort verbindlich gesendet.</small>
+      </fieldset>}
+      {(playing || waiting) && <button className="standard-primary" disabled={busy} onClick={() => {
+        if (!playing || window.confirm('Duell für beide beenden?')) act(game, 'close')
+      }}>{playing ? 'Duell abbrechen' : me ? 'Ablehnen' : 'Einladung zurückziehen'}</button>}
+    </>}
+  </main>
+}
