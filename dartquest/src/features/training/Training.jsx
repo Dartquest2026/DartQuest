@@ -1,3 +1,4 @@
+import { standardHubGame } from './hubTraining'
 import { useHubGame } from './obsProfileSession'
 import TrainingStartCountdown from './TrainingStartCountdown'
 import { standardVisitCount } from './standardVisits'
@@ -81,15 +82,8 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   const sessionMeta=useRef(initialSession?{sessionId:initialSession.sessionId,startedAt:initialSession.startedAt,statisticIds:initialSession.statisticIds}:{sessionId:newId(),startedAt:new Date().toISOString(),statisticIds:tasks.map(()=>newId())})
   const state=states[active]
   const timed=task.type==='randomCheckout'&&task.configuration.goalType!=='checkoutCount'
-  const live = states[active]
-  useHubGame(activeProfile?.id, task && live ? {
-    mode: task.type === '201' ? '201 Training' : task.title || task.type,
-    seconds: timed ? seconds : undefined,
-    phase: 'Aufgabe ' + (taskIndex + 1),
-    progress: task.type === '201' ? live.remaining + ' Rest · ' + live.dartsThisRound + ' Darts'
-      : task.type === 'bullFinisher' ? live.points + ' / ' + live.pointsGoal + ' Punkte'
-      : 'Ziel ' + live.currentTarget + ' · ' + live.successes + ' Erfolge',
-  } : null)
+  const hubPhase = pausedAt != null ? 'paused' : result || taskResult ? 'result' : 'Aufgabe ' + (taskIndex + 1)
+  useHubGame(activeProfile?.id, standardHubGame(task, state, hubPhase, timed ? seconds : undefined))
   const timedFinal=timed&&seconds===0&&!result&&!taskResult
   useCountdownAudio(`standard-${taskIndex}`,seconds,timed&&!result&&!taskResult&&pausedAt==null)
 
