@@ -64,8 +64,15 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const liveFields = run?.focusTask?.fields
   const liveAttempt = run?.focusAttempts?.length
   const livePaused = Boolean(leave || (run && isPaused(run)))
+  const t20Hits = run?.game === 't20-combo' ? (run.entries ?? []).reduce((sum, entry) => sum + entry.count, 0) : 0
   useHubGame(userId, run ? {
     mode: game?.title || run.game, phase: run.phase, seconds, fields: liveFields,
+    ...(run.game === 't20-combo' ? {
+      phase: isPaused(run) && run.phase === 'playing' ? 'paused' : run.phase,
+      points: current.points, t20: t20Hits,
+      longest: current.longest,
+      progress: current.points + ' Punkte · ' + t20Hits + ' T20 · Combo ' + current.longest,
+    } : {}),
     ...(run.game === 'bulls-warm-up' ? {
       phase: isPaused(run) && run.phase === 'playing' ? 'paused' : run.phase,
       points: current.points, singleBull: run.singleBull, doubleBull: run.doubleBull, visits: run.visits?.length,
