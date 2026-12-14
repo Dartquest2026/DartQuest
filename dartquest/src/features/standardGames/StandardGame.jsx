@@ -8,8 +8,8 @@ import Settings from '../settings/Settings'
 import { seriesResult, nextLeg, createX01Match, playerAverage, undoX01 } from './x01Engine'
 import './StandardGame.css'
 
-function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activeProfile, onBack }) {
-  const [roster, setNames] = useState(() => quick
+function StandardGame({ quick = false, onlineOnly = false, localOnly = false, initialPlayers = ['Spieler 1'], activeProfile, onBack }) {
+  const [roster, setNames] = useState(() => quick && !localOnly
     ? [initialPlayers[0], 'Spieler 2', 'Spieler 3', 'Spieler 4']
     : initialPlayers.map(String))
   const [count, setCount] = useState(initialPlayers.length)
@@ -97,18 +97,18 @@ function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activePro
 
   if (settingsOpen) return <div className="standard-settings"><Settings activeProfile={activeProfile} onBack={() => { setSettingsOpen(false); window.setTimeout(() => menuButton.current?.focus(), 0) }} /></div>
 
-  if (online) return <OnlineDuel profile={activeProfile} rules={rules} points={startScore} legs={legs} sets={sets} back={() => setOnline(false)} />
+  if (onlineOnly || online) return <OnlineDuel profile={activeProfile} rules={rules} points={startScore} legs={legs} sets={sets} back={onlineOnly ? onBack : () => setOnline(false)} />
 
   if (!match) return <main className="standard-game setup">
-    <header><button type="button" onClick={onBack} aria-label="Zurück">‹</button><div><span>{quick ? 'DARTQUEST' : 'STANDARDSPIEL'}</span><h1>{quick ? 'Schnelles Spiel' : '501'}</h1></div></header>
+    <header><button type="button" onClick={onBack} aria-label="Zurück">‹</button><div><span>{quick ? 'DARTQUEST' : 'STANDARDSPIEL'}</span><h1>{localOnly ? 'X01' : quick ? 'Schnelles Spiel' : '501'}</h1></div></header>
     <section className="standard-panel">
       {quick ? <>
-        <h2>Wie möchtest du spielen?</h2>
+        {!localOnly&&<><h2>Wie möchtest du spielen?</h2>
         <div className="quick-modes" role="group" aria-label="Spielmodus">
           <button type="button" aria-pressed={count === 1} onClick={() => changeCount(1)}>Singleplayer</button>
           <button type="button" aria-pressed={count > 1} onClick={() => changeCount(Math.max(2, count))}>Multiplayer · lokal</button>
           <button type="button" className="online-entry" onClick={() => setOnline(true)}>Online-Duell · Einladungen</button>
-        </div>
+        </div></>}
         {count === 1 && <>
           <div className="quick-modes quick-opponent" role="group" aria-label="Gegner">
             <button type="button" aria-pressed={!computer} onClick={() => { setAgainstPC(false); setStartPlayerIndex(0) }}>Alleine</button>
@@ -128,7 +128,7 @@ function StandardGame({ quick = false, initialPlayers = ['Spieler 1'], activePro
             <small>Zielwert · Ø {level.average} Punkte pro 3 Darts</small>
           </section>}
         </>}
-        {count > 1 && <label>Spieler am selben Gerät
+        {!localOnly && count > 1 && <label>Spieler am selben Gerät
           <select value={count} onChange={event => changeCount(Number(event.target.value))}>
             {[2, 3, 4].map(n => <option key={n} value={n}>{n} Spieler</option>)}
           </select>

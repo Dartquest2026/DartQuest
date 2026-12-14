@@ -1,5 +1,5 @@
-import StandardGame from '../standardGames/StandardGame'
-import CustomTraining from '../training/CustomTraining'
+import OnlineTraining from '../training/OnlineTraining'
+import { useRoomInbox } from '../training/useRoomInbox'
 import { useState } from 'react'
 import logo from '../../assets/dartquest-logo.png'
 import { XP_PER_PLAYER_LEVEL } from '../auth/profileStorage'
@@ -19,6 +19,7 @@ function Home({
   onOpenSettings,
 }) {
   const [homeView, setHomeView] = useState('home')
+  const {items}=useRoomInbox(homeView==='home')
   const xp = Number(activeProfile?.xp) || 0
   const coins = Number(activeProfile?.coins) || 0
   const playerLevel = Number(activeProfile?.playerLevel) || 1
@@ -26,12 +27,7 @@ function Home({
   const nextLevelXP = playerLevel * XP_PER_PLAYER_LEVEL
   const xpPercent = Math.min((levelXP / XP_PER_PLAYER_LEVEL) * 100, 100)
 
-  if (homeView === 'quick') return (
-    <StandardGame quick initialPlayers={[activeProfile?.name || 'Spieler 1']}
-      activeProfile={activeProfile} onBack={() => setHomeView('home')} />
-  )
-
-  if (homeView === 'training') return <CustomTraining activeProfile={activeProfile} onBack={() => setHomeView('home')} />
+  if (homeView === 'online') return <OnlineTraining key={activeProfile.id} activeProfile={activeProfile} onBack={()=>setHomeView('home')} />
 
   if (homeView === 'statistics') return <Statistics activeProfile={activeProfile} onBack={() => setHomeView('home')} />
 
@@ -71,60 +67,26 @@ function Home({
           <div className="home-coins">🪙 <strong>{coins}</strong> Coins</div>
         </button>
 
-        <button
-          className="home-campaign-card"
-          type="button"
-          onClick={onContinueCampaign}
-          aria-label="Einzelspieler-Kampagne fortsetzen"
-        >
-          <div className="home-card-icon">🎯</div>
-          <div className="home-card-content">
-            <span>EINZELSPIELER · KAMPAGNE</span>
-            <strong>Persönliche Kampagne</strong>
-            <small>Dein Einzelspieler-Fortschritt und deine Spielstände</small>
-            <b>WEITERSPIELEN <i>›</i></b>
+        {homeView==='home'?<>
+          <div className="play-heading"><h2>Spielen</h2></div>
+          <div className="play-choices">
+            <button type="button" onClick={()=>setHomeView('local')}>
+              <span className="play-symbol"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg></span>
+              <span><strong>Lokal</strong><small>Alleine, gegen den PC oder zusammen an einem Gerät</small></span><i>›</i>
+            </button>
+            <button type="button" onClick={()=>setHomeView('online')}>
+              <span className="play-symbol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg></span>
+              <span><strong>Online</strong><small>{items.length?items.length+' offene '+(items.length===1?'Einladung':'Einladungen'):'Raum erstellen, Freunde einladen oder beitreten'}</small></span><i>{items.length||'›'}</i>
+            </button>
           </div>
-        </button>
-
-        <div className="home-mode-grid">
-          <button
-            className="home-mode-card"
-            type="button"
-            onClick={onOpenSingleplayer}
-            aria-label="Zum Einzelspieler starten"
-          >
-            <div className="home-mode-icon">👤</div>
-            <strong>Einzelspieler</strong>
-            <span>🎯 Training</span>
-            <span>🎮 Standardspiele</span>
-            <span>🗺 Kampagne</span>
-            <div className="home-mode-arrow">›</div>
-          </button>
-          <button
-            className="home-mode-card"
-            type="button"
-            onClick={onOpenMultiplayer}
-            aria-label="Zum Mehrspieler starten"
-          >
-            <div className="home-mode-icon">👥</div>
-            <strong>Mehrspieler</strong>
-            <span>👥 2–4 Spieler</span>
-            <span>⚔ Koop &amp; gegeneinander</span>
-            <div className="home-mode-arrow">›</div>
-          </button>
-        </div>
-
-        <button className="home-season-card" type="button" onClick={() => setHomeView('quick')}>
-          <span className="home-season-icon" aria-hidden="true">⚡</span>
-          <span className="home-season-copy"><small>SOLO · LOKAL · ONLINE</small><strong>Schnelles Spiel</strong><em>101 bis 501 · Lokal oder online</em></span>
-          <span className="home-season-arrow" aria-hidden="true">›</span>
-        </button>
-
-        <button className="home-season-card" type="button" onClick={() => setHomeView('training')}>
-          <span className="home-season-icon" aria-hidden="true">🎯</span>
-          <span className="home-season-copy"><small>ANGEPASSTES TRAINING</small><strong>Training</strong><em>Stelle deinen Trainingsplan zusammen und leg los.</em></span>
-          <span className="home-season-arrow" aria-hidden="true">›</span>
-        </button>
+        </>:<>
+          <div className="play-heading"><button aria-label="Zurück" onClick={()=>setHomeView('home')}>‹</button><h2>Lokal spielen</h2></div>
+          <div className="play-choices">
+            <button onClick={onOpenSingleplayer}><span className="play-symbol">1</span><span><strong>Einzelspieler</strong><small>Kampagne · Training · X01 mit oder ohne PC</small></span><i>›</i></button>
+            <button onClick={onOpenMultiplayer}><span className="play-symbol">2–4</span><span><strong>Mehrspieler</strong><small>Kampagne · Training · X01 am selben Gerät</small></span><i>›</i></button>
+            <button className="play-continue" onClick={onContinueCampaign}>Persönliche Kampagne fortsetzen <i>›</i></button>
+          </div>
+        </>}
 
         <div className="home-options-grid">
           <button className="home-settings-card" type="button" onClick={onOpenSettings}>

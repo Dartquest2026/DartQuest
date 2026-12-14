@@ -21,3 +21,18 @@
 .custom-training.ot-live{overflow-y:auto!important}
 .ot-live .training-pause{visibility:hidden}
 .ot-live .ot-warning{color:#ffbc83;font-size:12px;margin:0}
+.ot-room .oi-actions,.oi-person{display:flex;align-items:center;gap:10px}
+.oi-actions>*{flex:1;min-width:0}
+.oi-actions button[aria-pressed=true],.oi-invite .oi-actions button:first-child{background:#8be8b7;color:#09221b;font-weight:700}
+.oi-actions small,.oi-person small{display:block;margin-top:4px;opacity:.78}
+.oi-person{border-top:1px solid #ffffff18;padding:10px 0}
+.oi-person>div:not(.oi-avatar){flex:1;min-width:0;overflow-wrap:anywhere}
+.oi-person .oi-avatar{width:36px;height:36px;flex:none;border-radius:50%;object-fit:cover}
+.oi-person button{font-size:13px;min-height:40px;padding:8px 10px}
+.oi-invite{border-top:1px solid #ffffff20;padding:14px 0}
+.ot-room .oi-inbox p{margin:6px 0 12px}
+.ot-room section>h2:not(:first-child){margin-top:20px}
+.ot-room .ot-code input{min-width:0;flex:1}
+.ot-room .ot-settings .oi-actions label{min-width:0}
+.ot-room .ot-settings .oi-actions input{margin-top:6px}
+.ot-room .ot-lineup{margin-bottom:8px}

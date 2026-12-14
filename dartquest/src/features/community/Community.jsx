@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Leaderboard from '../leaderboard/Leaderboard'
 import GlobalLeaderboard from '../leaderboard/GlobalLeaderboard'
+import OnlineTraining from '../training/OnlineTraining'
 import { getFriends, respondToFriendRequest, respondToGroupInvite, searchProfiles, sendFriendRequest } from './communityStorage'
 import './Community.css'
 import PlayerAvatar from '../../shared/components/PlayerAvatar'
@@ -21,7 +22,8 @@ function PlayerRow({ player, action }) {
   return <article className="community-player-row"><PlayerAvatar className="community-player-avatar" name={player.name} avatarPath={player.avatarPath} /><div><strong>{player.name}</strong><small>LVL {player.playerLevel} · {player.xp.toLocaleString('de-DE')} XP</small></div>{action && <button type="button" onClick={() => action.onClick(player)}>{action.label}</button>}</article>
 }
 
-function FriendsPage({ onBack }) {
+function FriendsPage({ onBack, activeProfile }) {
+  const [invite,setInvite]=useState(null)
   const [friends, setFriends] = useState([])
   const [results, setResults] = useState([])
   const [query, setQuery] = useState('')
@@ -33,6 +35,7 @@ function FriendsPage({ onBack }) {
     const timer = window.setTimeout(() => searchProfiles(query).then(setResults).catch((error) => setMessage(error.message)), 300)
     return () => window.clearTimeout(timer)
   }, [query])
+  if(invite)return <OnlineTraining activeProfile={activeProfile} friend={invite} onBack={()=>setInvite(null)}/>
   async function addFriend(player) {
     try { await sendFriendRequest(player.profileId); setMessage('Freundschaftsanfrage gesendet.') }
     catch (error) { setMessage(error.message) }
@@ -41,7 +44,7 @@ function FriendsPage({ onBack }) {
     <label className="community-search"><span>⌕</span><input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Spieler suchen" /></label>
     {message && <p className="community-message">{message}</p>}
     {query.trim().length >= 2 ? <section className="community-list"><h2>SUCHERGEBNISSE</h2>{results.map((player) => <PlayerRow key={player.profileId} player={player} action={{ label: 'HINZUFÜGEN', onClick: addFriend }} />)}{!results.length && <p className="community-list-empty">Keine Spieler gefunden.</p>}</section>
-      : <section className="community-list"><h2>FREUNDE</h2>{loading && <p className="community-list-empty">Freunde werden geladen …</p>}{!loading && !friends.length && <p className="community-list-empty">Noch keine Freunde hinzugefügt.</p>}{friends.map((friend) => <PlayerRow key={friend.profileId} player={friend} />)}</section>}
+      : <section className="community-list"><h2>FREUNDE</h2>{loading && <p className="community-list-empty">Freunde werden geladen …</p>}{!loading && !friends.length && <p className="community-list-empty">Noch keine Freunde hinzugefügt.</p>}{friends.map((friend) => <PlayerRow key={friend.profileId} player={friend} action={{label:"Einladen",onClick:setInvite}} />)}</section>}
   </main>
 }
 
@@ -78,7 +81,7 @@ function Community({ activeProfile, pendingRequests = [], onRequestsChanged }) {
   const back = () => setSection('communityHome')
   if (section === 'leaderboard') return <GlobalLeaderboard activeProfile={activeProfile} onBack={back} onRequestsChanged={onRequestsChanged} />
   if (section === 'groups') return <Leaderboard activeProfile={activeProfile} onBack={back} />
-  if (section === 'friends') return <FriendsPage onBack={back} />
+  if (section === 'friends') return <FriendsPage activeProfile={activeProfile} onBack={back} />
   if (section === 'requests') return <RequestsPage onBack={back} requests={pendingRequests} onRequestsChanged={onRequestsChanged} />
   if (section === 'tournaments') return <main className="community-screen"><Header title="Turniere" onBack={back} /><p className="community-list-empty">Kommt bald</p></main>
   return <main className="community-screen"><header className="community-header"><span>DARTQUEST</span><h1>COMMUNITY</h1><p>Spieler finden, Gruppen verwalten und vergleichen.</p></header><section className="community-grid" aria-label="Community-Bereiche">{communityItems.map((item) => <button key={item.id} type="button" className="community-card" onClick={() => setSection(item.id)}><span className="community-card-icon">{item.icon}</span><span className="community-card-copy"><span className="community-card-title"><strong>{item.title}</strong>{item.id === 'requests' && pendingFriendRequestCount > 0 && <span className="community-card-badge" aria-label={`${pendingFriendRequestCount} offene Freundschaftsanfragen`}>{pendingFriendRequestCount > 99 ? '99+' : pendingFriendRequestCount}</span>}</span><small>{item.description}</small></span>{item.comingSoon ? <em>KOMMT BALD</em> : <span className="community-card-arrow">›</span>}</button>)}</section></main>

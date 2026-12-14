@@ -20,11 +20,11 @@ const modes = [
   },
   {
     id: 'standard',
-    visible: false,
+    visible: true,
     icon: '🎮',
-    title: 'Standardspiele',
+    title: 'X01',
     description:
-      '501 mit Double Out',
+      '101 bis 501 · Alleine oder gegen den PC',
   },
 ]
 
@@ -45,7 +45,7 @@ function Singleplayer({
   }
 
   if (trainingOpen) return <Training activeProfile={activeProfile} onBack={() => setTrainingOpen(false)} />
-  if (standardOpen) return <StandardGame initialPlayers={[activeProfile?.name || 'Spieler 1']} activeProfile={activeProfile} onBack={() => setStandardOpen(false)} />
+  if (standardOpen) return <StandardGame quick localOnly initialPlayers={[activeProfile?.name || 'Spieler 1']} activeProfile={activeProfile} onBack={() => setStandardOpen(false)} />
 
   return (
     <main className="singleplayer-screen">
@@ -63,7 +63,7 @@ function Singleplayer({
 
         <div>
           <span className="singleplayer-eyebrow">
-            DARTQUEST
+            LOKAL
           </span>
 
           <h1>Einzelspieler</h1>

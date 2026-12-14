@@ -42,9 +42,9 @@ function format(row) {
     (row.sets_needed ? ' pro Set · ' + row.sets_needed + ' Gewinnsets' : '')].join(' · ')
 }
 
-export default function OnlineDuel({ profile, rules, points, legs, sets, back }) {
+export default function OnlineDuel({ profile, rules, points, legs, sets, back, roomDuel }) {
   const [rows, setRows] = useState([])
-  const [selected, select] = useState(null)
+  const [selected, select] = useState(roomDuel ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
@@ -84,7 +84,8 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back })
       const { data, error } = await request.select().single()
       if (error) throw error
       setRows(prev => [data, ...prev.filter(r => r.id !== data.id)])
-      select(data.status === 'closed' ? null : data.id)
+      if(roomDuel && data.status==='closed')back()
+      else select(data.status === 'closed' ? null : data.id)
     } catch {
       setError(inviting ? 'Einladung fehlgeschlagen. Prüfe offene Duelle oder versuche es später erneut.' :
         'Aktion nicht bestätigt. Bitte prüfe den aktuellen Spielstand.')
@@ -100,12 +101,13 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back })
   return <main className="standard-game">
     <header><button aria-label="Zurück" disabled={busy} onClick={() => {
       setError('')
-      if (selected) select(null)
+      if (roomDuel) back()
+      else if (selected) select(null)
       else back()
     }}>‹</button><div><span>SCHNELLES SPIEL</span><h1>Online-Duell</h1></div></header>
     {offline && <p role="alert">Verbindung unterbrochen. Neuer Versuch läuft …</p>}
     {error && <p role="alert">{error}</p>}
-    {!game ? <>
+    {!game && roomDuel ? <p>Duell wird geladen …</p> : !game ? <>
       <section className="standard-panel">
         <h2>Meine Duelle</h2>
         <p>Einladungen und Partien bleiben nach der letzten Aktion 24 Stunden offen.</p>

@@ -17,7 +17,7 @@ const difficultyNames = {
   5: 'PROFI',
 }
 
-const SHOW_DEFERRED_GAME_MODES = false
+
 const PLAYER_COLORS = ['#42e695', '#4da3ff', '#ffd34c', '#bd7cff']
 
 const difficulties = [
@@ -93,7 +93,12 @@ function Multiplayer({
   ])
 
   const [selectedMode, setSelectedMode] =
-    useState('entry')
+    useState('modes')
+  const [chosen,setChosen]=useState(null)
+  function choose(mode) {
+    setChosen(mode)
+    setSelectedMode('players')
+  }
 
   const [multiplayerSaves] = useState(
     getMultiplayerSaves,
@@ -135,20 +140,11 @@ function Multiplayer({
     )
   }
 
-  function continueToModes() {
-    if (playerCount < 2) {
-      return
-    }
-
-    setSelectedMode('modes')
+  function continueToGame() {
+    if (playerCount < 2) return
     setCampaignType(null)
     setDifficulty(null)
-  }
-
-  function openCampaign() {
-    setSelectedMode('campaign')
-    setCampaignType(null)
-    setDifficulty(null)
+    setSelectedMode(chosen)
   }
 
   function selectCampaignType(type) {
@@ -164,35 +160,10 @@ function Multiplayer({
       return
     }
 
-    if (selectedMode === 'campaign') {
-      setSelectedMode('modes')
-      setCampaignType(null)
+    if (selectedMode !== 'modes') {
+      setSelectedMode(['players','saves'].includes(selectedMode) ? 'modes' : 'players')
       return
     }
-
-    if (selectedMode === 'standard') {
-      setSelectedMode('modes')
-      return
-    }
-
-    if (selectedMode === 'training') {
-      setSelectedMode('modes')
-      return
-    }
-
-    if (selectedMode === 'modes') {
-      setSelectedMode('players')
-      return
-    }
-
-    if (
-      selectedMode === 'players' ||
-      selectedMode === 'saves'
-    ) {
-      setSelectedMode('entry')
-      return
-    }
-
     onBack?.()
   }
 
@@ -211,7 +182,7 @@ function Multiplayer({
     })
   }
 
-  if (selectedMode === 'training') return <Training activeProfile={activeProfile} players={activePlayers.map((player) => ({ ...player, name:player.name.trim() || `Spieler ${player.id}` }))} onBack={() => setSelectedMode('modes')} />
+  if (selectedMode === 'training') return <Training activeProfile={activeProfile} players={activePlayers.map((player) => ({ ...player, name:player.name.trim() || `Spieler ${player.id}` }))} onBack={() => setSelectedMode('players')} />
 
   return (
     <main className="multiplayer-screen">
@@ -230,7 +201,7 @@ function Multiplayer({
 
         <div>
           <span className="multiplayer-eyebrow">
-            DARTQUEST
+            LOKAL
           </span>
 
           <h1>
@@ -244,77 +215,6 @@ function Multiplayer({
       {/* =====================================================
           HAUPTANSICHT
           ===================================================== */}
-
-      {selectedMode === 'entry' && (
-        <section className="multiplayer-entry">
-
-          <section className="multiplayer-intro">
-
-            <div className="multiplayer-intro-icon">
-              👥
-            </div>
-
-            <h2>Wie möchtet ihr spielen?</h2>
-
-            <p>
-              Startet neu oder setzt eine Kampagne fort.
-            </p>
-
-          </section>
-
-          <div className="multiplayer-entry-grid">
-
-            <button
-              type="button"
-              className="multiplayer-entry-card"
-              onClick={() =>
-                setSelectedMode('players')
-              }
-            >
-              <span className="multiplayer-entry-icon">
-                ➕
-              </span>
-
-              <span className="multiplayer-entry-content">
-                <strong>NEUES SPIEL</strong>
-                <small>
-                  Spieler auswählen und neue Runde starten
-                </small>
-              </span>
-
-              <span className="multiplayer-entry-arrow">
-                &rsaquo;
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="multiplayer-entry-card saved"
-              onClick={() =>
-                setSelectedMode('saves')
-              }
-            >
-              <span className="multiplayer-entry-icon">
-                💾
-              </span>
-
-              <span className="multiplayer-entry-content">
-                <strong>GESPEICHERTE SPIELE</strong>
-                <small>
-                  Gemeinsame Kampagne fortsetzen
-                </small>
-              </span>
-
-              <span className="multiplayer-entry-arrow">
-                &rsaquo;
-              </span>
-            </button>
-
-          </div>
-
-        </section>
-      )}
-
 
       {selectedMode === 'saves' && (
         <section className="multiplayer-saves">
@@ -447,7 +347,7 @@ function Multiplayer({
               👥
             </div>
 
-            <h2>Wer spielt mit?</h2>
+            <h2>{{training:'Training',standard:'X01',campaign:'Kampagne'}[chosen]} · Wer spielt mit?</h2>
 
             <p>
               Aktiviere mindestens einen weiteren Spieler.
@@ -540,7 +440,7 @@ function Multiplayer({
             type="button"
             className="multiplayer-continue"
             disabled={playerCount < 2}
-            onClick={continueToModes}
+            onClick={continueToGame}
           >
             WEITER
           </button>
@@ -555,7 +455,7 @@ function Multiplayer({
               <div className="multiplayer-mode-heading">
 
                 <span>
-                  {playerCount} SPIELER
+                  LOKAL · 2–4 SPIELER
                 </span>
 
                 <h2>
@@ -570,7 +470,7 @@ function Multiplayer({
                 <button
                   type="button"
                   className="multiplayer-mode-card"
-                  onClick={openCampaign}
+                  onClick={() => choose('campaign')}
                 >
 
                   <span className="multiplayer-mode-icon">
@@ -597,7 +497,7 @@ function Multiplayer({
                 <button
                   type="button"
                   className="multiplayer-mode-card"
-                  onClick={() => setSelectedMode('training')}
+                  onClick={() => choose('training')}
                 >
 
                   <span className="multiplayer-mode-icon">
@@ -621,10 +521,10 @@ function Multiplayer({
                 </button>
 
 
-                {SHOW_DEFERRED_GAME_MODES && <button
+                <button
                   type="button"
                   className="multiplayer-mode-card"
-                  onClick={() => setSelectedMode('standard')}
+                  onClick={() => choose('standard')}
                 >
 
                   <span className="multiplayer-mode-icon">
@@ -633,11 +533,11 @@ function Multiplayer({
 
                   <div>
                     <strong>
-                      Standardspiele
+                      X01
                     </strong>
 
                     <small>
-                      501 mit Double Out
+                      101 bis 501 · Double Out
                     </small>
                   </div>
 
@@ -645,18 +545,23 @@ function Multiplayer({
                     ›
                   </span>
 
-                </button>}
+                </button>
 
+                <button type="button" className="multiplayer-mode-card" onClick={()=>setSelectedMode('saves')}>
+                  <span className="multiplayer-mode-icon">↻</span>
+                  <div><strong>Spielstände</strong><small>Gemeinsame Kampagne fortsetzen</small></div>
+                  <span className="multiplayer-mode-arrow">›</span>
+                </button>
               </div>
 
         </section>
       )}
 
       {selectedMode === 'standard' && (
-        <StandardGame
-          initialPlayers={activePlayers.map((player) => player.name)}
+        <StandardGame quick localOnly
+          initialPlayers={activePlayers.map((player,i) => player.name.trim() || "Spieler "+(i+1))}
           activeProfile={activeProfile}
-          onBack={() => setSelectedMode('modes')}
+          onBack={() => setSelectedMode('players')}
         />
       )}
 
@@ -672,7 +577,7 @@ function Multiplayer({
           <div className="multiplayer-campaign-heading">
 
             <span>
-              {playerCount} SPIELER · KAMPAGNE
+              LOKAL · 2–4 SPIELER · KAMPAGNE
             </span>
 
             <h2>
@@ -777,7 +682,7 @@ function Multiplayer({
           <div className="multiplayer-campaign-heading">
 
             <span>
-              {playerCount} SPIELER ·{' '}
+              LOKAL · 2–4 SPIELER ·{' '}
               {campaignType === 'coop'
                 ? 'KOOP'
                 : 'VERSUS'}
