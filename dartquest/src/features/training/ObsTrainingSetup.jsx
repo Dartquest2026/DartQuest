@@ -51,6 +51,7 @@ export default function ObsTrainingSetup({ profileId }) {
       {localHost
         ? <ObsFocusControls active preflight profileId={profileId} pairCode={controllerCode} />
         : <>
+          <p>Öffne StreamHub auf dem PC und melde dich mit demselben DartQuest-Konto an. Über „Konto wechseln“ kannst du dort ein anderes Profil verbinden.</p>
           <ObsConnectionStatus connected={connected}>
             {connected ? 'Mit dem Hub verbunden.' : !pairedCode ? 'Kein Hub gekoppelt.'
               : failed ? 'Verbindung unterbrochen. Prüfe deine Internetverbindung.'

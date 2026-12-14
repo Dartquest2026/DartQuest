@@ -6,7 +6,6 @@ import { applySettings, loadSettings, saveSettings } from './settingsStorage'
 import { resetTutorialFlags } from './tutorialStorage'
 import HelpContact from '../help/HelpContact'
 import ObsTrainingSetup from '../training/ObsTrainingSetup'
-import { supabase } from '../../lib/supabase'
 import './Settings.css'
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION
@@ -18,23 +17,9 @@ function Settings({ activeProfile, onBack, onOpenProfile, onLogout }) {
   const [busy, setBusy] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [tutorialResetOpen, setTutorialResetOpen] = useState(false)
-  const [obsOwner, setObsOwner] = useState(null)
   const tutorialResetButtonRef = useRef(null)
 
   useEffect(() => { applySettings(settings) }, [settings])
-  useEffect(() => {
-    const controller = new AbortController()
-    const profileId = activeProfile.id
-    async function checkObsAccess() {
-      try {
-        const { data } = await supabase.from('obs_owner_access').select('user_id')
-          .eq('user_id', profileId).abortSignal(controller.signal).maybeSingle()
-        if (!controller.signal.aborted && data?.user_id === profileId) setObsOwner(profileId)
-      } catch { /* No OBS access unless the server confirms the owner. */ }
-    }
-    void checkObsAccess()
-    return () => controller.abort()
-  }, [activeProfile.id])
   useEffect(() => {
     if (!tutorialResetOpen) return undefined
     const closeFromHistory = () => {
@@ -104,9 +89,10 @@ function Settings({ activeProfile, onBack, onOpenProfile, onLogout }) {
       <div className="settings-row"><span><strong>Benachrichtigungen</strong><small>Push-Benachrichtigungen</small></span><em>Demnächst</em></div>
     </div></section>
 
-    {obsOwner === activeProfile.id && <section className="settings-section">
+    {activeProfile?.id && <section className="settings-section">
       <div className="settings-section-heading"><span aria-hidden="true">◉</span><div><h2>Streaming</h2></div></div>
-      <ObsTrainingSetup key={obsOwner} profileId={obsOwner} />
+      <p className="streamhub-hint">Für die Übertragung brauchst du das Zusatzprogramm StreamHub auf dem PC. Bitte wende dich dafür an den Entwickler.</p>
+      <ObsTrainingSetup key={activeProfile.id} profileId={activeProfile.id} />
     </section>}
 
     <section className="settings-section"><div className="settings-section-heading"><span aria-hidden="true">🎯</span><div><p>SPIEL &amp; BEDIENUNG</p><h2>Eingabe</h2></div></div><div className="settings-list">
