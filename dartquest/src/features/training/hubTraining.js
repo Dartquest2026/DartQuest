@@ -1,5 +1,5 @@
 import { focusPositionStats } from './focusSwitchRules.js'
-import { DEFAULT_ROUTE, summary } from './customTrainingRules.js'
+import { routeMetrics, summary } from './customTrainingRules.js'
 import { isPaused, visitStatistics } from './trainingVisits.js'
 
 function format(metrics) {
@@ -25,9 +25,11 @@ export function customHubGame(run, mode, seconds) {
     case 'favorite-double':
       return { ...base, ...format({ Punkte: points, Treffer: hits, Combo: longest, Ziel: 'D' + (run.favoriteDouble ?? 16), Aufnahmen: visits }) }
     case 'double-route': {
-      const route = run.route ?? DEFAULT_ROUTE
-      const count = run.routeThrows?.length ?? 0
-      return { ...base, ...format({ Punkte: points, Würfe: count, Fehlwürfe: count - points, Ziel: 'D' + route[count % route.length], Aufnahmen: visits }) }
+      const route = routeMetrics(run)
+      const throws = run.routeThrows?.length ?? 0
+      return { ...base, fields: route.map(({ target }) => 'D' + target),
+        ...format({ Erstes: route[0].hits, Zweites: route[1].hits, Drittes: route[2].hits,
+          Fehlwürfe: throws - points, Aufnahmen: visits ?? Math.ceil(throws / 3) }) }
     }
     case 'around-the-clock': {
       const total = run.includeBull ? 21 : 20
