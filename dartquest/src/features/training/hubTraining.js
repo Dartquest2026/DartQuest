@@ -1,6 +1,73 @@
-import { focusPositionStats } from './focusSwitchRules.js'
-import { DEFAULT_ROUTE, routeMetrics, summary } from './customTrainingRules.js'
+import { focusStats, focusPositionStats } from './focusSwitchRules.js'
+import { bestResults, aroundClockBest, aroundClockStats, formatElapsed, aroundVariant, isSeriesGame, CUSTOM_GAMES, DEFAULT_ROUTE, routeLabel, routeMetrics, summary } from './customTrainingRules.js'
 import { isPaused, visitStatistics } from './trainingVisits.js'
+
+export function hubReport(run, history) {
+  if (!run || !['bulls-final', 'final-entry', 'saving', 'result'].includes(run.phase)) return undefined
+  const { game, minutes } = run
+  const today = summary(run)
+  const focus = game === 'focus-switch'
+  const series = isSeriesGame(game)
+  const best = bestResults(focus ? history.filter(r => r.payload?.focusSize === run.focusSize) : history,
+    game, minutes, run.id, game === 'double-route' ? run.route : undefined)
+  const key = series ? 'longest' : 'points'
+  const report = {
+    duration: minutes + ' Minuten',
+    headline: today.points + (focus ? ' Combos geschafft' : today.points === 1 ? ' Punkt' : ' Punkte'),
+    previous: best[key], today: today[key], improved: today[key] > best[key],
+    unit: series ? game === 'favorite-double' ? 'Doppeltreffer' : 'erfolgreiche Anwürfe' : focus ? 'Combos' : 'Punkte',
+  }
+  if (game === 'bulls-warm-up') report.detail = run.doubleBull + ' × Doppelbull · ' + run.singleBull + ' × Single Bull'
+  if (series) {
+    const target = game === 'favorite-double' ? 'D' + (run.favoriteDouble ?? 16) + ' · ' : ''
+    report.detail = target + 'Längste Serie ' + today.longest + ' · Beste Serie ' + today.bestSeries + ' Punkte · Serien ' + today.seriesCount
+  }
+  if (game === 'double-route') {
+    report.detail = routeMetrics(run).map(r => 'D' + r.target + '  ' + r.hits + '/' + r.attempts +
+      (r.attempts ? ' (' + (100*r.hits/r.attempts).toFixed(1) + ' %)' : '')).join('   ·   ')
+  }
+  if (focus) {
+    const stats = focusStats(run)
+    report.detail = stats.counts.map((n,i) => (i === stats.size ? 'Combo' : i + ' getroffen') + ' × ' + n).join(' · ')
+  }
+  if (game === 'around-the-clock') {
+    const stats = aroundClockStats(run)
+    const earlier = aroundClockBest(history, Boolean(run.includeBull), run.id)
+    Object.assign(report, { duration: aroundVariant(run.includeBull), headline: stats.misses + ' Fehlwürfe',
+      detail: 'Benötigte Zeit ' + formatElapsed(stats.elapsedMs) + ' · ' + stats.darts + ' Würfe · ' + stats.hits + ' Pflichttreffer',
+      previous: earlier.misses ?? '–', today: stats.misses, unit: 'Fehlwürfe',
+      improved: earlier.misses === null || stats.misses < earlier.misses })
+  }
+  const v = visitStatistics(run)
+  if (v) {
+    const darts = v.kind === 'darts'
+    const bulls = game === 'bulls-warm-up'
+    const rate = v.accuracy == null ? '–' : v.accuracy.toLocaleString('de-DE', {
+      minimumFractionDigits: bulls ? 2 : 0, maximumFractionDigits: bulls ? 2 : 1 }) + ' %'
+    report.balance = [['Aufnahmen', v.total],
+      darts ? ['Treffer / Pfeile', v.hits + ' / ' + v.darts] : ['Erfolgreich', v.successful],
+      darts ? ['Fehlwürfe', v.misses] : ['Ohne Ergebnis', v.failed],
+      [darts ? 'Trefferquote' : 'Erfolgsquote', rate]]
+  }
+  return report
+}
+
+export function hubPlan(tasks, index = 0) {
+  if (!tasks?.length) return null
+  const plan = tasks.map(task => {
+    const game = CUSTOM_GAMES.find(g => g.id === task.id)
+    const title = game?.title || task.title || task.type
+    const config = task.configuration ?? {}
+    const minutes = task.minutes ?? (config.goalType !== 'checkoutCount' ? config.minutes : null)
+    let detail = ''
+    if (task.id === 'around-the-clock') detail = task.includeBull ? '1–20 + Bull' : '1–20'
+    if (task.id === 'double-route') detail = routeLabel(task.route ?? DEFAULT_ROUTE)
+    if (task.id === 'favorite-double') detail = 'D' + (task.favoriteDouble ?? 16)
+    if (task.id === 'focus-switch') detail = (task.focusSize ?? 3) + ' Ziele'
+    return [title, detail, minutes ? minutes + ' Min' : '']
+  })
+  return { mode: 'Trainingsplan', plan, index, progress: plan[index]?.[0] }
+}
 
 function format(metrics) {
   const clean = Object.fromEntries(Object.entries(metrics).filter(([, value]) => value != null))

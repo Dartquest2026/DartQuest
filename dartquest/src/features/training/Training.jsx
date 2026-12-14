@@ -1,4 +1,4 @@
-import { standardHubGame, standardRecord } from './hubTraining'
+import { hubPlan, standardHubGame, standardRecord } from './hubTraining'
 import { useHubGame } from './obsProfileSession'
 import TrainingStartCountdown from './TrainingStartCountdown'
 import { standardVisitCount } from './standardVisits'
@@ -46,8 +46,9 @@ function Config({task,onClose,onSave,actionLabel}){
   </section></div>
 }
 
-function Builder({onBack,onStart,activeSession,onResume}){
+function Builder({profileId,onBack,onStart,activeSession,onResume}){
   const [selected,setSelected]=useState([]),[editing,setEditing]=useState(null),[infoId,setInfoId]=useState(null)
+  useHubGame(profileId, hubPlan(selected))
   function toggle(template){const index=selected.findIndex(task=>task.id===template.id);if(index>=0){setSelected(current=>current.filter((_,itemIndex)=>itemIndex!==index));return}setEditing({task:createTrainingTask(template.id),index:null})}
   function save(task){setSelected(current=>editing.index==null?[...current,task]:updateTrainingTaskAt(current,editing.index,task));setEditing(null)}
   function move(index,direction){setSelected(current=>moveTrainingTask(current,index,direction))}
@@ -92,7 +93,19 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   const record = useMemo(() => players.length === 1
     ? standardRecord(task, records, initialSession?.statisticIds?.[taskIndex])
     : null, [task, records, initialSession, taskIndex, players.length])
-  useHubGame(activeProfile?.id, nextCountdown ? null : standardHubGame(task, state, hubPhase, timed ? seconds : undefined, record))
+  const hubResults = result?.playerResults.map(p => p.rawData) ?? states
+  const hubEnded = result || taskResult || (timed && seconds === 0)
+  const hubGame = standardHubGame(task, state, hubPhase, timed ? seconds : undefined, record)
+  useHubGame(activeProfile?.id, nextCountdown ? null : !hubEnded ? hubGame : {
+    ...hubGame, phase: result || taskResult ? 'result' : 'final-entry',
+    nextTitle: tasks[taskIndex + 1]?.title,
+    results: hubResults.map((item, i) => ({
+      name: players.length > 1 ? players[i].name : '',
+      metrics: task.type === '201' ? { Erfolge: item.successes, Average: get201Average(item).toFixed(2) }
+        : task.type === 'bullFinisher' ? { Punkte: item.points, Aufnahmen: item.totalVisits }
+        : { Checkouts: item.successes + '/' + item.attempts.length, Perfekt: item.perfectCheckouts },
+    })),
+  })
   const timedFinal=timed&&seconds===0&&!result&&!taskResult
   useCountdownAudio(`standard-${taskIndex}`,seconds,timed&&!result&&!taskResult&&pausedAt==null)
 
@@ -138,7 +151,7 @@ function StandardTraining({activeProfile,players,onBack}){
   const [view,setView]=useState('builder'),[tasks,setTasks]=useState([]),[resumeSession,setResumeSession]=useState(null),[activeSession]=useState(()=>loadActiveTrainingSession(activeProfile?.id))
   if(view==='countdown')return <TrainingStartCountdown profileId={activeProfile?.id} onCancel={()=>setView('builder')} onComplete={()=>{clearActiveTrainingSession(activeProfile?.id);setView('game')}}/>
   if(view==='game')return <Game tasks={tasks} players={resumeSession?.players??normalized} activeProfile={activeProfile} initialSession={resumeSession} onExit={onBack}/>
-  return <Builder onBack={onBack} activeSession={activeSession} onResume={()=>{unlockTrainingAudio();setTasks(activeSession.plan);setResumeSession(activeSession);setView('game')}} onStart={plan=>{unlockTrainingAudio();setResumeSession(null);setTasks(plan);setView('countdown')}}/>
+  return <Builder profileId={activeProfile?.id} onBack={onBack} activeSession={activeSession} onResume={()=>{unlockTrainingAudio();setTasks(activeSession.plan);setResumeSession(activeSession);setView('game')}} onStart={plan=>{unlockTrainingAudio();setResumeSession(null);setTasks(plan);setView('countdown')}}/>
 }
 
 export default function Training({activeProfile,players,onBack}) {

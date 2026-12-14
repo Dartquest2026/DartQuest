@@ -1,4 +1,4 @@
-import { customHubGame, customRecord } from './hubTraining'
+import { hubReport, hubPlan, customHubGame, customRecord } from './hubTraining'
 import TrainingStartCountdown from './TrainingStartCountdown'
 import TrainingMetronome from './TrainingMetronome'
 import {METRONOME_TRAINING_GAMES} from './metronomeModel'
@@ -66,7 +66,13 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const liveAttempt = run?.focusAttempts?.length
   const livePaused = Boolean(leave || (run && isPaused(run)))
   const record = useMemo(() => customRecord(run, history), [run, history])
-  useHubGame(userId, startCountdown ? null : customHubGame(run, game?.title || run?.game, seconds, record), liveRunId ? {
+  const hubQueue = prepared?.queue ?? run?.queue ?? plan
+  const hubIndex = prepared?.index ?? run?.index ?? 0
+  const hubLive = customHubGame(run, game?.title || run?.game, seconds, record)
+  const hubState = prepared || !run
+    ? hubPlan(hubQueue, hubIndex)
+    : { ...hubLive, report: hubReport(run, history), nextTitle: CUSTOM_GAMES.find(g => g.id === hubQueue[hubIndex + 1]?.id)?.title }
+  useHubGame(userId, startCountdown || busy || metronome || (statsGame && !run) ? null : hubState, liveRunId ? {
     runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
   } : null)
 
