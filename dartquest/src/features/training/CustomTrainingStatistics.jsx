@@ -1,3 +1,5 @@
+import { useHubGame } from './obsProfileSession'
+import { hubCharts } from './hubCharts.js'
 import {FocusOptions,FocusAccuracy} from './FocusSwitch'
 import { visitStatistics } from './trainingVisits'
 import {trainingTimeline} from './trainingTimelineData'
@@ -26,6 +28,7 @@ export default function CustomTrainingStatistics({ activeProfile, freeTraining =
   const [revision, setRevision] = useState(0)
   useEffect(() => { let alive = true; loadCustomHistory(activeProfile?.id).then(result => { if (alive) { setHistory(result.rows); setOffline(result.offline) } }); return () => { alive = false } }, [activeProfile?.id, revision])
   const rows = history.filter(r => r.game === game && (game!=='focus-switch'||r.payload.focusSize===focusSize) && (isAroundClock(game) ? Boolean(r.payload.includeBull) === includeBull : r.minutes === minutes))
+  useHubGame(activeProfile?.id, initialGame ? hubCharts(rows, game, minutes, focusSize, includeBull) : null)
   const compareRows = comparison?.game === game ? filterComparisonRows(comparison.rows,game,minutes,route,includeBull).filter(row=>game!=='focus-switch'||row.payload.focusSize===focusSize) : []
   const compareName = comparison?.game === game ? comparison.name : ''
   const best = bestResults(rows, game, minutes)

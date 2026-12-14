@@ -72,7 +72,7 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const hubState = prepared || !run
     ? hubPlan(hubQueue, hubIndex)
     : { ...hubLive, report: hubReport(run, history), nextTitle: CUSTOM_GAMES.find(g => g.id === hubQueue[hubIndex + 1]?.id)?.title }
-  useHubGame(userId, startCountdown || busy || metronome || (statsGame && !run) ? null : hubState, liveRunId ? {
+  useHubGame(userId, startCountdown || busy || metronome || statsGame ? null : hubState, liveRunId ? {
     runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
   } : null)
 
@@ -213,7 +213,7 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   if(startCountdown)return <TrainingStartCountdown profileId={activeProfile?.id} onCancel={()=>setStartCountdown(null)} onComplete={()=>{const pending=startCountdown;setStartCountdown(null);void start(pending.queue,pending.index)}}/>
   if (metronome) return <Metronome userId={userId} freeTraining={freeTraining} onBack={()=>setMetronome(false)}/>
   if (freeTraining && run?.phase === 'saving' && !run.nameConfirmed) return <main className="custom-training training-builder"><section className="free-training-name"><span className="bulls-eyebrow">TRAINING ABGESCHLOSSEN</span><h1>Wer hat trainiert?</h1><p>Dein Name ist freiwillig. Das Ergebnis bleibt mit Datum und Uhrzeit auf diesem Gerät sichtbar.</p><form onSubmit={event => {event.preventDefault();setRun(r=>({...r,trainingName:normalizeTrainingName(trainingName),nameConfirmed:true}))}}><label htmlFor="training-player-name">Name (optional)</label><input id="training-player-name" autoComplete="nickname" maxLength={40} value={trainingName} onChange={event=>setTrainingName(event.target.value)} placeholder="Dein Name"/><button className="training-start-button" type="submit">ERGEBNIS SPEICHERN</button><button type="button" onClick={()=>setRun(r=>({...r,trainingName:'',nameConfirmed:true}))}>ÜBERSPRINGEN</button></form></section></main>
-  if (statsGame) return <CustomTrainingStatistics freeTraining={freeTraining} activeProfile={activeProfile} initialGame={statsGame} initialMinutes={15} initialFocusSize={prepared?.queue[prepared.index]?.focusSize ?? run?.focusSize ?? 3} initialRoute={prepared?.queue[prepared.index]?.route ?? run?.route ?? DEFAULT_ROUTE} initialIncludeBull={prepared?.queue[prepared.index]?.includeBull ?? run?.includeBull ?? false} onBack={() => setStatsGame(null)}/>
+  if (statsGame) return <CustomTrainingStatistics freeTraining={freeTraining} activeProfile={activeProfile} initialGame={statsGame} initialMinutes={prepared?.queue[prepared.index]?.minutes || run?.minutes || 15} initialFocusSize={prepared?.queue[prepared.index]?.focusSize ?? run?.focusSize ?? 3} initialRoute={prepared?.queue[prepared.index]?.route ?? run?.route ?? DEFAULT_ROUTE} initialIncludeBull={prepared?.queue[prepared.index]?.includeBull ?? run?.includeBull ?? false} onBack={() => setStatsGame(null)}/>
   if (prepared) {
     const next = prepared.queue[prepared.index]
     const nextGame = CUSTOM_GAMES.find(g => g.id === next.id)
