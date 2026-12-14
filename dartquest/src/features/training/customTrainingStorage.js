@@ -33,9 +33,24 @@ export async function startCustomRun(userId, game, minutes, options = {}) {
     if (!Number.isFinite(serverDuration) || serverDuration !== minutes * 60000) throw new Error('Die Trainingszeit konnte nicht bestätigt werden. Bitte erneut starten.')
     startedAt = Date.now(); endAt = startedAt + serverDuration
   }
+  const run = buildRun(id,game,minutes,startedAt,endAt,options)
+  saveCustomRun(userId, run)
+  return run
+}
+
+export function onlineRun({initial:{id,start,task},storageKey}) {
+  const end = start + task.minutes * 60000
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey))
+    if (saved?.id === id) return {...saved, startedAt:start, endAt:task.minutes ? end : null}
+  } catch { /* Start from the server clock if local storage is unavailable. */ }
+  return buildRun(id,task.game,task.minutes,start,end,task)
+}
+
+function buildRun(id,game,minutes,startedAt,endAt,options) {
+  const around = game === 'around-the-clock'
   const run = { visitVersion: 1, visits: [], pausedMs: 0, id, game, minutes, startedAt, endAt: around ? null : endAt, doubleBull: 0, singleBull: 0, entries: [], score: '', choosing: false, phase: 'playing', favoriteDouble: options.favoriteDouble ?? 16, favoriteComboCount: 0, route: options.route ?? [16, 8, 4], routeThrows: [], ...(around ? { includeBull: Boolean(options.includeBull), misses: 0 } : {}) }
   if(game==='focus-switch'){run.focusVersion=2;run.focusSize=3;run.focusTask=nextPersistentTargets();run.focusAttempts=[]}
-  saveCustomRun(userId, run)
   return run
 }
 export async function completeCustomRun(userId, run) {

@@ -1,0 +1,23 @@
+.custom-training.ot-room{height:100%;overflow:auto;padding:16px 16px 64px}
+.ot-room section{background:#141e28;border:1px solid #293845;border-radius:20px;padding:18px;margin:14px auto;max-width:640px}
+.ot-room h2{margin:4px 0 12px}
+.ot-room p{font-size:14px;line-height:1.45;color:#afbfcb}
+.ot-room [role=alert]{color:#ffb59d}
+.ot-room input:not([type=checkbox]),.ot-room select{width:100%;min-width:0;background:#0d141c;border:1px solid #344757;border-radius:12px;padding:12px;color:#eff8ff;font-size:16px}
+.ot-settings label{display:block;color:#a1bbce;font-size:13px;margin:12px 0}
+.ot-settings select{display:block;margin-top:6px}
+.ot-code,.ot-lineup>div{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.ot-code strong{font:700 19px monospace;letter-spacing:1px;color:#8be8b7}
+.ot-lineup>div{padding:10px 0;border-top:1px solid #ffffff14;font-size:14px}
+.ot-lineup>div>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.ot-lineup small{display:block;color:#9eb9ce}
+.ot-lineup button{padding:4px;min-width:32px;min-height:32px}
+.ot-room .ot-primary{color:#0a201a;background:#8be8b7;font-weight:750;width:100%;margin-top:10px}
+.ot-green{color:#8be8b7}
+.ot-board{display:flex;gap:4px;flex-shrink:0;width:100%;background:#0e1720}
+.ot-board>div{background:#1b2b38;border-radius:9px;min-width:0;flex:1;text-align:center;padding:4px 1px}
+.ot-board span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.ot-board strong{color:#8be8b7;font-size:16px}
+.custom-training.ot-live{overflow-y:auto!important}
+.ot-live .training-pause{visibility:hidden}
+.ot-live .ot-warning{color:#ffbc83;font-size:12px;margin:0}

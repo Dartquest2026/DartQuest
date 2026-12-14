@@ -21,7 +21,7 @@ import { ScoreKeypad } from '../campaignModes/components/CampaignGameUI'
 import { triggerHaptic } from '../settings/haptics'
 import { possibleComboCounts, FAVORITE_DOUBLES, CUSTOM_GAMES, DEFAULT_ROUTE, DURATIONS, beginTimedFinalEntry, finalEntryUsed, canEnterTrainingScore, finishTimedFinalEntry, bullsFinalHits, finishBullsFinalEntry, aroundVariant, elapsedClockMs, finishAroundClock, isAroundClock, recordAroundMiss, bestResults, favoriteSessionCounts, favoriteDoubleEntry, favoritePendingCount, hasOpenEntry, isSeriesGame, pointsLabel, recordRouteThrow, remainingSeconds, routeLabel, summary, validCombo } from './customTrainingRules'
 import CustomTrainingDetails, { FavoriteDoubleSelector, RouteBreakdown, RouteSelector } from './CustomTrainingDetails'
-import { clearCustomRun, completeCustomRun, loadCustomHistory, loadCustomRun, localCustomHistory, saveCustomRun, startCustomRun } from './customTrainingStorage'
+import { onlineRun, clearCustomRun, completeCustomRun, loadCustomHistory, loadCustomRun, localCustomHistory, saveCustomRun, startCustomRun } from './customTrainingStorage'
 import CustomTrainingStatistics from './CustomTrainingStatistics'
 import './CustomTraining.css'
 import './trainingMissButtons.css'
@@ -35,7 +35,7 @@ function Clock({ run, seconds, onPause }) {
   </div></>
 }
 
-export default function CustomTraining({ activeProfile, onBack, freeTraining = false }) {
+export default function CustomTraining({ activeProfile, onBack, online, freeTraining = false }) {
   const userId = activeProfile?.id
   const [metronome,setMetronome]=useState(false)
   const [trainingName, setTrainingName] = useState('')
@@ -46,7 +46,7 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const [selectedFavoriteDouble, setSelectedFavoriteDouble] = useState(16)
   const [includeBull, setIncludeBull] = useState(false)
   const [focusSize,setFocusSize] = useState(3)
-  const [run, setRun] = useState(null), [savedRun, setSavedRun] = useState(() => loadCustomRun(userId))
+  const [run, setRun] = useState(()=>online?onlineRun(online):null), [savedRun, setSavedRun] = useState(() => loadCustomRun(userId))
   const [now, setNow] = useState(()=>Date.now()), [statsGame, setStatsGame] = useState(null)
   const [history, setHistory] = useState(() => localCustomHistory(userId))
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [retry, setRetry] = useState(0), [leave, setLeave] = useState(false)
@@ -72,7 +72,7 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const hubState = prepared || !run
     ? hubPlan(hubQueue, hubIndex)
     : { ...hubLive, report: hubReport(run, history), nextTitle: CUSTOM_GAMES.find(g => g.id === hubQueue[hubIndex + 1]?.id)?.title }
-  useHubGame(userId, startCountdown || busy || metronome || statsGame ? null : hubState, liveRunId ? {
+  useHubGame(userId, startCountdown || busy || metronome || statsGame ? null : online ? {...hubState,group:online.group} : hubState, liveRunId ? {
     runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
   } : null)
 
@@ -83,7 +83,13 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
     window.addEventListener('dartquest-training-statistics-reset',refresh)
     return () => { live = false; window.removeEventListener('dartquest-training-statistics-reset',refresh) }
   }, [userId])
-  useEffect(() => { if (run) saveCustomRun(userId, run) }, [run, userId])
+  useEffect(() => {
+    if (!run) return
+    if (!online) { saveCustomRun(userId, run); return }
+    const value = isAroundClock(run.game) ? run.misses ?? 0 : summary(run).points
+    online.update(value,run.phase==='result')
+    try { localStorage.setItem(online.storageKey,JSON.stringify(run)) } catch { /* live play continues */ }
+  }, [run,userId,online])
   useEffect(() => {
     if (!run || run.phase !== 'playing' || isPaused(run)) return
     const tick = () => setNow(Date.now())
@@ -201,6 +207,7 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   }
   function favoriteCombo() { if(isVisitLocked(run))return; triggerHaptic('light'); setRun(r => tapFavoriteCombo(r)); setNow(Date.now()); setError('') }
   function exitRun(abort) {
+    if(online){online.leave();return}
     if (abort || run.phase === 'result') { clearCustomRun(userId); setSavedRun(null) } else setSavedRun(run)
     setRun(null); setLeave(false); setError('')
   }
@@ -220,7 +227,7 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
     return <main className="custom-training training-builder"><header className="training-page-header"><button aria-label="Zurück" disabled={busy} onClick={() => { setPrepared(null); setError('') }}>‹</button><div><span>ANGEPASSTES TRAINING · {prepared.index + 1} / {prepared.queue.length}</span><h1>{nextGame.title}</h1></div></header><section className="custom-result"><span>BEREIT FÜR DEIN TRAINING?</span><h2>{isAroundClock(next.id) ? aroundVariant(next.includeBull) : `${next.minutes} Minuten`}</h2><p>{nextGame.description}</p>{isAroundClock(next.id) && <><AroundClockOptions value={next.includeBull} disabled={busy} onChange={includeBull => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, includeBull } : task) }))}/><p>Spiele die Ziele in Reihenfolge. Trage nur Fehlwürfe ein. Wenn du alle Ziele getroffen hast, tippe auf „Spiel beendet“.{next.includeBull ? ' Am Ende zählt Bull 25 oder 50.' : ''}</p></>}{next.id==='focus-switch'&&<FocusOptions value={next.focusSize} disabled={busy} onChange={focusSize=>setPrepared(p=>({...p,queue:p.queue.map((task,index)=>index===p.index?{...task,focusSize}:task)}))}/ >}{next.id === 'favorite-double' && <FavoriteDoubleSelector value={next.favoriteDouble} disabled={busy} onChange={favoriteDouble => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, favoriteDouble } : task) }))}/>}{next.id === 'double-route' && <RouteSelector value={next.route} disabled={busy} onChange={route => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, route } : task) }))}/>}<p>Nach „Starten“ zählt der Vorlauf fünf Sekunden herunter. Danach beginnt deine Trainingszeit.</p><button onClick={() => setStatsGame(next.id)} disabled={busy}>STATISTIK</button>{error && <p className="custom-error" role="alert">{error}</p>}<button className="training-start-button" disabled={busy} onClick={() => {unlockTrainingAudio();setStartCountdown({queue:prepared.queue,index:prepared.index})}}>{busy ? 'WIRD GESTARTET …' : 'STARTEN'}</button></section></main>
   }
 
-  return <main data-game={run?.game} className={`custom-training training-builder${run && run.phase !== 'result' ? ' custom-playing' : ''}${timedFinal ? ' custom-final-entry' : ''}`}><header className="training-page-header"><button aria-label="Zurück" disabled={run?.phase === 'saving' && !error} onClick={() => run ? run.phase === 'result' ? exitRun(false) : setLeave(true) : onBack()}>‹</button><div><span>ANGEPASSTES TRAINING</span><h1>{game?.title ?? 'Dein Trainingsplan'}</h1></div></header>
+  return <main data-game={run?.game} className={`custom-training training-builder${online?" ot-live":""}${run && run.phase !== 'result' ? ' custom-playing' : ''}${timedFinal ? ' custom-final-entry' : ''}`}><header className="training-page-header"><button aria-label="Zurück" disabled={run?.phase === 'saving' && !error} onClick={() => run ? run.phase === 'result' ? exitRun(false) : setLeave(true) : onBack()}>‹</button><div><span>{online?'ONLINE-TRAINING':'ANGEPASSTES TRAINING'}</span><h1>{game?.title ?? 'Dein Trainingsplan'}</h1></div></header>
     {error && <p className="custom-error" role="alert">{error}</p>}
     {!run ? <>
       {savedRun && <button className="training-resume-button" onClick={() => { unlockTrainingAudio(); setRun(savedRun.game==='favorite-double'&&favoritePendingCount(savedRun)>0?{...savedRun,favoriteComboAt:savedRun.favoriteComboAt??Date.now()}:savedRun); setNow(Date.now()) }}>TRAINING FORTSETZEN</button>}
@@ -238,9 +245,10 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
         {isAroundClock(run.game) ? <AroundClockComparison run={run} rows={history}/> : (() => { const best = bestResults(run.game==='focus-switch'?history.filter(row=>row.payload.focusSize===run.focusSize):history, run.game, run.minutes, run.id, run.game === 'double-route' ? run.route : undefined); const metric = isSeriesGame(run.game) ? 'longest' : 'points'; return <><h3>{current[metric] > best[metric] ? 'NEUER REKORD!' : 'DEIN REKORDVERGLEICH'}</h3><p>Bisher: {best[metric]} · Heute: {current[metric]}{metric === 'longest' ? run.game === 'favorite-double' ? ' Doppeltreffer' : ' erfolgreiche Anwürfe' : run.game==='focus-switch'?' Combos':' Punkte'}</p>{metric === 'longest' && <p>Bisherige Serienpunkte: {best.bestSeries} · Sitzungsgesamtpunkte: {best.points}</p>}</> })()}
         <button onClick={() => setStatsGame(run.game)}>STATISTIK ANSEHEN</button>
         {run.queue && run.index + 1 < run.queue.length && <button className="training-start-button" disabled={busy} onClick={() => { setPrepared({ queue: run.queue, index: run.index + 1 }); setError('') }}>NÄCHSTES TRAINING</button>}
-        <button onClick={() => exitRun(false)}>ZUR TRAININGSAUSWAHL</button>
+        {!online&&<button onClick={() => exitRun(false)}>ZUR TRAININGSAUSWAHL</button>}
       </section> : <section className={`custom-play-stage${!isAroundClock(run.game) && seconds <= 60 ? ' is-final-minute' : ''}`}>
-        <div className="custom-play-hud"><Clock run={run} seconds={seconds} onPause={()=>{unlockTrainingAudio();setRun(r=>toggleTrainingPause(r));setNow(Date.now())}}/><TrainingScoreboard run={run} current={current}/></div>
+        <div className="custom-play-hud"><Clock run={run} seconds={seconds} onPause={()=>{if(online)return;unlockTrainingAudio();setRun(r=>toggleTrainingPause(r));setNow(Date.now())}}/><TrainingScoreboard run={run} current={current}/></div>
+    {online && <><div className="ot-board">{online.group.scores.map((p,i)=><div key={i}><span>{p.name}{!p.online?' · ⚠':p.done?' ✓':''}</span><strong>{p.me ? (isAroundClock(run.game) ? run.misses ?? 0 : current.points) : p.score} {online.group.unit}</strong></div>)}</div>{online.error&&<p className="ot-warning">{online.error}</p>}</>}
         {hasVisits(run)&&isAroundClock(run.game)&&<small className="visit-history-note">Fehlwürfe zählen · Aufnahmenbilanz nach Spielende</small>}
         {isPaused(run) && <div className="training-paused-note" role="status">PAUSIERT · Zeit und Eingaben angehalten</div>}
         {timedFinal && <div className="custom-bulls-final-note custom-timed-final-note" role="status"><strong>ZEIT ABGELAUFEN · LETZTE EINGABE</strong><span>{run.game==='focus-switch'?'Trage noch das Ergebnis deiner letzten, vor Ablauf geworfenen Aufnahme ein.':run.game === 'double-route' ? `${finalUsed} / 3 letzte Pfeile erfasst.` : run.game === 'favorite-double' ? `${finalUsed} / 3 zusätzliche Treffer erfasst. Begonnene Combo wird automatisch gespeichert.` : finalUsed ? 'Letzte Combo gespeichert. Du kannst sie noch korrigieren oder fertigstellen.' : 'Trage noch deine letzte Combo mit Punkten und Anzahl ein.'}</span></div>}
@@ -275,6 +283,6 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
     </>}
     {editing && <div className="training-sheet-backdrop"><section className="training-sheet" role="dialog" aria-modal="true" aria-label={isAroundClock(editing.game.id) ? 'Spielvariante wählen' : 'Spieldauer wählen'}><h2>{editing.game.title}</h2>{isAroundClock(editing.game.id) ? <AroundClockOptions value={includeBull} onChange={setIncludeBull}/> : <><p>Wie lange möchtest du trainieren?</p><div className="training-chips">{DURATIONS.map(m => <button key={m} aria-pressed={m === duration} onClick={() => setDuration(m)}>{m} Min.</button>)}</div></>}{editing.game.id==='focus-switch'&&<FocusOptions value={focusSize} onChange={setFocusSize}/ >}{editing.game.id === 'double-route' && <RouteSelector value={selectedRoute} onChange={setSelectedRoute}/>}{editing.game.id === 'favorite-double' && <FavoriteDoubleSelector value={selectedFavoriteDouble} onChange={setSelectedFavoriteDouble}/>}<button onClick={() => { const task = { id: editing.game.id, ...(editing.game.id==='focus-switch'?{focusSize:3}:{}), minutes: isAroundClock(editing.game.id) ? 0 : duration, ...(isAroundClock(editing.game.id) ? { includeBull } : {}), ...(editing.game.id === 'double-route' ? { route: selectedRoute } : {}), ...(editing.game.id === 'favorite-double' ? { favoriteDouble: FAVORITE_DOUBLES.includes(selectedFavoriteDouble) ? selectedFavoriteDouble : 16 } : {}) }; setPlan(list => editing.index == null ? [...list, task] : list.map((p, i) => i === editing.index ? task : p)); setEditing(null) }}>{editing.index == null ? 'HINZUFÜGEN' : 'SPEICHERN'}</button><button onClick={() => setEditing(null)}>ABBRECHEN</button></section></div>}
     {run?.choosing && !isPaused(run) && <div className="training-sheet-backdrop"><section className="training-sheet" role="dialog" aria-modal="true" aria-label="Wie viele Combos?"><h2>Wie viele Combos?</h2>{run.phase==='playing'&&<button onClick={()=>setRun(r=>toggleTrainingPause(r))}>TRAINING PAUSIEREN</button>}{hasVisits(run) && <label className="visit-ended-choice"><input type="checkbox" checked={run.comboEndedByMiss ?? run.phase==='playing'} onChange={event=>setRun(r=>({...r,comboEndedByMiss:event.target.checked}))}/>Anschließenden Fehlversuch mitzählen</label>}<p>{run.score} Punkte · Anzahl aufeinanderfolgender erfolgreicher Anwürfe. 1 = ein Anwurf ohne Fortsetzung.</p>{error && <p role="alert">{error}</p>}<div className="custom-combo-picker" ref={element => { if (element && !element.dataset.positioned) { element.scrollTop = element.scrollHeight; element.dataset.positioned = 'true' } }}>{Array.from({ length: 20 }, (_, i) => i + 1).map(n => <button key={n} disabled={!validCombo(Number(run.score), n, run.game)} style={{ gridColumn: 3 - ((n - 1) % 3), gridRow: 7 - Math.floor((n - 1) / 3) }} onClick={() => chooseCombo(n)}>{n}</button>)}</div><button onClick={() => setRun(r => ({ ...r, choosing: false }))}>PUNKTE KORRIGIEREN</button><button onClick={() => { setRun(r => ({ ...r, choosing: false, score: '' })); setError('') }}>EINGABE VERWERFEN</button></section></div>}
-    {leave && <div className="training-sheet-backdrop"><section className="training-sheet" role="alertdialog" aria-modal="true"><h2>Training verlassen?</h2><p>{(bullFinal || timedFinal) ? 'Deine letzte Eingabe bleibt beim Fortsetzen erhalten. Bei einem Abbruch wird kein Ergebnis gespeichert.' : 'Beim Fortsetzen läuft die Zeit weiter. Bei einem Abbruch wird kein Ergebnis gespeichert.'}</p><button onClick={() => exitRun(false)}>SPÄTER FORTSETZEN</button><button onClick={() => exitRun(true)}>TRAINING ABBRECHEN</button><button onClick={() => setLeave(false)}>WEITERSPIELEN</button></section></div>}
+    {leave && <div className="training-sheet-backdrop"><section className="training-sheet" role="alertdialog" aria-modal="true"><h2>Training verlassen?</h2><p>{(bullFinal || timedFinal) ? 'Deine letzte Eingabe bleibt beim Fortsetzen erhalten. Bei einem Abbruch wird kein Ergebnis gespeichert.' : 'Beim Fortsetzen läuft die Zeit weiter. Bei einem Abbruch wird kein Ergebnis gespeichert.'}</p>{!online&&<button onClick={() => exitRun(false)}>SPÄTER FORTSETZEN</button>}<button onClick={() => exitRun(true)}>TRAINING ABBRECHEN</button><button onClick={() => setLeave(false)}>WEITERSPIELEN</button></section></div>}
   </main>
 }

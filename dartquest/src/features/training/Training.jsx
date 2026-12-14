@@ -4,6 +4,7 @@ import TrainingStartCountdown from './TrainingStartCountdown'
 import { standardVisitCount } from './standardVisits'
 import useCountdownAudio from './useCountdownAudio'
 import {unlockTrainingAudio} from './trainingAudio'
+import OnlineTraining from './OnlineTraining'
 import CustomTraining from './CustomTraining'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {ScoreKeypad} from '../campaignModes/components/CampaignGameUI'
@@ -156,7 +157,8 @@ function StandardTraining({activeProfile,players,onBack}){
 
 export default function Training({activeProfile,players,onBack}) {
   const [category,setCategory]=useState(null)
+  if(category==='online')return <OnlineTraining key={activeProfile.id} activeProfile={activeProfile} onBack={()=>setCategory(null)}/>
   if(category==='standard')return <StandardTraining activeProfile={activeProfile} players={players} onBack={()=>setCategory(null)}/>
   if(category==='custom')return <CustomTraining activeProfile={activeProfile} onBack={()=>setCategory(null)}/>
-  return <main className="custom-training"><header className="training-page-header"><button onClick={onBack} aria-label="Zurück">‹</button><div><span>DARTQUEST</span><h1>Training</h1></div></header><div className="statistics-games"><button onClick={()=>setCategory('custom')} disabled={players?.length>1}><strong>Angepasstes Training</strong><small>Bulls · Combos · Doppel · Around the Clock</small></button><button onClick={()=>setCategory('standard')}><strong>Standardtraining</strong><small>Deine bisherigen Trainingsspiele</small></button></div>{players?.length>1&&<p>Die zeitbasierten Übungen findest du im Einzeltraining.</p>}</main>
+  return <main className="custom-training"><header className="training-page-header"><button onClick={onBack} aria-label="Zurück">‹</button><div><span>DARTQUEST</span><h1>Training</h1></div></header><div className="statistics-games">{activeProfile?.id&&<button onClick={()=>setCategory('online')}><strong>Online-Training</strong><small>2–4 Profile · Raum erstellen oder mit Code beitreten</small></button>}<button onClick={()=>setCategory('custom')} disabled={players?.length>1}><strong>Angepasstes Training</strong><small>Bulls · Combos · Doppel · Around the Clock</small></button><button onClick={()=>setCategory('standard')}><strong>Standardtraining</strong><small>Deine bisherigen Trainingsspiele</small></button></div>{players?.length>1&&<p>Die zeitbasierten Übungen findest du im Einzeltraining.</p>}</main>
 }
