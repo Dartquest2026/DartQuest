@@ -1,3 +1,4 @@
+import { focusPositionStats } from './focusSwitchRules.js'
 import { DEFAULT_ROUTE, summary } from './customTrainingRules.js'
 import { isPaused, visitStatistics } from './trainingVisits.js'
 
@@ -35,8 +36,14 @@ export function customHubGame(run, mode, seconds) {
     }
     case 'focus-switch': {
       const attempts = run.focusAttempts ?? []
-      return { ...base, fields: run.focusTask?.fields, ...format({ Punkte: points,
-        Treffer: attempts.reduce((sum, attempt) => sum + attempt.hits, 0), Aufnahmen: attempts.length }) }
+      const fields = run.focusTask?.fields
+      const { positions } = focusPositionStats(run)
+      const slots = fields?.map((_, i) => [
+        run.focusTask.misses?.[i] ?? null, positions[i]?.hits ?? null, positions[i]?.total ?? null,
+      ])
+      const hits = attempts.reduce((sum, attempt) => sum + attempt.hits, 0)
+      const misses = attempts.reduce((sum, attempt) => sum + (attempt.fields?.length ?? run.focusSize ?? 2) - attempt.hits, 0)
+      return { ...base, fields, slots, ...format({ Combos: points, Treffer: hits, Fehlwürfe: misses, Aufnahmen: attempts.length }) }
     }
     default:
       return { ...base, ...format({ Punkte: points }) }

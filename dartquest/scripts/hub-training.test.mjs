@@ -13,7 +13,7 @@ const cases = {
   'favorite-double': [{entries:[{points:96,count:3}],favoriteDouble:16}, 'Treffer 3 · Combo 3 · Ziel D16'],
   'double-route': [{routeThrows:[{hit:true},{hit:false}]}, 'Punkte 1 · Würfe 2 · Fehlwürfe 1'],
   'around-the-clock': [{misses:4,completed:true,includeBull:true}, 'Fehlwürfe 4 · Ziele 21 · Darts 25'],
-  'focus-switch': [{focusSize:2,focusAttempts:[{hits:2},{hits:1}]}, 'Punkte 1 · Treffer 3 · Aufnahmen 2'],
+  'focus-switch': [{focusSize:2,focusAttempts:[{hits:2},{hits:1}]}, 'Combos 1 · Treffer 3 · Fehlwürfe 1 · Aufnahmen 2'],
 }
 for (const {id,title} of CUSTOM_GAMES) test(title,()=>{
   const [values,expected]=cases[id]
@@ -32,3 +32,15 @@ test('miss and undo preserve confirmed results',()=>{
 test('201',()=>assert.equal(standardHubGame({type:'201'},record201Visit(create201State(),{score:60})).metrics.Rest,141))
 test('Bull Finisher',()=>assert.equal(standardHubGame({type:'bullFinisher'},recordBullFinisherVisit(createBullFinisherState(),'direct')).metrics.Punkte,'3/10'))
 test('Random Checkout',()=>assert.equal(standardHubGame({type:'randomCheckout'},createRandomCheckoutState()).metrics.Erfolge,0))
+
+test('focus positions, current misses and totals remain distinct',()=>{
+  const fields=['S20','D20','T13']
+  const run={game:'focus-switch',phase:'playing',focusSize:3,focusTask:{fields,misses:[2,0,1]},focusAttempts:[
+    {fields,hits:1,targetHits:[false,false,true]},
+    {fields,hits:1,targetHits:[false,true,false]},
+  ]}
+  const game=customHubGame(run,'Fokuswechsel',705)
+  assert.deepEqual(game.slots,[[2,0,2],[0,1,2],[1,1,2]])
+  assert.deepEqual(game.metrics,{Combos:0,Treffer:2,Fehlwürfe:4,Aufnahmen:2})
+  assert.ok(Buffer.byteLength(JSON.stringify({game,fields,runId:'x'.repeat(36),pairCode:'x'.repeat(36),attempt:2,paused:false}))<850)
+})
