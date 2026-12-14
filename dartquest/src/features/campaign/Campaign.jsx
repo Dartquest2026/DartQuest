@@ -1257,6 +1257,7 @@ function Campaign({
     campaign: {
       world: selectedWorld, worlds: worldNames.length, difficulty: difficultyNames[settings.difficulty],
       level: hubLevel.id, task: hubTask, playing: Boolean(activeModalLevel),
+      name: String(activeProfile?.name ?? '').slice(0, 28), coins: totalCoins, xpPerLevel: XP_PER_PLAYER_LEVEL,
       stars: worldStars, playerLevel, needed: Math.max(0, playerLevel * XP_PER_PLAYER_LEVEL - totalXP),
       path: visibleLevels.map(({ id }) => [id, progress.results[id]?.stars ?? 0, id <= progress.unlockedLevel]),
     },
