@@ -1,4 +1,4 @@
-import { standardHubGame } from './hubTraining'
+import { standardHubGame, standardRecord } from './hubTraining'
 import { useHubGame } from './obsProfileSession'
 import TrainingStartCountdown from './TrainingStartCountdown'
 import { standardVisitCount } from './standardVisits'
@@ -11,7 +11,7 @@ import {TRAINING_TEMPLATES,createTrainingTask,describeTrainingTask,moveTrainingT
 import {create201State,get201Average,get201CheckoutDartCounts,record201Visit} from './trainingGames/game201'
 import {createBullFinisherState,recordBullFinisherVisit} from './trainingGames/bullFinisher'
 import {advanceRandomCheckoutVisit,createRandomCheckoutState,getRandomCheckoutDartOptions,recordRandomCheckout} from './trainingGames/randomCheckout'
-import {clearActiveTrainingSession,loadActiveTrainingSession,saveActiveTrainingSession,saveTrainingSession} from './trainingStorage'
+import {loadLocalTrainingSessions,loadTrainingSessions,clearActiveTrainingSession,loadActiveTrainingSession,saveActiveTrainingSession,saveTrainingSession} from './trainingStorage'
 import {triggerHaptic} from '../settings/haptics'
 import TrainingInfoModal from './TrainingInfoModal'
 import './Training.css'
@@ -83,7 +83,16 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   const state=states[active]
   const timed=task.type==='randomCheckout'&&task.configuration.goalType!=='checkoutCount'
   const hubPhase = pausedAt != null ? 'paused' : result || taskResult ? 'result' : 'Aufgabe ' + (taskIndex + 1)
-  useHubGame(activeProfile?.id, standardHubGame(task, state, hubPhase, timed ? seconds : undefined))
+  const [records, setRecords] = useState(() => loadLocalTrainingSessions(activeProfile?.id))
+  useEffect(() => {
+    let live = true
+    loadTrainingSessions(activeProfile?.id).then(rows => { if (live) setRecords(rows) }).catch(() => {})
+    return () => { live = false }
+  }, [activeProfile?.id])
+  const record = useMemo(() => players.length === 1
+    ? standardRecord(task, records, initialSession?.statisticIds?.[taskIndex])
+    : null, [task, records, initialSession, taskIndex, players.length])
+  useHubGame(activeProfile?.id, standardHubGame(task, state, hubPhase, timed ? seconds : undefined, record))
   const timedFinal=timed&&seconds===0&&!result&&!taskResult
   useCountdownAudio(`standard-${taskIndex}`,seconds,timed&&!result&&!taskResult&&pausedAt==null)
 

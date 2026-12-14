@@ -50,9 +50,9 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   const [progress, setProgress] = useState(() => loadCampaignProgress(activeProfile?.id, 'rival'))
   const [match, setMatch] = useState(() => challenge ? createChallengeRivalMatch(activeProfile?.name, challenge) : savedDraft?.match ?? null)
   useHubGame(activeProfile?.id, match ? {
-    mode: (cameraTest ? 'Kameratest ' : 'Rivalen ') + match.startScore, start: match.startScore,
+    mode: cameraTest ? 'Kameratest ' + match.startScore : 'Rivalenkampagne', start: match.startScore,
     active: match.winner ?? match.active, target: match.firstTo, sets: 0, finished: match.winner != null,
-    players: match.players.map(player => ({ name: player.name, score: player.score, legs: player.legs })),
+    players: match.players.map((player, index) => ({ name: player.name, score: player.score, legs: player.legs, count: currentLegStats(match, index).darts })),
   } : null)
   const [input, setInput] = useState(() => savedDraft?.input ?? '')
   const [checkoutPrompt, setCheckoutPrompt] = useState(() => savedDraft?.checkoutPrompt ?? null)

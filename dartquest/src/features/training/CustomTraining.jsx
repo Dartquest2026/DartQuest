@@ -1,4 +1,4 @@
-import { customHubGame } from './hubTraining'
+import { customHubGame, customRecord } from './hubTraining'
 import TrainingStartCountdown from './TrainingStartCountdown'
 import TrainingMetronome from './TrainingMetronome'
 import {METRONOME_TRAINING_GAMES} from './metronomeModel'
@@ -16,7 +16,7 @@ import BullCounter from './BullCounter'
 import { unlockTrainingAudio } from './trainingAudio'
 import TrainingIcon from './TrainingIcon'
 import { AroundClockOptions, AroundClockComparison } from './AroundClockDetails'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScoreKeypad } from '../campaignModes/components/CampaignGameUI'
 import { triggerHaptic } from '../settings/haptics'
 import { possibleComboCounts, FAVORITE_DOUBLES, CUSTOM_GAMES, DEFAULT_ROUTE, DURATIONS, beginTimedFinalEntry, finalEntryUsed, canEnterTrainingScore, finishTimedFinalEntry, bullsFinalHits, finishBullsFinalEntry, aroundVariant, elapsedClockMs, finishAroundClock, isAroundClock, recordAroundMiss, bestResults, favoriteSessionCounts, favoriteDoubleEntry, favoritePendingCount, hasOpenEntry, isSeriesGame, pointsLabel, recordRouteThrow, remainingSeconds, routeLabel, summary, validCombo } from './customTrainingRules'
@@ -65,7 +65,8 @@ export default function CustomTraining({ activeProfile, onBack, freeTraining = f
   const liveFields = run?.focusTask?.fields
   const liveAttempt = run?.focusAttempts?.length
   const livePaused = Boolean(leave || (run && isPaused(run)))
-  useHubGame(userId, customHubGame(run, game?.title || run?.game, seconds), liveRunId ? {
+  const record = useMemo(() => customRecord(run, history), [run, history])
+  useHubGame(userId, customHubGame(run, game?.title || run?.game, seconds, record), liveRunId ? {
     runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
   } : null)
 

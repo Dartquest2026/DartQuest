@@ -16,7 +16,7 @@ export default function CheckoutCampaign({ activeProfile, onProfileRewards, onBa
   const [level, setLevel] = useState(null)
   const [state, setState] = useState(() => freshState(2))
   useHubGame(activeProfile?.id, level ? {
-    mode: 'Checkout', phase: 'Level ' + level, progress: state.rest + ' Rest · ' + state.darts + ' Darts',
+    mode: 'Checkout-Kampagne', phase: 'Level ' + level, metrics: { Level: level, Checkout: level + 1, Rest: state.rest, Darts: state.darts },
   } : null)
   const [value, setValue] = useState('')
   const [checkout, setCheckout] = useState(null)

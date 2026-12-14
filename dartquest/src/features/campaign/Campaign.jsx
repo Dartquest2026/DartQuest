@@ -169,10 +169,6 @@ function Campaign({
     selectedLevel,
     setSelectedLevel,
   ] = useState(null)
-  useHubGame(activeProfile?.id, selectedLevel ? {
-    mode: settings.multiplayer ? 'Mehrspieler-Kampagne' : 'Kampagne',
-    phase: 'Level ' + selectedLevel.id, progress: selectedLevel.title,
-  } : null)
 
   const [
     selectedWorld,
@@ -1249,6 +1245,22 @@ function Campaign({
   const activeModalLevel = settings.multiplayer && settings.campaignType === 'versus' && selectedLevel
     ? levels.find((candidate) => candidate.id === (versusActiveProgress?.levelId ?? 1)) ?? selectedLevel
     : selectedLevel
+
+  const hubLevel = activeModalLevel ?? selectedPreviewLevel
+  const singleTarget = hubLevel?.targets?.length === 1 ? hubLevel.targets[0] : null
+  const hubTask = singleTarget?.targetType === 'number' && /^Treffe \d+$/.test(hubLevel.task)
+    ? 'Triff ' + singleTarget.requiredHits + '× das ' + singleTarget.label + 'er-Feld'
+    : hubLevel?.task || hubLevel?.title
+  useHubGame(activeProfile?.id, activeChallenge || !hubLevel ? null : {
+    mode: settings.multiplayer ? 'Mehrspieler-Kampagne' : 'Standardkampagne',
+    phase: 'Level ' + hubLevel.id,
+    campaign: {
+      world: selectedWorld, worlds: worldNames.length, difficulty: difficultyNames[settings.difficulty],
+      level: hubLevel.id, task: hubTask, playing: Boolean(activeModalLevel),
+      stars: worldStars, playerLevel, needed: Math.max(0, playerLevel * XP_PER_PLAYER_LEVEL - totalXP),
+      path: visibleLevels.map(({ id }) => [id, progress.results[id]?.stars ?? 0, id <= progress.unlockedLevel]),
+    },
+  })
 
   if (activeChallenge) return <RivalCampaign activeProfile={activeProfile} onProfileRewards={onProfileRewards} challenge={activeChallenge} onChallengeComplete={finishChallenge} onBack={() => setActiveChallenge(null)} />
 
