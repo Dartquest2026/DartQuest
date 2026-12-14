@@ -92,7 +92,7 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   const record = useMemo(() => players.length === 1
     ? standardRecord(task, records, initialSession?.statisticIds?.[taskIndex])
     : null, [task, records, initialSession, taskIndex, players.length])
-  useHubGame(activeProfile?.id, standardHubGame(task, state, hubPhase, timed ? seconds : undefined, record))
+  useHubGame(activeProfile?.id, nextCountdown ? null : standardHubGame(task, state, hubPhase, timed ? seconds : undefined, record))
   const timedFinal=timed&&seconds===0&&!result&&!taskResult
   useCountdownAudio(`standard-${taskIndex}`,seconds,timed&&!result&&!taskResult&&pausedAt==null)
 
@@ -116,7 +116,7 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   function leaveForLater(){setLeavePrompt(false);onExit()}
   function endTraining(){clearActiveTrainingSession(activeProfile?.id);setLeavePrompt(false);onExit()}
 
-  if(nextCountdown)return <TrainingStartCountdown onCancel={()=>setNextCountdown(false)} onComplete={beginNextTask}/>
+  if(nextCountdown)return <TrainingStartCountdown profileId={activeProfile?.id} onCancel={()=>setNextCountdown(false)} onComplete={beginNextTask}/>
   if(result)return <main className="training-results"><header><span>DARTQUEST TRAINING</span><h1>Training beendet</h1></header>{result.playerResults.map(player=><section key={player.playerId}><h2>{player.playerName}</h2><strong>{task.title}</strong><small>{task.type==='201'?`${player.rawData.successes} Erfolge · Ø ${get201Average(player.rawData).toFixed(2)}`:task.type==='bullFinisher'?`${player.rawData.points} Punkte · ${player.rawData.totalVisits} Aufnahmen`:`${player.rawData.successes}/${player.rawData.attempts.length} Checkouts · ${player.rawData.perfectCheckouts} perfekt`}</small></section>)}<button onClick={onExit}>TRAINING VERLASSEN</button></main>
 
   const randomDarts=task.type==='randomCheckout'?getRandomCheckoutDartOptions(state):[]
@@ -136,7 +136,7 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
 function StandardTraining({activeProfile,players,onBack}){
   const normalized=useMemo(()=>players?.length?players.map((p,i)=>({...p,id:p.id??i+1,name:p.name?.trim()||`Spieler ${i+1}`})):[{id:1,name:activeProfile?.name||'Spieler 1',color:'#42e695'}],[activeProfile,players])
   const [view,setView]=useState('builder'),[tasks,setTasks]=useState([]),[resumeSession,setResumeSession]=useState(null),[activeSession]=useState(()=>loadActiveTrainingSession(activeProfile?.id))
-  if(view==='countdown')return <TrainingStartCountdown onCancel={()=>setView('builder')} onComplete={()=>{clearActiveTrainingSession(activeProfile?.id);setView('game')}}/>
+  if(view==='countdown')return <TrainingStartCountdown profileId={activeProfile?.id} onCancel={()=>setView('builder')} onComplete={()=>{clearActiveTrainingSession(activeProfile?.id);setView('game')}}/>
   if(view==='game')return <Game tasks={tasks} players={resumeSession?.players??normalized} activeProfile={activeProfile} initialSession={resumeSession} onExit={onBack}/>
   return <Builder onBack={onBack} activeSession={activeSession} onResume={()=>{unlockTrainingAudio();setTasks(activeSession.plan);setResumeSession(activeSession);setView('game')}} onStart={plan=>{unlockTrainingAudio();setResumeSession(null);setTasks(plan);setView('countdown')}}/>
 }
