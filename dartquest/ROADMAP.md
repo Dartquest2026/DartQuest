@@ -67,7 +67,7 @@ Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläg
 
 - Farbliche Kennzeichnung der vier Spieloptionen. Community, Einstellungen und Statistik bleiben auf der Startseite.
 
-- X01 markiert mögliche Double-Out-Finishes und die passenden Halte-Tasten in Gold.
+- X01 markiert mögliche Double-Out-Finishes und die passenden Halte-Tasten in dezentem Mintgrün.
 
 ## Arbeitspakete
 
