@@ -1,4 +1,5 @@
-import { useRoomInbox } from './useRoomInbox'
+import {CampaignSetup} from "./RoomCampaign"
+import { useRoomInbox, useSocial } from './useRoomInbox'
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { getFriends } from '../community/communityStorage'
@@ -22,6 +23,7 @@ export function Invitations({accept,disabled}) {
 }
 
 export function FriendPicker({room,send,pending}){
+  const {online,notice}=useSocial()
   const [friends,setFriends]=useState(null)
   const [error,setError]=useState(false)
   useEffect(()=>{
@@ -37,7 +39,7 @@ export function FriendPicker({room,send,pending}){
       const joined=room.players.some(p=>p.friendId===f.profileId)
       return <div key={f.profileId} className="oi-person">
         <PlayerAvatar name={f.name} avatarPath={f.avatarPath} className="oi-avatar"/>
-        <div><strong>{f.name}</strong><small>{joined?'Im Raum':invited?invited.declined?'Abgelehnt':'Eingeladen':'Level '+f.playerLevel}</small></div>
+        <div><strong>{f.name}</strong><small>{joined?'Im Raum':invited?invited.declined?'Abgelehnt':'Eingeladen':notice?'Unbekannt':online.includes(f.profileId)?'🟢 Online':'Offline'}</small></div>
         {!joined&&(invited?<button disabled={pending} onClick={()=>send('cancel',{id:invited.id})}>{invited.declined?'Entfernen':'Zurückziehen'}</button>:
           <button disabled={pending||room.players.length>=4} onClick={()=>send('invite',{friend:f.profileId})}>Einladen</button>)}
       </div>
@@ -52,9 +54,10 @@ export function ModePicker({room,send,pending,children}){
   const [sets,setSets]=useState(0)
   const pair=room.players.length===2
   return <section><h2>Spielmodus wählen</h2>
-    <div className="oi-actions">{[['training','Training','2–4 Spieler'],['duel','X01-Duell','2 Spieler']].map(([key,label,info])=>
+    <div className="oi-actions">{[['training','Training','2–4 Spieler'],['duel','X01-Duell','2 Spieler'],['campaign','Kampagne','2–4 Spieler']].map(([key,label,info])=>
       <button key={key} aria-pressed={mode===key} onClick={()=>setMode(mode===key?'':key)}>{label}<small>{info}</small></button>)}</div>
     {mode==='training'&&children}
+    {mode==='campaign'&&<CampaignSetup send={send} pending={pending}/>}
     {mode==='duel'&&<div className="ot-settings">
       <label>Startpunkte<select value={points} onChange={e=>setPoints(Number(e.target.value))}>{[101,170,201,301,501].map(n=><option key={n}>{n}</option>)}</select></label>
       <div className="oi-actions">{[['Gewinnlegs',legs,setLegs,1],['Gewinnsets',sets,setSets,0]].map(([label,n,update,min])=>

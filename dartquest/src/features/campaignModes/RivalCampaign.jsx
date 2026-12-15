@@ -45,12 +45,12 @@ function recordedCheckoutDarts(match, playerIndex = 0) {
     .reduce((total, visit) => total + (visit.checkoutDarts ?? visit.doubleAttempts ?? 0), 0)
 }
 
-export default function RivalCampaign({ activeProfile, onProfileRewards, onBack, challenge = null, onChallengeComplete = null, cameraTest = false }) {
-  const savedDraft = challenge || cameraTest ? null : loadRivalDraft(activeProfile?.id)
+export default function RivalCampaign({ activeProfile, onProfileRewards, onBack, challenge = null, onChallengeComplete = null, cameraTest = false, roomGame }) {
+  const savedDraft = roomGame || challenge || cameraTest ? null : loadRivalDraft(activeProfile?.id)
   const [progress, setProgress] = useState(() => loadCampaignProgress(activeProfile?.id, 'rival'))
-  const [match, setMatch] = useState(() => challenge ? createChallengeRivalMatch(activeProfile?.name, challenge) : savedDraft?.match ?? null)
+  const [match, setMatch] = useState(() => roomGame ? createRivalMatch(activeProfile.name,roomGame.level) : challenge ? createChallengeRivalMatch(activeProfile?.name, challenge) : savedDraft?.match ?? null)
   useHubGame(activeProfile?.id, match ? {
-    mode: cameraTest ? 'Kameratest ' + match.startScore : 'Rivalenkampagne', start: match.startScore,
+    group:roomGame?.group, mode: cameraTest ? 'Kameratest ' + match.startScore : 'Rivalenkampagne', start: match.startScore,
     active: match.winner ?? match.active, target: match.firstTo, sets: 0, finished: match.winner != null,
     players: match.players.map((player, index) => ({ name: player.name, score: player.score, legs: player.legs, count: currentLegStats(match, index).darts })),
   } : null)
@@ -73,7 +73,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
         if (current?.active !== 1) return current
         const visit = createAiVisit(current)
         const next = applyVisit(current, visit.points, visit.validCheckout, visit.dartsUsed)
-        if (next.winner === 1 && !challenge && !cameraTest) {
+        if (next.winner === 1 && !challenge && !cameraTest && !roomGame) {
           setProgress((currentProgress) => {
             const old = currentProgress.levels[next.level] || {}
             const saved = { ...currentProgress, levels: { ...currentProgress.levels, [next.level]: { ...old, lastMatch: rivalMatchResult(next) } } }
@@ -92,7 +92,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   }, [match?.legVisits?.length])
 
   useEffect(() => {
-    if (challenge || cameraTest) return
+    if (challenge || cameraTest || roomGame) return
     if (match && match.winner == null) {
       saveRivalDraft(activeProfile?.id, { match, input, checkoutPrompt, checkoutDartsInput })
       return
@@ -102,7 +102,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
 
   async function storeResult(nextMatch) {
     if (nextMatch.winner == null) return
-    if (cameraTest) return
+    if (cameraTest || roomGame) return
     const matchResult = rivalMatchResult(nextMatch)
     if (challenge) {
       if (nextMatch.winner !== 0) return
@@ -216,7 +216,8 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   }
 
   function closeMatchSelection() {
-    if (!cameraTest) clearRivalDraft(activeProfile?.id)
+    if(roomGame){onBack();return}
+    if (!cameraTest && !roomGame) clearRivalDraft(activeProfile?.id)
     setCameraEnabled(false)
     setMatch(null)
     setInput('')
@@ -225,7 +226,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   }
 
   function startMatch(level) {
-    if (!cameraTest) clearRivalDraft(activeProfile?.id)
+    if (!cameraTest && !roomGame) clearRivalDraft(activeProfile?.id)
     setCameraEnabled(false)
     setSelectedResultLevel(null)
     setInput('')
@@ -261,7 +262,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   return (
     <main className={`rival-game${cameraTest ? ' camera-test-game' : ''}`}>
       <header>
-        <button type="button" onClick={() => challenge ? onBack() : closeMatchSelection()}>‹</button>
+        <button type="button" onClick={() => (roomGame||challenge) ? onBack() : closeMatchSelection()}>‹</button>
         <div>
           <span>{cameraTest ? `KAMERA TEST · RIVALE ${match.level}` : challenge ? 'ZUFÄLLIGE HERAUSFORDERUNG' : `RIVALEN-LEVEL ${match.level} · Ø ${match.targetAverage}`}</span>
           <h1>First to {match.firstTo ?? 3} · {match.startScore}</h1>
@@ -295,9 +296,9 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
               <p>+{reward.xp} XP · +{reward.coins} Coins{reward.pack && ' · 🎴 5er-Pack'}</p>
             </div>
           )}
-          <button type="button" onClick={() => { setReward(null); challenge ? setMatch(createChallengeRivalMatch(activeProfile?.name, challenge)) : startMatch(match.level) }}>ERNEUT SPIELEN</button>
+          {roomGame&&match.winner===0?<button onClick={()=>roomGame.award(Math.max(1,3-match.players[1].legs))}>Sterne übernehmen</button>:<button type="button" onClick={() => { setReward(null); challenge ? setMatch(createChallengeRivalMatch(activeProfile?.name, challenge)) : startMatch(match.level) }}>ERNEUT SPIELEN</button>}
           <button type="button" onClick={() => { setReward(null); challenge ? closeChallenge() : closeMatchSelection() }}>{challenge ? 'ZURÜCK ZUR KARTE' : 'ZUR RIVALENAUSWAHL'}</button>
-          {!challenge && <button type="button" disabled={!nextUnlocked} onClick={() => { setReward(null); startMatch(match.level + 1) }}>NÄCHSTER GEGNER</button>}
+          {!roomGame&&!challenge && <button type="button" disabled={!nextUnlocked} onClick={() => { setReward(null); startMatch(match.level + 1) }}>NÄCHSTER GEGNER</button>}
         </CampaignResult>
       )}
       {checkoutPrompt != null && (

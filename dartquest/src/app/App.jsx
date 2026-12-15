@@ -1,3 +1,7 @@
+import { SocialContext, useSocialSession } from '../features/training/useRoomInbox'
+import Incoming from '../features/training/Incoming'
+import OnlineTraining from '../features/training/OnlineTraining'
+import OnlineDuel from '../features/standardGames/OnlineDuel'
 import { useHubIdle } from '../features/training/obsProfileSession'
 import CustomTraining from '../features/training/CustomTraining'
 import { beginFreeTraining, endFreeTraining } from '../features/training/freeTrainingSession'
@@ -121,6 +125,8 @@ function App() {
   const [activePage, setActivePage] =
     useState('home')
   useHubIdle(activeProfile?.id, activePage)
+  const social=useSocialSession(activeProfile?.id)
+  const [invited,setInvited]=useState(null)
 
   const [rootNavigationKeys, setRootNavigationKeys] =
     useState({ home: 0, campaign: 0, community: 0, profile: 0 })
@@ -380,7 +386,7 @@ function App() {
   function openRoot(destination) {
     setRootNavigationKeys((current) => ({
       ...current,
-      [destination]: current[destination] + 1,
+      [destination]: (current[destination]||0) + 1,
     }))
 
     if (destination === 'campaign') {
@@ -443,7 +449,15 @@ function App() {
   }
 
   return (
+    <SocialContext.Provider value={social}>
     <div className="app-shell">
+      <Incoming key={activeProfile.id} open={inv=>{
+        setInvited({...inv,uid:activeProfile.id})
+        navigateToRoot('invited')
+      }}/>
+      {activePage==='invited'&&invited?.uid===activeProfile.id&&(invited.duel?
+        <OnlineDuel key={invited.duel} roomDuel={invited.duel} profile={activeProfile} back={()=>setActivePage('home')}/>:
+        <OnlineTraining key={invited.room.code} initialRoom={invited.room} activeProfile={activeProfile} onBack={()=>setActivePage('home')}/>)}
 
       {/* HOME */}
 
@@ -720,6 +734,7 @@ function App() {
       />
 
     </div>
+    </SocialContext.Provider>
   )
 }
 

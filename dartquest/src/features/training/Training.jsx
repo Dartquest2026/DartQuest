@@ -1,3 +1,4 @@
+import {CUSTOM_GAMES} from './customTrainingRules'
 import { hubPlan, standardHubGame, standardRecord } from './hubTraining'
 import { useHubGame } from './obsProfileSession'
 import TrainingStartCountdown from './TrainingStartCountdown'
@@ -29,7 +30,7 @@ const newId=()=>globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random(
 
 function Chips({value,values,onChange,suffix=''}){return <div className="training-chips">{values.map(item=><button key={item} type="button" aria-pressed={Number(value)===item} onClick={()=>onChange(item)}>{item}{suffix}</button>)}</div>}
 
-function Config({task,onClose,onSave,actionLabel}){
+export function Config({task,onClose,onSave,actionLabel}){
   const [c,setC]=useState(task.configuration)
   const update=(key,value)=>setC(current=>({...current,[key]:value}))
   return <div className="training-sheet-backdrop" onClick={onClose}><section className="training-sheet" onClick={event=>event.stopPropagation()}>
@@ -67,14 +68,14 @@ function Stats({task,state,seconds,pauseButton}){
   </div>
 }
 
-function Game({tasks,players,activeProfile,onExit,initialSession}){
+export function Game({tasks,players,activeProfile,onExit,initialSession,online}){
   const [taskIndex,setTaskIndex]=useState(()=>initialSession?.taskIndex??0),task=tasks[taskIndex]
   const [states,setStates]=useState(()=>initialSession?.states??players.map(()=>makeState(tasks[0])))
   const [active,setActive]=useState(()=>initialSession?.activePlayerIndex??0),[score,setScore]=useState(()=>initialSession?.score??''),[checkoutPrompt,setCheckoutPrompt]=useState(()=>initialSession?.checkoutPrompt??null),[history,setHistory]=useState(()=>initialSession?.undoHistory??[]),[notice,setNotice]=useState(()=>initialSession?.notice??''),[result,setResult]=useState(null),[taskResult,setTaskResult]=useState(()=>initialSession?.taskResult??null)
   const [nextCountdown,setNextCountdown]=useState(false)
   const [pausedAt,setPausedAt]=useState(()=>initialSession?.pausedAt??null)
-  const timerDeadline=useRef(initialSession?.timerDeadline??null)
-  function togglePause(){if(pendingAction)return;const now=Date.now();if(pausedAt==null){if(timed&&seconds>0)timerDeadline.current??=now+seconds*1000;setPausedAt(now)}else {const gap=Math.max(0,now-pausedAt);if(timed&&seconds>0)timerDeadline.current=(timerDeadline.current??pausedAt+seconds*1000)+gap;setTaskStartedAt(value=>value+gap);setPausedAt(null)}}
+  const timerDeadline=useRef(online?online.initial.start+task.configuration.minutes*60000:initialSession?.timerDeadline??null)
+  function togglePause(){if(online||pendingAction)return;const now=Date.now();if(pausedAt==null){if(timed&&seconds>0)timerDeadline.current??=now+seconds*1000;setPausedAt(now)}else {const gap=Math.max(0,now-pausedAt);if(timed&&seconds>0)timerDeadline.current=(timerDeadline.current??pausedAt+seconds*1000)+gap;setTaskStartedAt(value=>value+gap);setPausedAt(null)}}
   const [seconds,setSeconds]=useState(()=>initialSession?.seconds??(task.type==='randomCheckout'&&task.configuration.goalType!=='checkoutCount'?task.configuration.minutes*60:0))
   const [taskStartedAt,setTaskStartedAt]=useState(()=>initialSession?.taskStartedAt??Date.now()),[pendingAction,setPendingAction]=useState(null),[leavePrompt,setLeavePrompt]=useState(false)
   const [finalActionUsed,setFinalActionUsed]=useState(()=>initialSession?.finalActionUsed??false)
@@ -95,7 +96,10 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
     : null, [task, records, initialSession, taskIndex, players.length])
   const hubResults = result?.playerResults.map(p => p.rawData) ?? states
   const hubEnded = result || taskResult || (timed && seconds === 0)
-  const hubGame = standardHubGame(task, state, hubPhase, timed ? seconds : undefined, record)
+  const hubGame = {...standardHubGame(task, state, hubPhase, timed ? seconds : undefined, record),group:online?.group}
+  useEffect(()=>{
+    if(online)online.update(task.type==='bullFinisher'?state.points:state.successes,Boolean(result))
+  },[online,state,task.type,result])
   useHubGame(activeProfile?.id, nextCountdown ? null : !hubEnded ? hubGame : {
     ...hubGame, phase: result || taskResult ? 'result' : 'final-entry',
     nextTitle: tasks[taskIndex + 1]?.title,
@@ -110,13 +114,13 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   useCountdownAudio(`standard-${taskIndex}`,seconds,timed&&!result&&!taskResult&&pausedAt==null)
 
   useEffect(()=>()=>window.clearTimeout(feedbackTimer.current),[])
-  useEffect(()=>{if(result)return;saveActiveTrainingSession(activeProfile?.id,{...sessionMeta.current,plan:tasks,taskIndex,gameMode:players.length>1?'versus':'solo',players,states,activePlayerIndex:active,seconds,pausedAt,timerDeadline:timerDeadline.current,finalActionUsed,score,checkoutPrompt,undoHistory:history,notice,taskResult,taskStartedAt})},[activeProfile?.id,active,checkoutPrompt,history,notice,players,result,score,seconds,pausedAt,finalActionUsed,states,taskIndex,taskResult,taskStartedAt,tasks])
+  useEffect(()=>{if(result)return;const save=online?(id,data)=>localStorage.setItem(online.storageKey,JSON.stringify(data)):saveActiveTrainingSession;save(activeProfile?.id,{...sessionMeta.current,plan:tasks,taskIndex,gameMode:players.length>1?'versus':'solo',players,states,activePlayerIndex:active,seconds,pausedAt,timerDeadline:timerDeadline.current,finalActionUsed,score,checkoutPrompt,undoHistory:history,notice,taskResult,taskStartedAt})},[activeProfile?.id,active,checkoutPrompt,history,notice,players,result,score,seconds,pausedAt,finalActionUsed,states,taskIndex,taskResult,taskStartedAt,tasks,online])
 
   useEffect(()=>{if(task.type!=='randomCheckout'||task.configuration.goalType==='checkoutCount'||result||taskResult||seconds===0||pausedAt!=null)return;timerDeadline.current??=Date.now()+seconds*1000;const tick=()=>setSeconds(Math.max(0,Math.ceil((timerDeadline.current-Date.now())/1000)));const timer=setInterval(tick,250);window.addEventListener('focus',tick);return()=>{clearInterval(timer);window.removeEventListener('focus',tick)}},[task.type,task.configuration.goalType,result,taskResult,seconds,pausedAt])
   useEffect(()=>{expiredRef.current=timedFinal},[timedFinal])
 
   function sessionResult(next,currentTask=task){const summaries=next.map((item,index)=>({playerId:players[index].id,playerName:players[index].name,gameId:currentTask.id,rawData:item}));return{id:sessionMeta.current.statisticIds[taskIndex],mode:players.length>1?'versus':'solo',plan:[currentTask],playerResults:summaries,totalScore:0,maxScore:0,percentage:0}}
-  async function finish(next){const final=sessionResult(next);clearActiveTrainingSession(activeProfile?.id);setResult(final);if(players.length===1)await saveTrainingSession(activeProfile?.id,final)}
+  async function finish(next){const final=sessionResult(next);if(!online)clearActiveTrainingSession(activeProfile?.id);setResult(final);if(players.length===1)await saveTrainingSession(activeProfile?.id,final)}
   function endTimedTask(next){if(taskIndex===tasks.length-1)void finish(next);else void completePlanTask(next)}
   async function completePlanTask(next){setTaskResult({title:task.title,nextTitle:tasks[taskIndex+1].title});if(players.length===1)await saveTrainingSession(activeProfile?.id,sessionResult(next))}
   function continuePlan(){setNextCountdown(true)}
@@ -127,13 +131,14 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
   function undo(){if(timedFinal)setFinalActionUsed(false);const previous=history.at(-1);if(!previous)return;setStates(previous.states);setActive(previous.active);setNotice('LETZTE AUFNAHME ZURÜCKGENOMMEN');setHistory(current=>current.slice(0,-1));setCheckoutPrompt(null);setScore('')}
   function chooseRandomCheckout(darts){if(pendingAction||(timedFinal&&finalActionUsed))return;const success=Number.isInteger(darts),durationMs=Date.now()-taskStartedAt;const next=success?recordRandomCheckout(state,{success:true,dartsUsed:darts,durationMs}):advanceRandomCheckoutVisit(state,Math.random,durationMs);const completedAttempt=next.attempts.length>state.attempts.length;const label=success?`✓ ${(state.currentVisit-1)*3+darts} DART${darts>1?'S':''}`:completedAttempt?'✕ NICHT GESCHAFFT':`AUFNAHME ${next.currentVisit}`;setPendingAction({key:success?String(darts):'miss',success,label});triggerHaptic(success?'success':'error');feedbackTimer.current=window.setTimeout(()=>{commit(next,label);setPendingAction(null);if(completedAttempt)setTaskStartedAt(Date.now())},300)}
   function leaveForLater(){setLeavePrompt(false);onExit()}
-  function endTraining(){clearActiveTrainingSession(activeProfile?.id);setLeavePrompt(false);onExit()}
+  function endTraining(){if(!online)clearActiveTrainingSession(activeProfile?.id);setLeavePrompt(false);onExit()}
 
   if(nextCountdown)return <TrainingStartCountdown profileId={activeProfile?.id} onCancel={()=>setNextCountdown(false)} onComplete={beginNextTask}/>
   if(result)return <main className="training-results"><header><span>DARTQUEST TRAINING</span><h1>Training beendet</h1></header>{result.playerResults.map(player=><section key={player.playerId}><h2>{player.playerName}</h2><strong>{task.title}</strong><small>{task.type==='201'?`${player.rawData.successes} Erfolge · Ø ${get201Average(player.rawData).toFixed(2)}`:task.type==='bullFinisher'?`${player.rawData.points} Punkte · ${player.rawData.totalVisits} Aufnahmen`:`${player.rawData.successes}/${player.rawData.attempts.length} Checkouts · ${player.rawData.perfectCheckouts} perfekt`}</small></section>)}<button onClick={onExit}>TRAINING VERLASSEN</button></main>
 
   const randomDarts=task.type==='randomCheckout'?getRandomCheckoutDartOptions(state):[]
-  return <main className="training-game" style={{'--training-player-color':players[active].color||'#42e695'}}><header><div><span>AM ZUG</span><strong>{players[active].name}</strong></div><div><button disabled={pausedAt!=null||!history.length||(timedFinal&&!finalActionUsed)} onClick={undo}>UNDO</button><button onClick={()=>setLeavePrompt(true)}>BEENDEN</button></div></header>
+  return <main className="training-game" style={{'--training-player-color':players[active].color||'#42e695'}}><header><div><span>{online?'ONLINE':'AM ZUG'}</span><strong>{players[active].name}</strong></div><div><button disabled={pausedAt!=null||!history.length||(timedFinal&&!finalActionUsed)} onClick={undo}>UNDO</button><button onClick={()=>setLeavePrompt(true)}>BEENDEN</button></div></header>
+   {online&&<div className="ot-board">{online.group.scores.map((p,i)=><div key={i}><span>{p.name}</span><strong>{p.score}</strong></div>)}</div>}
     <section className={`training-game-main${task.type==='randomCheckout'?' is-random-checkout'+(timedFinal?' is-timed-final':''):task.type==='201'?' is-201':task.type==='bullFinisher'?' is-bull-finisher':''}`}><h1>{task.type==='201'?`201 TRAINING · STUFE ${state.startValue}`:task.title}</h1><Stats task={task} state={state} seconds={seconds} pauseButton={<button className="standard-training-pause" aria-label={pausedAt==null?'Training pausieren':'Training fortsetzen'} aria-pressed={pausedAt!=null} disabled={Boolean(pendingAction)||Boolean(taskResult)||Boolean(result)} onClick={togglePause}>{pausedAt==null?'Ⅱ':'▶'}</button>}/><small className="standard-visit-live">{standardVisitCount(task.id,state)??'–'} Aufnahmen insgesamt</small>{notice&&<p className="training-notice">{notice}</p>}
       {pausedAt!=null&&<p className="training-paused-note">PAUSIERT · Zeit und Eingaben angehalten</p>}<div className="standard-training-inputs" inert={pausedAt!=null}>
       {task.type==='201'&&<><div className="training-x01-history"><header><span>SCORE</span><span>REST</span><span>DARTS</span></header>{state.visits.slice(-4).map((visit,index)=><div key={`${visit.createdAt}-${index}`}><strong>{visit.bust?'BUST':visit.enteredScore}</strong><span>{visit.rest}</span><small>{visit.darts}</small></div>)}</div><ScoreKeypad value={score} onChange={setScore} onConfirm={submit201} disabled={false} fill checkoutDartCounts={get201CheckoutDartCounts(state)} onCheckoutLongPress={checkout201}/></>}
@@ -142,7 +147,7 @@ function Game({tasks,players,activeProfile,onExit,initialSession}){
     </div></section>
     {checkoutPrompt&&<div className="checkout-dialog dq-checkout-dialog"><section role="dialog" aria-modal="true"><span>DOUBLE OUT</span><h2>Mit wie vielen Darts ausgecheckt?</h2><div className="checkout-dart-choice">{[1,2,3].map(dart=><button key={dart} disabled={!checkoutPrompt.options.includes(dart)} onClick={()=>checkout201(dart)}>{dart}</button>)}</div><button className="training-miss-action" onClick={()=>{commit(record201Visit(state,{score:checkoutPrompt.points}),'BUST');setScore('')}}>KEIN CHECKOUT · BUST</button><button onClick={()=>setCheckoutPrompt(null)}>ABBRECHEN</button></section></div>}
     {taskResult&&<div className="training-task-result"><section><span>ÜBUNG ABGESCHLOSSEN</span><h2>{taskResult.title}</h2><p>Als Nächstes: {taskResult.nextTitle}</p><button onClick={continuePlan}>WEITER</button></section></div>}
-    {leavePrompt&&<div className="training-leave-backdrop"><section role="alertdialog" aria-modal="true"><h2>Training verlassen?</h2><p>Du kannst deinen aktuellen Stand später exakt fortsetzen.</p><button onClick={leaveForLater}>SPÄTER FORTSETZEN</button><button className="is-danger" onClick={endTraining}>TRAINING BEENDEN</button><button onClick={()=>setLeavePrompt(false)}>ABBRECHEN</button></section></div>}
+    {leavePrompt&&<div className="training-leave-backdrop"><section role="alertdialog" aria-modal="true"><h2>Training verlassen?</h2>{!online&&<><p>Du kannst deinen aktuellen Stand später exakt fortsetzen.</p><button onClick={leaveForLater}>SPÄTER FORTSETZEN</button></>}<button className="is-danger" onClick={endTraining}>TRAINING BEENDEN</button><button onClick={()=>setLeavePrompt(false)}>ABBRECHEN</button></section></div>}
   </main>
 }
 
@@ -155,8 +160,39 @@ function StandardTraining({activeProfile,players,onBack}){
 }
 
 export default function Training({activeProfile,players,onBack}) {
-  const [category,setCategory]=useState(null)
-  if(category==='standard')return <StandardTraining activeProfile={activeProfile} players={players} onBack={()=>setCategory(null)}/>
-  if(category==='custom')return <CustomTraining activeProfile={activeProfile} onBack={()=>setCategory(null)}/>
-  return <main className="custom-training"><header className="training-page-header"><button onClick={onBack} aria-label="Zurück">‹</button><div><span>DARTQUEST</span><h1>Training</h1></div></header><div className="statistics-games"><button onClick={()=>setCategory('custom')} disabled={players?.length>1}><strong>Angepasstes Training</strong><small>Bulls · Combos · Doppel · Around the Clock</small></button><button onClick={()=>setCategory('standard')}><strong>Standardtraining</strong><small>Deine bisherigen Trainingsspiele</small></button></div>{players?.length>1&&<p>Die zeitbasierten Übungen findest du im Einzeltraining.</p>}</main>
+  const [classic,setClassic]=useState(false)
+  const [plan,setPlan]=useState([])
+  const [turn,setTurn]=useState(0)
+  const [phase,setPhase]=useState('list')
+  const [results,setResults]=useState({})
+  const [start,setStart]=useState(null)
+  const multi=players?.length>1
+  const index=Math.floor(turn/(players?.length||1))
+  const task=plan[index]
+  const current=multi?turn%players.length:0
+  const unit=task?.id==='around-the-clock'?'Fehlwürfe':task?.id==='focus-switch'?'Combos':'Pkt.'
+  const label=CUSTOM_GAMES.find(g=>g.id===task?.id)?.title
+  const scores=players?.map((p,i)=>({name:p.name,me:current===i,score:results[index]?.[i]??0,done:results[index]?.[i]!=null,online:true,ready:true}))
+  const group={title:label,stage:phase==='summary'?'Ergebnis':'Lokal',unit,scores}
+  useHubGame(activeProfile?.id,task&&['handoff','summary'].includes(phase)?{mode:'Lokales Training',progress:label,group}:null)
+  if(classic)return <StandardTraining activeProfile={activeProfile} players={players} onBack={()=>setClassic(false)}/>
+  const extra=<button className="training-metronome-launch" onClick={()=>setClassic(true)}>201 · Bull Finisher · Random Checkout ›</button>
+  if(!multi||phase==='list')return <CustomTraining activeProfile={activeProfile} onBack={onBack} extra={extra} planner={!multi?null:{
+    label:'ABWECHSELND TRAINIEREN',plan,submit:list=>{setResults({});setTurn(0);setPlan(list);setPhase('handoff')}
+  }}/>
+  if(phase==='count')return <TrainingStartCountdown profileId={activeProfile.id} onCancel={()=>setPhase('handoff')} onComplete={()=>{setStart(Date.now());setPhase('play')}}/>
+  if(phase==='play')return <CustomTraining activeProfile={activeProfile} key={turn} online={{
+    local:true,player:players[current].name,group,storageKey:'dq-local-'+start,
+    initial:{id:'local-'+start,start,task:{...task,game:task.id}},
+    update:(score,done)=>{if(done)setResults(old=>old[index]?.[current]===score?old:{...old,[index]:{...old[index],[current]:score}})},
+    leave:()=>{if(current===players.length-1)setPhase('summary');else{setTurn(turn+1);setPhase('handoff')}}
+  }} onBack={onBack}/>
+  return <main className="custom-training ot-room"><section>
+    <p>LOKAL · ÜBUNG {index+1} / {plan.length}</p><h1>{label}</h1>
+    <h2>{phase==='summary'?'Ergebnis':players[current].name+' ist dran'}</h2>
+    {scores.map((p,i)=><p key={i}>{p.name} · {p.done?p.score+' '+unit:'–'}</p>)}
+    {phase==='summary'?(plan[index+1]&&<button className="ot-primary" onClick={()=>{setTurn(turn+1);setPhase('handoff')}}>Nächste Übung</button>):
+    <button className="ot-primary" onClick={()=>{unlockTrainingAudio();setPhase('count')}}>Jetzt starten</button>}
+    <button onClick={()=>setPhase('list')}>Zur Trainingsliste</button>
+  </section></main>
 }

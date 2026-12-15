@@ -1,30 +1,23 @@
+import {Game,Config} from './Training'
+import {createTrainingTask} from './trainingTemplates'
+import RoomCampaign from './RoomCampaign'
+import {roomModes} from './roomModes'
+import {useSocial} from './useRoomInbox'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import StandardGame from '../standardGames/StandardGame'
 import OnlineDuel from '../standardGames/OnlineDuel'
 import { Invitations, FriendPicker, ModePicker } from './RoomSocial'
 import { supabase } from '../../lib/supabase'
-import { CUSTOM_GAMES, DOUBLE_ROUTES, FAVORITE_DOUBLES, routeLabel } from './customTrainingRules'
+import { CUSTOM_GAMES, routeLabel } from './customTrainingRules'
 import { unlockTrainingAudio } from './trainingAudio'
 import { useHubGame } from './obsProfileSession'
 import CustomTraining from './CustomTraining'
 import TrainingStartCountdown from './TrainingStartCountdown'
 import './OnlineTraining.css'
 
-function Setup({task, change}) {
-  const update = patch => change({...task,...patch})
-  return <div className="ot-settings">
-    <label>Übung<select value={task.game} onChange={e=>update({game:e.target.value})}>
-      {CUSTOM_GAMES.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}
-    </select></label>
-    {task.game==='around-the-clock' ?
-      <label><input type="checkbox" checked={task.includeBull} onChange={e=>update({includeBull:e.target.checked})}/> Mit Bull</label> :
-      <label>Dauer<select value={task.minutes} onChange={e=>update({minutes:Number(e.target.value)})}>{[5,10,15].map(m=><option key={m} value={m}>{m} Minuten</option>)}</select></label>}
-    {task.game==='double-route' && <label>Doppelweg<select value={task.route.join()} onChange={e=>update({route:e.target.value.split(',').map(Number)})}>{DOUBLE_ROUTES.map(r=><option key={r.join()} value={r.join()}>{routeLabel(r)}</option>)}</select></label>}
-    {task.game==='favorite-double' && <label>Zielfeld<select value={task.favoriteDouble} onChange={e=>update({favoriteDouble:Number(e.target.value)})}>{FAVORITE_DOUBLES.map(d=><option key={d} value={d}>D{d}</option>)}</select></label>}
-  </div>
-}
-
 function titleOf(t) {
+  if(t.configuration)return createTrainingTask(t.game).title
+  if(t.goal)return roomModes[t.game]+' · '+(t.coop?'Koop':'Duell')+' · '+t.goal+' ★'
   if(t.game==='lobby')return 'Online-Raum'
   const extra = t.game==='double-route'?routeLabel(t.route):t.game==='favorite-double'?'D'+t.favoriteDouble:
     t.game==='around-the-clock'?(t.includeBull?'1–20 + Bull':'1–20'):''
@@ -34,35 +27,60 @@ function titleOf(t) {
 function Lineup({room, send, unit}) {
   return <div className="ot-lineup">{room.players.map(p=><div key={p.seat}>
     <div><strong>{p.name}</strong><small>{[p.me?'Du':'',p.host?'Gastgeber':''].filter(Boolean).join(' · ')}</small></div>
-    <span className={p.online&&(p.ready||p.done)?'ot-green':''}>{room.begins?p.score+' '+unit+' · ':''}{p.done?'Fertig':!p.online?'Offline':room.begins?'Spielt':room.task.game==='lobby'?'Im Raum':p.ready?'Bereit':'Wartet'}</span>
-    {room.host&&!room.duel&&!p.me&&(!room.begins||p.stale)&&<button aria-label={p.name+' entfernen'} onClick={()=>send('remove',{seat:p.seat})}>×</button>}
+    <span className={p.online&&(p.ready||p.done)?'ot-green':''}>{room.begins?p.score+' '+unit+' · ':''}{p.done?'Fertig':!p.online?'Offline':room.begins?'Spielt':room.task.game==='lobby'?'Im Raum':p.ready?'✓ Bereit':'Nicht bereit'}</span>
+    {room.host&&!room.duel&&!p.me&&<button aria-label={p.name+' entfernen'} onClick={()=>{if(window.confirm(p.name+' aus dem Raum entfernen? Der Raumfortschritt dieses Spielers wird gelöscht.'))send('remove',{seat:p.seat})}}>×</button>}
   </div>)}</div>
 }
 
-export default function OnlineTraining({activeProfile,onBack,friend}) {
+function Chat({room,send,pending}){
+  const [msg,setMsg]=useState('')
+  return <details className="ot-chat"><summary>Raumchat · {room.chat?.length||0}</summary>
+    <p>Nur im Raum sichtbar · letzte 40 Nachrichten</p>
+    <div>{room.chat?.slice().reverse().map(m=><p key={m.at}><strong>{m.name}</strong> {m.text}</p>)}</div>
+    <form className="ot-code" onSubmit={async e=>{e.preventDefault();if(msg.trim()&&await send('chat',{text:msg}))setMsg('')}}>
+     <input aria-label="Nachricht" maxLength={280} value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Nachricht …"/>
+     <button disabled={pending||!msg.trim()}>Senden</button>
+    </form>
+  </details>
+}
+function Tools({room,unit,send,pending,back,error}){
+ return <details className="ot-tools"><summary>Raum · {room.players.length}</summary>
+  <div className="custom-training ot-room"><Lineup room={room} send={send} unit={unit}/>
+   <Chat room={room} send={send} pending={pending}/>
+   {error&&<p role="alert">{error}</p>}
+   {back&&<button onClick={back}>Speichern und zum Raum</button>}
+  </div>
+ </details>
+}
+export default function OnlineTraining({activeProfile,onBack,friend,initialRoom=null}) {
+  const {saves}=useSocial()
+  const [planning,plan]=useState(false)
+  const [inLevel,playLevel]=useState(true)
   const [duelOpen,setDuelOpen]=useState(false)
   const [archive,setArchive]=useState(false)
   const uid=activeProfile.id
   const key='dq-online:'+uid
   const [lastRoom,setLastRoom]=useState(()=>localStorage.getItem(key)||'')
   const [pin,setPin]=useState('')
-  const [room,setRoom]=useState(null)
-  const [task,setTask]=useState({game:'bulls-warm-up',minutes:10,route:[16,8,4],favoriteDouble:16,includeBull:false})
+  const [room,setRoom]=useState(initialRoom)
   const [error,setError]=useState('')
   const [pending,setPending]=useState(false)
   const [started,setStarted]=useState('')
   const [copied,setCopied]=useState(false)
   const requests=useRef(Promise.resolve())
-  const live=useRef(null)
+  const live=useRef(initialRoom)
   const result=useRef(null)
   const [start,setStart]=useState(null)
-  const unit=room?.task.game==='around-the-clock'?'Fehlwürfe':room?.task.game==='focus-switch'?'Combos':'Pkt.'
+  const unit=room?.task.configuration&&room.task.game!=='bull-finisher'?'Erfolge':room?.task.goal?'★':room?.task.game==='around-the-clock'?'Fehlwürfe':room?.task.game==='focus-switch'?'Combos':'Pkt.'
   const me=room?.players.find(p=>p.me)
   const finished=room?.players.every(p=>p.done)
-  const playing=room?.begins && started===room.round && !me.done
+  const playing=room?.begins && started===room.round && !me.done && (!room.task.goal||inLevel)
   const scores=room?.players.map(p=>({name:p.name,me:p.me,score:p.score,done:p.done,online:p.online,ready:p.ready}))
-  const group=room?{scores,unit,title:titleOf(room.task),stage:finished?'Ergebnis':room.begins?'Live':'Bereitschaft'}:null
-  useHubGame(uid,room&&!duelOpen&&!playing&&(!room.begins||me.done)?{mode:'Online-Training',progress:group.title,group}:null)
+  const total=room?.players.reduce((sum,p)=>sum+p.score,0)
+  const group=room?{scores,unit,coop:room.task.coop,title:titleOf(room.task)+(room.task.coop?' · '+total+' ★':''),
+    plan:!room.begins?room.plan?.slice(room.step,room.step+6).map((t,i)=>(room.step+i+1)+'. '+titleOf(t)):undefined,
+    stage:room.winner?'Ziel erreicht':finished?'Ergebnis':room.begins?'Live':room.task.game==='lobby'?'Raum':'Bereitschaft'}:null
+  useHubGame(uid,room&&!duelOpen&&!playing&&(!room.begins||me.done||!inLevel)?{mode:'Online-Training',progress:group.title,group}:null)
 
   function send(action,extra={}) {
     const background=action==='sync'
@@ -75,7 +93,7 @@ export default function OnlineTraining({activeProfile,onBack,friend}) {
       const op=background&&score?.round===previous?.round&&score&&!me?.done?'score':action
       const before=Date.now()
       const {data,error:err}=await supabase.rpc('dq_training_room',{
-        action:op==='syncRoom'?'sync':op,pin:previous?.code||(extra.resume?lastRoom:pin.trim()).toUpperCase(),
+        action:op==='syncRoom'?'sync':op,pin:previous?.code||(extra.code|| (extra.resume?lastRoom:pin.trim())).toUpperCase(),
         payload:{round:previous?.round,...(op==='score'?score:extra)}
       }).abortSignal(AbortSignal.timeout(8000))
       if(err){
@@ -98,8 +116,9 @@ export default function OnlineTraining({activeProfile,onBack,friend}) {
       if(!previous||data.round!==previous.round){
         if(previous)localStorage.removeItem(key+':'+previous.runId)
         result.current=null
-        if(data.task.game!=='lobby')setTask({...data.task,minutes:data.task.minutes||10})
+        plan(false);playLevel(true)
       }
+      if(action==='stars')playLevel(false)
       if(data.duel&&!previous?.duel)setDuelOpen(true)
       if(!data.duel)setDuelOpen(false)
       if(data.begins&&!previous?.begins){
@@ -111,6 +130,7 @@ export default function OnlineTraining({activeProfile,onBack,friend}) {
       setRoom(data)
       if(!background&&['open','configure','next','accept','join','syncRoom'].includes(action))document.querySelector('.ot-room')?.scrollTo(0,0)
       if(background)setError(e=>e.startsWith('Verbindung')?'':e)
+      return true
     }
     const job=requests.current.then(go).catch(e=>{
       setError(background?'Verbindung unterbrochen · erneuter Versuch …':e.message)
@@ -130,13 +150,24 @@ export default function OnlineTraining({activeProfile,onBack,friend}) {
     return ()=>{cancelled=true;clearTimeout(timer)}
   },[room?.code,room?.round,duelOpen])
 
-  if(room?.begins&&!me.done){
+  if(planning&&room?.host&&!room.begins&&!room.duel)return <CustomTraining activeProfile={activeProfile} onBack={()=>plan(false)} planner={{
+    room:true,Config,plan:room.plan.map(t=>t.configuration?createTrainingTask(t.game,{configuration:t.configuration}):({...t,id:t.game})),pending,error,label:'TRAININGSPLAN TEILEN',submit:list=>send('plan',{plan:list})
+  }}/>
+  if(room?.begins&&!me.done&&(!room.task.goal||inLevel)){
 
     if(!playing)return <TrainingStartCountdown key={room.round} profileId={uid} startAt={start} onComplete={()=>setStarted(room.round)}/>
+    if(room.task.goal)return <>
+      <RoomCampaign key={room.round+'-'+me.level} {...{activeProfile,room,group,error,pending,send}} back={()=>playLevel(false)}/>
+      <Tools {...{room,send,pending,unit,error}} back={()=>playLevel(false)}/>
+    </>
     const online={initial:{id:room.runId,start,task:room.task},storageKey:key+':'+room.runId,group,error,
       update:(score,done)=>{result.current={score,done,round:room.round}},
       leave:()=>send('leave')}
-    return <CustomTraining key={room.runId} activeProfile={activeProfile} online={online} onBack={online.leave}/>
+    if(room.task.configuration){
+      const task=createTrainingTask(room.task.game,{configuration:room.task.configuration})
+      return <><Game key={room.runId} activeProfile={activeProfile} online={online} tasks={[task]} players={[{id:uid,name:activeProfile.name}]} initialSession={JSON.parse(localStorage.getItem(online.storageKey)||'null')} onExit={online.leave}/><Tools {...{room,send,pending,unit,error}}/></>
+    }
+    return <><CustomTraining key={room.runId} activeProfile={activeProfile} online={online} onBack={online.leave}/><Tools {...{room,send,pending,unit,error}}/></>
   }
   const canStart=room?.players.length>=2&&room.players.every(p=>p.ready&&p.online)
   if(duelOpen&&room?.duel)return <OnlineDuel profile={activeProfile} roomDuel={room.duel} back={()=>setDuelOpen(false)}/>
@@ -147,9 +178,10 @@ export default function OnlineTraining({activeProfile,onBack,friend}) {
     {error&&<p role="alert">{error}</p>}
     {!room?<>{friend&&<section><h2>{friend.name} einladen</h2><p>Erstelle einen gemeinsamen Raum. Die Einladung erscheint direkt in DartQuest unter Online.</p>
       <button className="ot-primary" disabled={pending} onClick={()=>send('open',{friend:friend.profileId})}>Neuen Raum erstellen und einladen</button></section>}
+      {saves.length>0&&<section><h2>Meine Online-Kampagnen</h2>{saves.map(save=><button key={save.code} onClick={()=>send('syncRoom',{code:save.code})}>{roomModes[save.game]} · {save.coop?'Koop':'Duell'} · Level {save.level} · {save.score} ★ · {save.code}</button>)}</section>}
       {lastRoom&&<section><h2>Letzter Raum</h2><button disabled={pending} onClick={()=>send('syncRoom',{resume:true})}>Zurück in den Raum · {lastRoom}</button></section>}
       <Invitations disabled={pending} accept={id=>send('accept',{id})}/>
-      {!friend&&<section><h2>Gemeinsam spielen</h2><p>Erst Freunde einladen, dann Training oder X01 auswählen. Dein Profilname und die Ergebnisse können im Stream erscheinen.</p>
+      {!friend&&<section><h2>Gemeinsam spielen</h2><p>Erst Freunde einladen, dann Training, Kampagne oder X01 auswählen. Dein Profilname und die Ergebnisse können im Stream erscheinen.</p>
       <button className="ot-primary" disabled={pending} onClick={()=>send('open')}>Raum erstellen</button></section>}
       <section><h2>Raumcode</h2>
       <div className="ot-code"><input aria-label="Raumcode" placeholder="Code eingeben" maxLength={10} value={pin} onChange={e=>setPin(e.target.value.toUpperCase().replace(/[^0-9A-F]/g,''))}/>
@@ -158,17 +190,25 @@ export default function OnlineTraining({activeProfile,onBack,friend}) {
       <><section><div className="ot-code"><strong>{room.code}</strong><button onClick={async()=>{try{await navigator.clipboard.writeText(room.code);setCopied(true)}catch{setError('Bitte den Raumcode manuell kopieren.')}}}>{copied?'Kopiert':'Code kopieren'}</button></div>
       <h2>{room.duel?'X01-Duell':lobby?'Spieler · '+room.players.length+' / 4':titleOf(room.task)}</h2>
       <Lineup room={room} send={send} unit={unit}/>
+      {room.plan?.length>0&&<ol className="ot-list">{room.plan.map((t,i)=><li className={room.step===i?'ot-green':''} key={i}>{titleOf(t)}{i<room.step?' ✓':''}</li>)}</ol>}
+      {room.task.goal&&<p>{room.task.coop?'Team · '+total+' Sterne':'Dein Stand · '+me.score+' Sterne'} · Level {me.level} · Fortschritt wird automatisch gespeichert.</p>}
+      {room.winner&&<h2>{room.winner} hat gewonnen!</h2>}
       {room.duel?<button className="ot-primary" onClick={()=>setDuelOpen(true)}>Duell öffnen</button>:lobby?<p>{room.host?'Lade Freunde ein oder teile den Raumcode privat.':'Der Gastgeber wählt den Spielmodus.'}</p>:!room.begins?<><button className={me.ready?'':'ot-primary'} disabled={pending} onClick={()=>{unlockTrainingAudio();send('ready',{ready:!me.ready})}}>{me.ready?'Bereit zurücknehmen':'Ich bin bereit'}</button>
-      {room.host?<button className="ot-primary" disabled={!canStart||pending} onClick={()=>send('start')}>Training starten</button>:<p>Der Gastgeber startet, sobald alle bereit sind.</p>}</>:
-      <p>{finished?'Alle Ergebnisse liegen vor.':'Warte auf die anderen Spieler …'}</p>}
+      {room.host?<button className="ot-primary" disabled={!canStart||pending} onClick={()=>send('start')}>{room.task.goal?'Kampagne starten':'Training starten'}</button>:<p>Der Gastgeber startet, sobald alle bereit sind.</p>}</>:
+      room.task.goal&&!finished?<button className="ot-primary" onClick={()=>playLevel(true)}>Level {me.level} spielen</button>:<p>{finished?'Alle Ergebnisse liegen vor.':'Warte auf die anderen Spieler …'}</p>}
       </section>
       {room.host&&!room.begins&&!room.duel&&<>
         <FriendPicker room={room} send={send} pending={pending}/>
-        <ModePicker key={room.round} room={room} send={send} pending={pending}><Setup task={task} change={setTask}/>
-        {!lobby&&<p>Bei einer Änderung müssen alle erneut bereit drücken.</p>}
-        <button className="ot-primary" disabled={pending} onClick={()=>send('configure',task)}>Training festlegen</button></ModePicker>
+        <ModePicker key={room.round} room={room} send={send} pending={pending}>
+          <button className="ot-primary" onClick={()=>plan(true)}>{room.plan?.length?'Trainingsplan bearbeiten':'Trainingsplan erstellen'}</button>
+        </ModePicker>
       </>}
-      {room.host&&finished&&<section><h2>Nächste Runde</h2><Setup task={task} change={setTask}/><button className="ot-primary" disabled={pending} onClick={()=>send('next',task)}>Übung auswählen</button></section>}
-      <button disabled={pending} onClick={()=>send('leave')}>Raum verlassen</button></>}
+      <Chat {...{room,send,pending}}/>
+      {room.host&&finished&&<section>
+        {room.step+1<room.plan.length&&<button className="ot-primary" disabled={pending} onClick={()=>send('advance')}>Weiter · {titleOf(room.plan[room.step+1])}</button>}
+        <button disabled={pending} onClick={()=>send('resetroom')}>Neuen Modus wählen</button>
+      </section>}
+      {room.task.goal&&!finished&&<button className="ot-primary" onClick={onBack}>Speichern und schließen</button>}
+      <button disabled={pending} onClick={()=>{if(!room.task.goal||finished||window.confirm('Raum endgültig verlassen und deinen Fortschritt löschen?'))send('leave')}}>Raum verlassen</button></>}
   </main>
 }

@@ -1,3 +1,4 @@
+import {useSocial} from '../training/useRoomInbox'
 import { useEffect, useState } from 'react'
 import Leaderboard from '../leaderboard/Leaderboard'
 import GlobalLeaderboard from '../leaderboard/GlobalLeaderboard'
@@ -18,8 +19,10 @@ function Header({ title, onBack }) {
   return <header className="community-subpage-header"><button type="button" onClick={onBack} aria-label="Zurück zur Community">‹</button><div><span>COMMUNITY</span><h1>{title}</h1></div></header>
 }
 
-function PlayerRow({ player, action }) {
-  return <article className="community-player-row"><PlayerAvatar className="community-player-avatar" name={player.name} avatarPath={player.avatarPath} /><div><strong>{player.name}</strong><small>LVL {player.playerLevel} · {player.xp.toLocaleString('de-DE')} XP</small></div>{action && <button type="button" onClick={() => action.onClick(player)}>{action.label}</button>}</article>
+function PlayerRow({ player, action, friend }) {
+  const {online,notice}=useSocial()
+  const here=online.includes(player.profileId)
+  return <article className="community-player-row"><PlayerAvatar className="community-player-avatar" name={player.name} avatarPath={player.avatarPath} /><div><strong>{player.name}</strong>{friend&&<small style={{color:notice?"#bbc5ce":here?"#82edb7":"#9faab4"}}>● {notice?"Unbekannt":here?"Online":"Offline"}</small>}<small>LVL {player.playerLevel} · {player.xp.toLocaleString('de-DE')} XP</small></div>{action && <button type="button" onClick={() => action.onClick(player)}>{action.label}</button>}</article>
 }
 
 function FriendsPage({ onBack, activeProfile }) {
@@ -44,7 +47,7 @@ function FriendsPage({ onBack, activeProfile }) {
     <label className="community-search"><span>⌕</span><input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Spieler suchen" /></label>
     {message && <p className="community-message">{message}</p>}
     {query.trim().length >= 2 ? <section className="community-list"><h2>SUCHERGEBNISSE</h2>{results.map((player) => <PlayerRow key={player.profileId} player={player} action={{ label: 'HINZUFÜGEN', onClick: addFriend }} />)}{!results.length && <p className="community-list-empty">Keine Spieler gefunden.</p>}</section>
-      : <section className="community-list"><h2>FREUNDE</h2>{loading && <p className="community-list-empty">Freunde werden geladen …</p>}{!loading && !friends.length && <p className="community-list-empty">Noch keine Freunde hinzugefügt.</p>}{friends.map((friend) => <PlayerRow key={friend.profileId} player={friend} action={{label:"Einladen",onClick:setInvite}} />)}</section>}
+      : <section className="community-list"><h2>FREUNDE</h2>{loading && <p className="community-list-empty">Freunde werden geladen …</p>}{!loading && !friends.length && <p className="community-list-empty">Noch keine Freunde hinzugefügt.</p>}{friends.map((friend) => <PlayerRow key={friend.profileId} player={friend} friend action={{label:"Einladen",onClick:setInvite}} />)}</section>}
   </main>
 }
 

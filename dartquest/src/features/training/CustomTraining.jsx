@@ -1,3 +1,4 @@
+import {TRAINING_TEMPLATES,createTrainingTask,describeTrainingTask} from './trainingTemplates'
 import { hubReport, hubPlan, customHubGame, customRecord } from './hubTraining'
 import TrainingStartCountdown from './TrainingStartCountdown'
 import TrainingMetronome from './TrainingMetronome'
@@ -35,18 +36,19 @@ function Clock({ run, seconds, onPause }) {
   </div></>
 }
 
-export default function CustomTraining({ activeProfile, onBack, online, freeTraining = false }) {
+export default function CustomTraining({ activeProfile, onBack, online, planner, extra, freeTraining = false }) {
   const userId = activeProfile?.id
   const [metronome,setMetronome]=useState(false)
+  const [classic,setClassic]=useState(null)
   const [trainingName, setTrainingName] = useState('')
-  const [plan, setPlan] = useState([]), [editing, setEditing] = useState(null), [duration, setDuration] = useState(15)
+  const [plan, setPlan] = useState(()=>planner?.plan??[]), [editing, setEditing] = useState(null), [duration, setDuration] = useState(15)
   const [prepared, setPrepared] = useState(null)
   const [startCountdown,setStartCountdown]=useState(null)
   const [selectedRoute, setSelectedRoute] = useState(DEFAULT_ROUTE)
   const [selectedFavoriteDouble, setSelectedFavoriteDouble] = useState(16)
   const [includeBull, setIncludeBull] = useState(false)
   const [focusSize,setFocusSize] = useState(3)
-  const [run, setRun] = useState(()=>online?onlineRun(online):null), [savedRun, setSavedRun] = useState(() => loadCustomRun(userId))
+  const [run, setRun] = useState(()=>online?onlineRun(online):null), [savedRun, setSavedRun] = useState(() => planner?null:loadCustomRun(userId))
   const [now, setNow] = useState(()=>Date.now()), [statsGame, setStatsGame] = useState(null)
   const [history, setHistory] = useState(() => localCustomHistory(userId))
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [retry, setRetry] = useState(0), [leave, setLeave] = useState(false)
@@ -72,7 +74,11 @@ export default function CustomTraining({ activeProfile, onBack, online, freeTrai
   const hubState = prepared || !run
     ? hubPlan(hubQueue, hubIndex)
     : { ...hubLive, report: hubReport(run, history), nextTitle: CUSTOM_GAMES.find(g => g.id === hubQueue[hubIndex + 1]?.id)?.title }
-  useHubGame(userId, startCountdown || busy || metronome || statsGame ? null : online ? {...hubState,group:online.group} : hubState, liveRunId ? {
+  const group = online?.local && run ? {
+    ...online.group,
+    scores: online.group.scores.map(p => p.me ? {...p,score:isAroundClock(run.game) ? run.misses ?? 0 : summary(run).points} : p)
+  } : online?.group
+  useHubGame(userId, planner?.room || startCountdown || busy || metronome || statsGame ? null : online ? {...hubState,group} : hubState, liveRunId ? {
     runId: liveRunId, fields: liveFields, attempt: liveAttempt, paused: livePaused,
   } : null)
 
@@ -88,6 +94,7 @@ export default function CustomTraining({ activeProfile, onBack, online, freeTrai
     if (!online) { saveCustomRun(userId, run); return }
     const value = isAroundClock(run.game) ? run.misses ?? 0 : summary(run).points
     online.update(value,run.phase==='result')
+    if(online.local)return
     try { localStorage.setItem(online.storageKey,JSON.stringify(run)) } catch { /* live play continues */ }
   }, [run,userId,online])
   useEffect(() => {
@@ -126,6 +133,7 @@ export default function CustomTraining({ activeProfile, onBack, online, freeTrai
     if (run?.phase !== 'saving' || finishing.current || (freeTraining && !run.nameConfirmed)) return
     finishing.current = true
     setError('')
+    if(online?.local){setRun(r=>({...r,phase:'result'}));return}
     completeCustomRun(userId, run).then(result => {
       setHistory(rows => [result, ...rows.filter(r => r.id !== result.id)])
       setRun(r => ({ ...r, ...(isAroundClock(r.game) ? result.payload : {}), phase: 'result' }))
@@ -227,23 +235,27 @@ export default function CustomTraining({ activeProfile, onBack, online, freeTrai
     return <main className="custom-training training-builder"><header className="training-page-header"><button aria-label="Zurück" disabled={busy} onClick={() => { setPrepared(null); setError('') }}>‹</button><div><span>ANGEPASSTES TRAINING · {prepared.index + 1} / {prepared.queue.length}</span><h1>{nextGame.title}</h1></div></header><section className="custom-result"><span>BEREIT FÜR DEIN TRAINING?</span><h2>{isAroundClock(next.id) ? aroundVariant(next.includeBull) : `${next.minutes} Minuten`}</h2><p>{nextGame.description}</p>{isAroundClock(next.id) && <><AroundClockOptions value={next.includeBull} disabled={busy} onChange={includeBull => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, includeBull } : task) }))}/><p>Spiele die Ziele in Reihenfolge. Trage nur Fehlwürfe ein. Wenn du alle Ziele getroffen hast, tippe auf „Spiel beendet“.{next.includeBull ? ' Am Ende zählt Bull 25 oder 50.' : ''}</p></>}{next.id==='focus-switch'&&<FocusOptions value={next.focusSize} disabled={busy} onChange={focusSize=>setPrepared(p=>({...p,queue:p.queue.map((task,index)=>index===p.index?{...task,focusSize}:task)}))}/ >}{next.id === 'favorite-double' && <FavoriteDoubleSelector value={next.favoriteDouble} disabled={busy} onChange={favoriteDouble => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, favoriteDouble } : task) }))}/>}{next.id === 'double-route' && <RouteSelector value={next.route} disabled={busy} onChange={route => setPrepared(p => ({ ...p, queue: p.queue.map((task, index) => index === p.index ? { ...task, route } : task) }))}/>}<p>Nach „Starten“ zählt der Vorlauf fünf Sekunden herunter. Danach beginnt deine Trainingszeit.</p><button onClick={() => setStatsGame(next.id)} disabled={busy}>STATISTIK</button>{error && <p className="custom-error" role="alert">{error}</p>}<button className="training-start-button" disabled={busy} onClick={() => {unlockTrainingAudio();setStartCountdown({queue:prepared.queue,index:prepared.index})}}>{busy ? 'WIRD GESTARTET …' : 'STARTEN'}</button></section></main>
   }
 
-  return <main data-game={run?.game} className={`custom-training training-builder${online?" ot-live":""}${run && run.phase !== 'result' ? ' custom-playing' : ''}${timedFinal ? ' custom-final-entry' : ''}`}><header className="training-page-header"><button aria-label="Zurück" disabled={run?.phase === 'saving' && !error} onClick={() => run ? run.phase === 'result' ? exitRun(false) : setLeave(true) : onBack()}>‹</button><div><span>{online?'ONLINE-TRAINING':'ANGEPASSTES TRAINING'}</span><h1>{game?.title ?? 'Dein Trainingsplan'}</h1></div></header>
+  return <main data-game={run?.game} className={`custom-training training-builder${online?" ot-live":""}${run && run.phase !== 'result' ? ' custom-playing' : ''}${timedFinal ? ' custom-final-entry' : ''}`}><header className="training-page-header"><button aria-label="Zurück" disabled={run?.phase === 'saving' && !error} onClick={() => run ? run.phase === 'result' ? exitRun(false) : setLeave(true) : onBack()}>‹</button><div><span>{online?.local?'LOKAL · '+online.player:online||planner?.room?'ONLINE-TRAINING':'TRAINING'}</span><h1>{game?.title ?? 'Dein Trainingsplan'}</h1></div></header>
+    {planner?.error&&<p role="alert">{planner.error}</p>}
     {error && <p className="custom-error" role="alert">{error}</p>}
     {!run ? <>
+      {extra}
+      {planner?.Config&&<><section className="training-category"><h2>FESTE SPIELE</h2>{TRAINING_TEMPLATES.map(t=><article key={t.id}><button className="training-template-toggle" onClick={()=>setClassic({task:createTrainingTask(t.id)})}><strong>{t.title}</strong><span>＋</span></button></article>)}</section>
+      {classic&&<planner.Config task={classic.task} actionLabel={classic.index==null?'HINZUFÜGEN':'SPEICHERN'} onClose={()=>setClassic(null)} onSave={task=>{setPlan(xs=>classic.index==null?[...xs,task]:xs.map((x,i)=>i===classic.index?task:x));setClassic(null)}}/>}</>}
       {savedRun && <button className="training-resume-button" onClick={() => { unlockTrainingAudio(); setRun(savedRun.game==='favorite-double'&&favoritePendingCount(savedRun)>0?{...savedRun,favoriteComboAt:savedRun.favoriteComboAt??Date.now()}:savedRun); setNow(Date.now()) }}>TRAINING FORTSETZEN</button>}
       <section className="training-category"><h2>SPIELE HINZUFÜGEN</h2>{CUSTOM_GAMES.map(g => <article key={g.id}><button className="training-template-toggle" onClick={() => { setEditing({ game: g, index: null }); setDuration(15); setSelectedRoute(DEFAULT_ROUTE); setSelectedFavoriteDouble(16); setIncludeBull(false);setFocusSize(2) }}><i className="custom-game-icon"><TrainingIcon game={g.id}/></i><span><strong>{g.title}</strong><small>{g.description}</small></span><b className="custom-game-add" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M5 12h14M12 5v14"/></svg></b></button><button className="custom-game-statistics" title={`Statistik: ${g.title}`} aria-label={`Statistik: ${g.title}`} onClick={() => setStatsGame(g.id)}><TrainingIcon chart/></button></article>)}</section>
       <button className="training-metronome-launch" onClick={()=>setMetronome(true)}><span aria-hidden="true">◷</span><div><strong>Metronom</strong><small>Deinen Wurfrhythmus einstellen und abspielen</small></div><b aria-hidden="true">›</b></button>
-      {plan.length > 0 && <section className="custom-plan"><h2>DEIN TRAININGSPLAN</h2>{plan.map((p, i) => <article key={i}><span className="custom-plan-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><strong>{CUSTOM_GAMES.find(g => g.id === p.id)?.title} · {isAroundClock(p.id) ? aroundVariant(p.includeBull) : `${p.minutes} Min.`}{p.id==='focus-switch'&&<small> · {focusVariant(p.focusSize)}</small>}{p.id === 'double-route' && <small> · {routeLabel(p.route ?? DEFAULT_ROUTE)}</small>}{p.id === 'favorite-double' && <small> · D{p.favoriteDouble ?? 16}</small>}</strong><button onClick={() => { setEditing({ game: CUSTOM_GAMES.find(g => g.id === p.id), index: i }); setDuration(p.minutes); setSelectedRoute(p.route ?? DEFAULT_ROUTE); setSelectedFavoriteDouble(FAVORITE_DOUBLES.includes(p.favoriteDouble) ? p.favoriteDouble : 16); setIncludeBull(Boolean(p.includeBull));setFocusSize(p.focusSize??3) }}>Bearbeiten</button><div className="custom-plan-controls"><button aria-label="Übung nach oben verschieben" disabled={i === 0} onClick={() => movePlan(i, -1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button><button aria-label="Übung nach unten verschieben" disabled={i === plan.length - 1} onClick={() => movePlan(i, 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button><button className="custom-plan-remove" aria-label="Übung entfernen" onClick={() => setPlan(list => list.filter((_, j) => i !== j))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div></article>)}</section>}
+      {plan.length > 0 && <section className="custom-plan"><h2>DEIN TRAININGSPLAN</h2>{plan.map((p, i) => <article key={i}><span className="custom-plan-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><strong>{p.configuration?p.title+' · '+describeTrainingTask(p):CUSTOM_GAMES.find(g => g.id === p.id)?.title+' · '+(isAroundClock(p.id)?aroundVariant(p.includeBull):p.minutes+' Min.')}{p.id==='focus-switch'&&<small> · {focusVariant(p.focusSize)}</small>}{p.id === 'double-route' && <small> · {routeLabel(p.route ?? DEFAULT_ROUTE)}</small>}{p.id === 'favorite-double' && <small> · D{p.favoriteDouble ?? 16}</small>}</strong><button onClick={() => { if(p.configuration){setClassic({task:p,index:i});return} setEditing({ game: CUSTOM_GAMES.find(g => g.id === p.id), index: i }); setDuration(p.minutes); setSelectedRoute(p.route ?? DEFAULT_ROUTE); setSelectedFavoriteDouble(FAVORITE_DOUBLES.includes(p.favoriteDouble) ? p.favoriteDouble : 16); setIncludeBull(Boolean(p.includeBull));setFocusSize(p.focusSize??3) }}>Bearbeiten</button><div className="custom-plan-controls"><button aria-label="Übung nach oben verschieben" disabled={i === 0} onClick={() => movePlan(i, -1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button><button aria-label="Übung nach unten verschieben" disabled={i === plan.length - 1} onClick={() => movePlan(i, 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button><button className="custom-plan-remove" aria-label="Übung entfernen" onClick={() => setPlan(list => list.filter((_, j) => i !== j))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div></article>)}</section>}
       {!userId && <p>{freeTraining ? 'Freies Training: Abgeschlossene Ergebnisse bleiben mit Datum und Uhrzeit auf diesem Gerät.' : 'Gasttraining: Ergebnisse werden auf diesem Gerät gespeichert.'}</p>}
       <div className="custom-start-dock">
-        <button className="training-start-button" disabled={!plan.length || busy || Boolean(savedRun)} onClick={() => { setPrepared({ queue: [...plan], index: 0 }); setError('') }}>TRAINING STARTEN</button>
+        <button className="training-start-button" disabled={!plan.length || busy || Boolean(savedRun)||planner?.pending} onClick={() => { if(planner){planner.submit(plan);return} setPrepared({ queue: [...plan], index: 0 }); setError('') }}>{planner?.label??"TRAINING STARTEN"}</button>
       </div>
       {savedRun && <p>Setze dein gespeichertes Training fort oder beende es dort, bevor du ein neues startest.</p>}
     </> : <>
       {run.phase === 'result' ? <section className="custom-result"><span>TRAINING BEENDET · {isAroundClock(run.game) ? aroundVariant(run.includeBull) : `${run.minutes} MINUTEN`}</span><h2>{isAroundClock(run.game) ? `${run.misses} Fehlwürfe` : run.game==='focus-switch'?`${current.points} ${current.points===1?'Combo':'Combos'} geschafft`:pointsLabel(current.points)}</h2>
         <CustomTrainingDetails run={run} showEntries/>
         {isAroundClock(run.game) ? <AroundClockComparison run={run} rows={history}/> : (() => { const best = bestResults(run.game==='focus-switch'?history.filter(row=>row.payload.focusSize===run.focusSize):history, run.game, run.minutes, run.id, run.game === 'double-route' ? run.route : undefined); const metric = isSeriesGame(run.game) ? 'longest' : 'points'; return <><h3>{current[metric] > best[metric] ? 'NEUER REKORD!' : 'DEIN REKORDVERGLEICH'}</h3><p>Bisher: {best[metric]} · Heute: {current[metric]}{metric === 'longest' ? run.game === 'favorite-double' ? ' Doppeltreffer' : ' erfolgreiche Anwürfe' : run.game==='focus-switch'?' Combos':' Punkte'}</p>{metric === 'longest' && <p>Bisherige Serienpunkte: {best.bestSeries} · Sitzungsgesamtpunkte: {best.points}</p>}</> })()}
-        <button onClick={() => setStatsGame(run.game)}>STATISTIK ANSEHEN</button>
+        {online?.local?<button onClick={online.leave}>WEITER</button>:<button onClick={() => setStatsGame(run.game)}>STATISTIK ANSEHEN</button>}
         {run.queue && run.index + 1 < run.queue.length && <button className="training-start-button" disabled={busy} onClick={() => { setPrepared({ queue: run.queue, index: run.index + 1 }); setError('') }}>NÄCHSTES TRAINING</button>}
         {!online&&<button onClick={() => exitRun(false)}>ZUR TRAININGSAUSWAHL</button>}
       </section> : <section className={`custom-play-stage${!isAroundClock(run.game) && seconds <= 60 ? ' is-final-minute' : ''}`}>
