@@ -65,6 +65,8 @@ Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläg
 
 - Gemeinsames Nachtblau-Design und X01-Duellansicht mit korrigierbaren Aufnahmen im laufenden Leg. Online sind nur eigene Werte änderbar. Abgeschlossene Legs bleiben erhalten.
 
+- Farbliche Kennzeichnung der vier Spieloptionen. Community, Einstellungen und Statistik bleiben auf der Startseite.
+
 ## Arbeitspakete
 
 Statusfolge je Eintrag: Geplant → In Entwicklung → Implementiert → Getestet → Abgeschlossen. Die Detailaufgaben beschreiben das Ziel des Updates, auch wenn bereits Teilfunktionen existieren. Abschnitt 20 enthält die Reihenfolge. Die Werte sind Vorschläge.

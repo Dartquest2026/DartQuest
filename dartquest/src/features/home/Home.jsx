@@ -36,14 +36,14 @@ function Home({
   return (
     <section className="home-screen">
       <header className="home-header">
-        <button
+        {homeView==='home'&&<button
           className="home-menu-button"
           type="button"
           aria-label="Menü öffnen"
           onClick={onOpenSettings}
         >
           ☰
-        </button>
+        </button>}
         <div className="home-logo-wrap">
           <img
             src={logo}
@@ -72,11 +72,11 @@ function Home({
         {homeView==='home'?<>
           <div className="play-heading"><h2>Spielen</h2></div>
           <div className="play-choices">
-            <button type="button" onClick={()=>setHomeView('local')}>
+            <button type="button" data-mode="local" onClick={()=>setHomeView('local')}>
               <span className="play-symbol"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg></span>
               <span><strong>Lokal</strong><small>Alleine, gegen den PC oder zusammen an einem Gerät</small></span><i>›</i>
             </button>
-            <button type="button" onClick={()=>setHomeView('online')}>
+            <button type="button" data-mode="online" onClick={()=>setHomeView('online')}>
               <span className="play-symbol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg></span>
               <span><strong>Online</strong><small>{items.length?items.length+' offene '+(items.length===1?'Einladung':'Einladungen'):'Raum erstellen, Freunde einladen oder beitreten'}</small></span><i>{items.length||'›'}</i>
             </button>
@@ -84,13 +84,13 @@ function Home({
         </>:<>
           <div className="play-heading"><button aria-label="Zurück" onClick={()=>setHomeView('home')}>‹</button><h2>Lokal spielen</h2></div>
           <div className="play-choices">
-            <button onClick={onOpenSingleplayer}><span className="play-symbol">1</span><span><strong>Einzelspieler</strong><small>Kampagne · Training · X01 mit oder ohne PC</small></span><i>›</i></button>
-            <button onClick={onOpenMultiplayer}><span className="play-symbol">2–4</span><span><strong>Mehrspieler</strong><small>Kampagne · Training · X01 am selben Gerät</small></span><i>›</i></button>
+            <button data-mode="solo" onClick={onOpenSingleplayer}><span className="play-symbol">1</span><span><strong>Einzelspieler</strong><small>Kampagne · Training · X01 mit oder ohne PC</small></span><i>›</i></button>
+            <button data-mode="group" onClick={onOpenMultiplayer}><span className="play-symbol">2–4</span><span><strong>Mehrspieler</strong><small>Kampagne · Training · X01 am selben Gerät</small></span><i>›</i></button>
             <button className="play-continue" onClick={onContinueCampaign}>Persönliche Kampagne fortsetzen <i>›</i></button>
           </div>
         </>}
 
-        <div className="home-options-grid">
+        {homeView==='home'&&<div className="home-options-grid">
           <button type="button" className="home-settings-card dq-friends" onClick={onCommunity}><span><ModeIcon name="friends"/></span><strong>Freunde &amp; Community {pending>0&&(' · '+pending)}</strong><small>Spieler, Gruppen und Anfragen</small></button>
           <button className="home-settings-card" type="button" onClick={onOpenSettings}>
             <span aria-hidden="true"><ModeIcon name="settings"/></span>
@@ -100,7 +100,7 @@ function Home({
           <button className="home-settings-card" type="button" onClick={() => setHomeView('statistics')}>
             <span aria-hidden="true"><ModeIcon name="stats"/></span><strong>Statistik</strong><small>X01 &amp; Training</small>
           </button>
-        </div>
+        </div>}
       </main>
       <footer className="home-version" aria-label={`DartQuest Version ${APP_VERSION}`}>
         v{APP_VERSION}

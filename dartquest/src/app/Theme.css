@@ -102,3 +102,17 @@ body .edit-visit footer button:last-child{background:var(--accent);color:#092820
   .app-shell .home-main .play-choices button{min-height:74px;padding:12px 14px}
   .app-shell .home-main .play-choices button strong{font-size:17px}
 }
+
+/* Mode colours stay paired with the text labels. */
+.play-choices [data-mode="local"] {--hue:162 72% 68%}
+.play-choices [data-mode="online"] {--hue:207 98% 73%}
+.play-choices [data-mode="solo"] {--hue:38 98% 70%}
+.play-choices [data-mode="group"] {--hue:266 98% 81%}
+.app-shell .play-choices button[data-mode] {
+  background:linear-gradient(110deg,hsl(var(--hue) / .2),hsl(var(--hue) / .035) 92%),#101922;
+  border-color:hsl(var(--hue) / .35)
+}
+.app-shell .play-choices button[data-mode] :is(strong,i,.play-symbol){color:hsl(var(--hue))}
+.app-shell .play-choices button[data-mode] .play-symbol{background:hsl(var(--hue) / .13);width:42px;height:42px}
+.app-shell .play-choices button[data-mode] small{color:#c3d0db}
+.app-shell .play-choices button[data-mode]:is(:focus-visible,:active){border-color:hsl(var(--hue))}
