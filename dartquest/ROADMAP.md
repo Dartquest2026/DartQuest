@@ -51,6 +51,12 @@ Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläg
 - **Implementiert** · Lokale und Online-Auswertung mit exklusiven Punktebereichen, gewichteten Averages, Darts, Rest und Checkout je Leg. First-N berücksichtigt je Leg die vollständigen Aufnahmen innerhalb der Grenze. Ein Break bedeutet, dass der Gewinner das Leg nicht begonnen hat.
 - **Getestet** · Rangfolge im Trainingsraum und Einstieg in die persönlichen Diagramme. Die ausführliche Einzelbilanz im Raum stammt vom Gerät der eigenen Teilnahme. Der Vergleich gilt für die aktuelle Übung.
 
+## Phase 1 · X01-Spielverlauf
+
+- **Implementiert** · Start → Statistik → X01 · Spielverlauf. Abgeschlossene Partien mit Filtern, Endstand, Matchbericht und schrittweisem Verlauf je Leg. Alte Duelle ohne vollständige Daten als Teilauswertung kennzeichnen.
+- **Getestet** · Zwei Datenbankrollen für Lese- und Schreibschutz, Browservorschau mit lokalem 101-Finish und Online-501. Die lokale Speicherung gilt für das angemeldete Profil. Offene Übertragungen bleiben in IndexedDB und werden nach Wiederverbindung erneut versucht.
+- **Geplant** · Praxistest zwischen Vereinstablet und Handy. Lokale Ergebnisse bleiben von der Online-Einstufung getrennt.
+
 ## Arbeitspakete
 
 Statusfolge je Eintrag: Geplant → In Entwicklung → Implementiert → Getestet → Abgeschlossen. Die Detailaufgaben beschreiben das Ziel des Updates, auch wenn bereits Teilfunktionen existieren. Abschnitt 20 enthält die Reihenfolge. Die Werte sind Vorschläge.

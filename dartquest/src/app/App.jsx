@@ -1,3 +1,4 @@
+import {syncReports} from '../features/statistics/historyStorage'
 import {useResume} from '../features/standardGames/useResume'
 import {Resume} from '../features/standardGames/Resume'
 import { SocialContext, useSocialSession } from '../features/training/useRoomInbox'
@@ -127,6 +128,13 @@ function App() {
   const [activePage, setActivePage] =
     useState('home')
   useHubIdle(activeProfile?.id, activePage)
+  useEffect(()=>{
+    if(!activeProfile?.id)return
+    const sync=()=>syncReports(activeProfile.id).catch(()=>{})
+    sync()
+    window.addEventListener('online',sync)
+    return ()=>window.removeEventListener('online',sync)
+  },[activeProfile?.id])
   const resumeChoices=useResume(activeProfile?.id,activePage)
   const social=useSocialSession(activeProfile?.id)
   const [invited,setInvited]=useState(null)

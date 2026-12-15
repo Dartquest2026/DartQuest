@@ -1,3 +1,4 @@
+import {onlineReport} from '../statistics/historyModel'
 import MatchReport from './MatchReport'
 import {useEffect,useRef} from 'react'
 import {getCheckoutAdvice} from '../checkout/checkoutGuide'
@@ -21,13 +22,11 @@ export default function OnlineMatch({game,me,busy,offline,error,back,close,onVis
   const rows=Math.max(...players.map(p=>p.visits.length))
   const score=game.scores[turn]
   const route=score>1&&score<=170?getCheckoutAdvice(score,3-game.visit.length).routes[0]:null
-  useEffect(()=>{history.current.scrollTop=history.current.scrollHeight},[game.revision])
+  useEffect(()=>{if(history.current)history.current.scrollTop=history.current.scrollHeight},[game.revision])
   if(finished)return <main className="dq-end">
     <button onClick={back}>‹ Zurück</button>
     <h1>{game.names[turn]} gewinnt!</h1>
-    <MatchReport names={game.names} start={game.points} sets={game.sets_needed?game.sets:null}
-      score={!game.sets_needed?game.legs:null} started={game.match_started} ended={game.changed}
-      partial={!game.match_started} legs={[...(game.previous_legs??[]),{starter:game.starter-1,winner:turn,visits:game.leg_log}]}/>
+    <MatchReport {...onlineReport(game)}/>
     <button onClick={back}>Zurück</button>
   </main>
   function card(k){

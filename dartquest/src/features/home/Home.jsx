@@ -97,7 +97,7 @@ function Home({
             <small>Sound, Bedienung &amp; Geräte</small>
           </button>
           <button className="home-settings-card" type="button" onClick={() => setHomeView('statistics')}>
-            <span aria-hidden="true">📊</span><strong>Statistik</strong><small>Kampagne &amp; Training</small>
+            <span aria-hidden="true">📊</span><strong>Statistik</strong><small>X01 &amp; Training</small>
           </button>
         </div>
       </main>

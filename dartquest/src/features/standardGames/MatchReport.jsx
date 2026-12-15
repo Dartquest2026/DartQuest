@@ -1,3 +1,4 @@
+import LegReview from '../statistics/LegReview'
 import {matchStats} from './matchStats'
 import './MatchReport.css'
 
@@ -22,6 +23,7 @@ export default function MatchReport({names,start,legs,sets,started,ended,partial
       {started&&seconds>=0?' · '+Math.floor(seconds/60)+' Min '+seconds%60+' Sek':''}</p>
     {partial&&<p>Für dieses Match sind nur die zuletzt gespeicherten Legs verfügbar.</p>}
     {!!valid.length&&<>
+      <LegReview names={names} start={start} legs={valid}/>
       <Grid heading="Scoring" rows={rows} columns={['60–79','80–99','100–139','140–179','180']} values={r=>r.scores}/>
       <Grid heading="Averages" rows={rows} columns={['Ø','First 9','First 12','First 15','First 18']} values={r=>r.avgs}/>
       {perLeg('Darts je Leg','darts')}
