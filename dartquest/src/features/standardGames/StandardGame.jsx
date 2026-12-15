@@ -1,3 +1,6 @@
+import {correctLocal} from './correction'
+import VisitScore from './VisitScore'
+import MatchView from './OnlineMatch'
 import {matchFeed} from './liveStats'
 import {localReport} from '../statistics/historyModel'
 import {saveReport} from '../statistics/historyStorage'
@@ -196,14 +199,38 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
   const route=currentPlayer.score>1&&currentPlayer.score<=170?getCheckoutAdvice(currentPlayer.score,3).routes[0]:null
   const winner = match.winnerIndex == null ? null : match.players[match.winnerIndex]
   const result = winner && seriesResult(match, legs, sets)
+  const editVisit=(index,points)=>setMatch(correctLocal(match,currentLog,index,points))
+  const dialogs=<>
+    {menuOpen && <div className="standard-overlay"><section role="dialog" aria-modal="true" aria-labelledby="standard-menu-title"><h2 id="standard-menu-title">Spiel pausiert</h2><button autoFocus type="button" onClick={() => { setMenuOpen(false); window.setTimeout(() => menuButton.current?.focus(), 0) }}>WEITERSPIELEN</button><button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true) }}>EINSTELLUNGEN</button><button type="button" onClick={() => setConfirmation('restart')}>SPIEL NEU STARTEN</button><button className="danger" type="button" onClick={() => setConfirmation('leave')}>SPIEL VERLASSEN</button></section></div>}
+    {confirmation && <div className="standard-overlay"><section role="alertdialog" aria-modal="true" aria-labelledby="standard-confirm-title"><h2 id="standard-confirm-title">{confirmation === 'restart' ? 'Spiel wirklich neu starten?' : 'Spiel wirklich verlassen?'}</h2><p>Der aktuelle Matchstand geht verloren.</p><button autoFocus type="button" onClick={() => setConfirmation(null)}>ABBRECHEN</button><button className="danger" type="button" onClick={confirmation === 'restart' ? restart : leaveMatch}>BESTÄTIGEN</button></section></div>}
+  </>
+  if(!winner&&match.players.length===2){
+    const game={
+      id:'local',revision:match.history.length,turn_no:match.currentPlayerIndex+1,
+      names:match.players.map(p=>p.name),scores:match.players.map(p=>p.score),
+      points:match.startScore,legs:match.legs,sets:match.sets,sets_needed:sets,legs_needed:legs,
+      visit:match.currentVisit,leg_log:currentLog,previous_legs:archive,match_started:started
+    }
+    const local={
+      menuButton,computerTurn,editSecond:computer?null:editVisit,
+      canUndo:computer?match.history.some(state=>state.currentPlayerIndex===0):match.history.length>0,
+      undo:()=>setMatch(computer?undoHumanDart:undoX01),
+      status:computerTurn?'PC wirft … '+match.currentVisit.map(d=>d.label).join(' · '):match.notice
+    }
+    return <MatchView onCorrect={editVisit} local={local} game={game} me={0} back={()=>setMenuOpen(true)}
+      busy={menuOpen||Boolean(confirmation)} error={saveError?'Gerätespeicher nicht verfügbar.':''} onVisit={addVisit}>{dialogs}</MatchView>
+  }
   return <main className="standard-game">
     <header><button ref={menuButton} type="button" onClick={() => setMenuOpen(true)} aria-label="Pausenmenü öffnen">☰</button><div><span>{match.startScore} · DOUBLE OUT</span><h1>{winner ? (result.finished ? 'Match beendet' : result.setWon ? 'Set beendet' : 'Leg beendet') : `${currentPlayer.name} ist am Zug`}</h1></div></header>
     <section className="standard-scoreboard" aria-label="Punktestände">{match.players.map((player, index) => <article key={player.id} className={index === match.currentPlayerIndex ? 'active' : ''}><span>{player.name}</span><strong>{player.score}</strong><small>Legs {(result || match).legs[index]}/{legs} {sets > 0 && <>· Sets {(result || match).sets[index]}/{sets}</>}</small><small>{player.dartsThrown} Darts · Ø {playerAverage(player).toFixed(1)}</small></article>)}</section>
     {saveError&&<p role="alert">Gerätespeicher nicht verfügbar. Spiel kann nicht gesichert werden.</p>}
-    {!winner&&match.players.length===2&&<TabletVisits match={match} visits={currentLog} streams={streams}/>}
     <p className="standard-live" aria-live="polite">{match.notice}{!winner&&route&&<strong style={{display:"block",color:"#72edaf"}}>{route.map(d=>d.notation).join(" → ")}</strong>}</p>
     {!winner && <section className="quick-entry">
       {computerTurn ? <p className="standard-live">PC wirft … {match.currentVisit.map(dart => dart.label).join(" · ")}</p> : <DartInput key={match.history.length} score={currentPlayer.score} onVisit={addVisit} />}
+      {!!currentLog.length&&<details className="local-log"><summary>Aufnahmen korrigieren</summary>
+        {currentLog.map((v,i)=><div key={i}><span>{match.players[v.player].name}</span>
+          <VisitScore visit={v} visits={currentLog} name={match.players[v.player].name} edit={editVisit}>{v.points}</VisitScore>Rest {v.rest}</div>)}
+      </details>}
       <button className="standard-undo" type="button" disabled={computer ? !match.history.some(state => state.currentPlayerIndex === 0) : !match.history.length}
         onClick={() => setMatch(computer ? undoHumanDart : undoX01)}>↶ Letzte Aufnahme zurücknehmen</button>
     </section>}
@@ -212,8 +239,7 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
     {winner&&result.finished&&<MatchReport names={match.players.map(p=>p.name)} start={match.startScore}
       sets={sets?result.sets:null} score={sets?null:result.legs} started={started} ended={match.ended}
       partial={!started} legs={[...archive,completedLeg(match)]}/>}
-    {menuOpen && <div className="standard-overlay"><section role="dialog" aria-modal="true" aria-labelledby="standard-menu-title"><h2 id="standard-menu-title">Spiel pausiert</h2><button autoFocus type="button" onClick={() => { setMenuOpen(false); window.setTimeout(() => menuButton.current?.focus(), 0) }}>WEITERSPIELEN</button><button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true) }}>EINSTELLUNGEN</button><button type="button" onClick={() => setConfirmation('restart')}>SPIEL NEU STARTEN</button><button className="danger" type="button" onClick={() => setConfirmation('leave')}>SPIEL VERLASSEN</button></section></div>}
-    {confirmation && <div className="standard-overlay"><section role="alertdialog" aria-modal="true" aria-labelledby="standard-confirm-title"><h2 id="standard-confirm-title">{confirmation === 'restart' ? 'Spiel wirklich neu starten?' : 'Spiel wirklich verlassen?'}</h2><p>Der aktuelle Matchstand geht verloren.</p><button autoFocus type="button" onClick={() => setConfirmation(null)}>ABBRECHEN</button><button className="danger" type="button" onClick={confirmation === 'restart' ? restart : leaveMatch}>BESTÄTIGEN</button></section></div>}
+    {dialogs}
   </main>
 }
 
@@ -223,18 +249,4 @@ function Target({ label, value, change }) {
   return <label>{label}<select value={value} onChange={e => change(+e.target.value)}>
     {Array.from({ length: 99 }, (_, i) => <option key={i}>{i + 1}</option>)}
   </select></label>
-}
-
-
-function TabletVisits({match,visits,streams}){
-  const scroll=useRef(null)
-  useEffect(()=>{scroll.current.scrollTop=scroll.current.scrollHeight},[visits.length])
-  const sides=[0,1].map(i=>visits.filter(v=>v.player===i))
-  const cells=v=><><span>{v?.points}</span><strong>{v?.rest}</strong></>
-  return <div className="x01-local-history" ref={scroll}>
-    <header>{streams.map((s,i)=><b key={i}>Spiel Ø {s.matchAvg?.toFixed(2).replace('.',',')??'–'} · Best {s.best||'–'}</b>)}</header>
-    <div><span/><strong>{match.startScore}</strong><small>0</small><span/><strong>{match.startScore}</strong></div>
-    {Array.from({length:Math.max(...sides.map(list=>list.length))},(_,i)=>
-      <div key={i}>{cells(sides[0][i])}<small>{(i+1)*3}</small>{cells(sides[1][i])}</div>)}
-  </div>
 }

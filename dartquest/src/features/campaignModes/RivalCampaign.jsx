@@ -1,3 +1,6 @@
+import VisitScore from '../standardGames/VisitScore'
+import {correctRival} from '../standardGames/correction'
+import CheckoutRouteOverlay from '../checkout/CheckoutRouteOverlay'
 import {liveStats} from '../standardGames/liveStats'
 import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useRef, useState } from 'react'
@@ -8,7 +11,7 @@ import { isCampaignLevelUnlocked, loadCampaignProgress, saveCampaignProgress } f
 import { CampaignResult, ScoreKeypad } from './components/CampaignGameUI'
 import CameraPreview from './components/CameraPreview'
 import { grantFreePack } from '../cards/cardStorage'
-import { explainField, getCheckoutAdvice, isBogeyNumber, isCheckoutScore } from '../checkout/checkoutGuide'
+import { isBogeyNumber, isCheckoutScore } from '../checkout/checkoutGuide'
 import './CampaignModes.css'
 import './RivalMobile.css'
 import './RivalScoreboardHistory.css'
@@ -254,7 +257,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   const ai = match.players[1]
   const humanLegStats = currentLegStats(match, 0)
   const aiLegStats = currentLegStats(match, 1)
-  const rounds = buildVisitRows(match.legVisits ?? [], match.startScore)
+  const rounds = buildVisitRows((match.legVisits ?? []).map(source=>({...source,source})), match.startScore)
   const availableCheckoutDarts = match.active === 0 ? getAvailableCheckoutDartCounts(human.score) : []
   const minimumCheckoutDarts = recordedCheckoutDarts(match) + 1
   const checkoutStatus = isBogeyNumber(human.score) ? 'bogey' : isCheckoutScore(human.score) ? 'checkout' : 'normal'
@@ -280,7 +283,8 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
       <section ref={historyRef} className="rival-history" aria-label="Aufnahmeverlauf">
         <header><span>SCORE</span><span>PUNKTE</span><b>DARTS</b><span>SCORE</span><span>PUNKTE</span></header>
         <div className="rival-history-start"><span /><strong>{match.startScore}</strong><b /><span /><strong>{match.startScore}</strong></div>
-        {rounds.map((round) => <div key={round.key}><VisitColumns visit={round.human} /><b>{round.darts}</b><VisitColumns visit={round.ai} /></div>)}
+        {rounds.map((round) => <div key={round.key}><VisitColumns visit={round.human} visits={match.legVisits} name={human.name} disabled={aiThinking||!!checkoutPrompt||match.winner!=null}
+          edit={(index,points)=>{setMatch(correctRival(match,index,points));setInput('')}} /><b>{round.darts}</b><VisitColumns visit={round.ai} /></div>)}
       </section>
 
       {aiThinking && <div className="rival-thinking" aria-live="polite">Rivale wirft …</div>}
@@ -332,24 +336,13 @@ function formatVisit(visit) {
   return visit ? `${visit.points}${visit.bust ? ' · Bust' : visit.checkout ? ' · Checkout' : ''}` : ''
 }
 
-function VisitColumns({ visit }) {
+function VisitColumns({ visit,...props }) {
   if (!visit) return <><span className="rival-visit-score is-empty" /><strong className="rival-visit-rest is-empty" /></>
-  return <><span className="rival-visit-score">{formatVisit(visit)}</span><strong className="rival-visit-rest">{visit.rest}</strong></>
+  return <><VisitScore {...props} visit={visit.source}>{formatVisit(visit)}</VisitScore><strong className="rival-visit-rest">{visit.rest}</strong></>
 }
 
 function formatLegAverage(average) {
   return average == null ? '–' : average.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-}
-
-function CheckoutRouteOverlay({ score, onClose }) {
-  const advice = getCheckoutAdvice(score, 3)
-  const primary = advice.routes[0]
-  const alternative = advice.routes[1]
-  return <div className="rival-checkout-help" role="dialog" aria-modal="true" aria-labelledby="rival-checkout-help-title" onClick={onClose}><section onClick={(event) => event.stopPropagation()}><span>CHECKOUT</span><h2 id="rival-checkout-help-title">{score}</h2>{primary ? <><Route route={primary} />{alternative && <><small>ALTERNATIVE</small><Route route={alternative} /></>}</> : <div className="rival-checkout-setup"><strong>{score} ist kein 3-Dart-Checkout.</strong><p>{advice.setup?.text || 'Stelle dir einen Finish.'}</p></div>}<button type="button" onClick={onClose}>SCHLIESSEN</button></section></div>
-}
-
-function Route({ route }) {
-  return <div className="rival-checkout-route">{route.map((field, index) => <span key={`${field.notation}-${index}`} title={explainField(field)}><b>{field.notation}</b>{index < route.length - 1 && <i>→</i>}</span>)}</div>
 }
 
 function RivalLevels({ progress, selectedLevel, onSelect, onBack, onStart, cameraTest = false }) {

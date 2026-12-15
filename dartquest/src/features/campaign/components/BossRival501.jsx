@@ -1,3 +1,5 @@
+import VisitScore from '../../standardGames/VisitScore'
+import {correctRival} from '../../standardGames/correction'
 import { useEffect, useRef, useState } from 'react'
 import {
   applyVisit,
@@ -42,7 +44,7 @@ export default function BossRival501({ level, playerName, onWin, onRetry, onBack
   const ai = match.players[1]
   const humanStats = currentLegStats(match, 0)
   const aiStats = currentLegStats(match, 1)
-  const rows = buildVisitRows(match.legVisits, match.startScore)
+  const rows = buildVisitRows(match.legVisits.map(source=>({...source,source})), match.startScore)
   const checkoutDarts = match.active === 0 ? getAvailableCheckoutDartCounts(human.score) : []
 
   useEffect(() => {
@@ -88,7 +90,8 @@ export default function BossRival501({ level, playerName, onWin, onRetry, onBack
       <div className="rival-legs"><small>LEGS</small><strong><b>{human.legs}</b><i>|</i><b>{ai.legs}</b></strong></div>
       <article className={match.active === 1 && match.winner == null ? 'active' : ''}><span>{ai.name}</span><strong>{ai.score}</strong><small className="rival-player-average">AVG <b>{average(aiStats.average)}</b></small></article>
     </section>
-    <section className="rival-history" aria-label="Aufnahmeverlauf"><header><span>SCORE</span><span>PUNKTE</span><b>DARTS</b><span>SCORE</span><span>PUNKTE</span></header><div className="rival-history-start"><span /><strong>501</strong><b /><span /><strong>501</strong></div>{rows.map((row) => <div key={row.key}><Visit visit={row.human} /><b>{row.darts}</b><Visit visit={row.ai} /></div>)}</section>
+    <section className="rival-history" aria-label="Aufnahmeverlauf"><header><span>SCORE</span><span>PUNKTE</span><b>DARTS</b><span>SCORE</span><span>PUNKTE</span></header><div className="rival-history-start"><span /><strong>501</strong><b /><span /><strong>501</strong></div>{rows.map((row) => <div key={row.key}><Visit visit={row.human} visits={match.legVisits} name={human.name} disabled={match.active!==0||!!checkoutPrompt||match.winner!=null}
+          edit={(index,points)=>{setMatch(correctRival(match,index,points));setInput('')}} /><b>{row.darts}</b><Visit visit={row.ai} /></div>)}</section>
     {match.active === 1 && match.winner == null && <div className="rival-thinking">Final-Boss wirft …</div>}
     {match.winner == null && <ScoreKeypad remaining={human.score} onScore={commit} value={input} onChange={setInput} onConfirm={commit} disabled={match.active !== 0} fill checkoutDartCounts={checkoutDarts} onCheckoutLongPress={(darts) => applyPlayerVisit(human.score, isValidCheckoutAttempt(human.score, darts), darts)} />}
     {match.winner === 1 && <div className="boss-rival-result" role="dialog" aria-modal="true"><section><span>BOSS NICHT BESIEGT</span><h2>Der Final-Boss gewinnt</h2><button type="button" onClick={onRetry}>NOCHMAL VERSUCHEN</button><button type="button" onClick={onBack}>ZUR KARTE</button></section></div>}
@@ -96,7 +99,7 @@ export default function BossRival501({ level, playerName, onWin, onRetry, onBack
   </main>
 }
 
-function Visit({ visit }) {
+function Visit({ visit,...props }) {
   if (!visit) return <><span className="rival-visit-score is-empty" /><strong className="rival-visit-rest is-empty" /></>
-  return <><span className="rival-visit-score">{visit.points}{visit.bust ? ' · Bust' : visit.checkout ? ' · Checkout' : ''}</span><strong className="rival-visit-rest">{visit.rest}</strong></>
+  return <><VisitScore {...props} visit={visit.source}>{visit.points}{visit.bust ? ' · Bust' : visit.checkout ? ' · Checkout' : ''}</VisitScore><strong className="rival-visit-rest">{visit.rest}</strong></>
 }

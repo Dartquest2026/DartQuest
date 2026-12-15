@@ -1,0 +1,104 @@
+/* Shared surfaces, matched to the training library. */
+:root {
+  color-scheme:dark;
+  --dq-bg:#0b1118;
+  --canvas:radial-gradient(ellipse at right top,#192932,transparent 54%),var(--dq-bg);
+  --surface:linear-gradient(112deg,#17222d,#111922);
+  --line:#293744;
+  --muted:#a2b1bf;
+  --ink:#f0f5fa;
+  --mint:#a2e3cd;
+  --accent:#7deab6;
+  --tile:#1b2c33;
+}
+html,body,#root,.app-shell,.auth-screen {background:var(--canvas);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app-shell :is([class$="-screen"],.campaign-modes,.campaign-levels,.checkout-play,.rival-game,.standard-game,.dq-end,.time-challenge-list,.time-challenge-setup,.time-challenge-play,.ot-room,.training-screen,.statistics-screen):not(.dq-campaign) {
+  background:var(--canvas);color:var(--ink)
+}
+.app-shell :is(h1,h2,h3,strong,button){text-shadow:none}
+.app-shell :is(.home-player-card,.home-settings-card,.singleplayer-mode-card,.multiplayer-mode-card,.multiplayer-save-card,.campaign-type-card,.community-card,.community-player-row,.settings-list,.profile-hero,.profile-account-card,.profile-data-card,.profile-transfer-card,.profile-section,.profile-collection-link,.public-profile-card,.leaderboard-form-card,.standard-panel,.standard-winner,.ot-board,.ot-chat,.oi-person,.dq-report,.dq-level-card),
+.app-shell :is(.campaign-modes__grid,.play-choices,.statistics-games,.dq-history-list,.difficulty-grid)>button,
+.app-shell :is(.time-challenge-list article,.ot-room>section,.profile-stat-grid>div,.standard-scoreboard article,.help-screen details,.standard-overlay>section,.campaign-menu-drawer,.level-modal,.rival-checkout-help,.checkout-dialog),
+.auth-screen .auth-panel {
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:none;color:var(--ink)
+}
+.app-shell :is(.play-symbol,.home-menu-button,.home-level-badge,.singleplayer-mode-icon,.multiplayer-mode-icon,.community-card-icon,.campaign-type-icon,.difficulty-icon,.campaign-modes__grid button i,.home-settings-card>span:first-child) {
+  display:inline-grid;place-items:center;width:36px;height:36px;flex-shrink:0;border:0;border-radius:11px;background:var(--tile);color:var(--mint);box-shadow:none;font-style:normal
+}
+.app-shell .home-level-badge{height:auto;min-width:44px}
+.app-shell .home-options-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.app-shell .home-options-grid button.home-settings-card{
+  margin:0;width:100%;height:auto;min-height:60px;display:grid;grid-template-columns:36px 1fr auto;grid-template-rows:auto auto;gap:3px 12px;padding:10px 14px;text-align:left;align-content:center;justify-items:start
+}
+.app-shell .home-settings-card>span:first-child{grid-row:1/3;align-self:center}
+.app-shell .home-settings-card::after{content:'›';grid-column:3;grid-row:1/3;align-self:center;font-size:23px;color:var(--mint)}
+.app-shell .home-options-grid button.home-settings-card strong{grid-column:2;font-size:15px;line-height:1.25;color:var(--ink)}
+.app-shell .home-options-grid button.home-settings-card small{grid-column:2;margin:0;font-size:12px}
+.app-shell :is(.home-player-copy p,.home-player-progress,.home-version,.settings-list small,.community-card-copy small,.singleplayer-mode-card small,.multiplayer-mode-card small,.campaign-modes__grid small,.home-settings-card small,.play-choices small,.standard-panel p,.profile-section p,.ot-room small,.dq-report small,.standard-live){color:var(--muted);font-weight:400;line-height:1.45}
+.app-shell :is(.home-settings-card,.play-choices,.singleplayer-mode-card,.campaign-modes__grid,.multiplayer-mode-card,.community-card,.settings-list) strong{font-weight:600;letter-spacing:0;color:var(--ink)}
+.app-shell :is(.home-player-copy>span,.settings-section-heading,.singleplayer-eyebrow,.multiplayer-eyebrow,.play-heading h2,.rival-game>header>div>span,.standard-game>header span,.campaign-modes>header span,.community-header span,.profile-header span,.statistics-screen>header span){
+  color:var(--muted);letter-spacing:.15em;font-size:10px;font-weight:650;text-transform:uppercase
+}
+.app-shell :is(.home-xp-bar,.profile-xp-track){background:#2b3844}
+.app-shell .home-xp-fill{background:var(--accent);box-shadow:none}
+.app-shell :is(.home-coins,.home-xp-row,.home-level-badge strong,.singleplayer-mode-arrow,.multiplayer-mode-arrow,.play-choices i,.campaign-modes__grid b,.community-card-arrow){color:var(--mint)}
+.app-shell :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea),.auth-panel input{
+  background:#0d151e;color:var(--ink);border:1px solid #354553;border-radius:10px;accent-color:var(--accent)
+}
+.app-shell :is(input,button,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.app-shell .bottom-nav{background:#0b1119f7;border-top:1px solid var(--line);box-shadow:0 -6px 25px #05090e33}
+.app-shell .bottom-nav button.active{color:var(--accent)}
+.app-shell :is(.settings-list>button:not(.settings-danger-row),.settings-list>label){background:transparent;border-color:var(--line);color:var(--ink)}
+.app-shell :is(.standard-primary,.ot-primary,.score-confirm,.checkout-confirm):not(:disabled){background:var(--accent);color:#08231e;border-color:transparent;box-shadow:none}
+.app-shell :is(.rival-game,.standard-game,.campaign-modes,.campaign-levels,.settings-screen,.statistics-screen,.singleplayer-screen,.multiplayer-screen,.community-screen,.profile-screen,.ot-room)>header button,
+.app-shell :is(.standard-undo,.standard-overlay button:not(.danger),.ot-tools button,.oi-actions button:first-child,.quick-modes button:not(.active)){
+  background:#172531;border:1px solid #314550;color:var(--mint);border-radius:10px;box-shadow:none
+}
+.app-shell .rival-game .rival-scoreboard{background:#101820;border:1px solid var(--line);border-radius:16px;box-shadow:none}
+.app-shell .rival-game .rival-scoreboard article,.app-shell .rival-game .rival-legs{background:var(--surface);border-color:var(--line);box-shadow:none}
+.app-shell .rival-game .rival-scoreboard article.active,.app-shell .standard-scoreboard article.active{
+  background:linear-gradient(120deg,#1d3738,#142629);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)
+}
+.app-shell .rival-game :is(.rival-legs small,.rival-player-average,.rival-player-average b,.x01-tablet-stats){color:var(--mint)}
+.app-shell .rival-game .dq-turn{background:#17242d;color:var(--mint);font-size:12px;font-weight:500;line-height:1.3}
+.app-shell .rival-game .rival-history{background:#0e161f;border-radius:12px}
+.app-shell .rival-game .rival-history>header,.app-shell .rival-game .rival-history>header>*{background:#1b2935;color:var(--mint);border-color:var(--line)}
+.app-shell .rival-game .rival-history>div,.app-shell .rival-game .rival-history>div>*{border-color:#24313b;color:var(--ink)}
+.app-shell .rival-game .rival-history>div>b{background:#192530;color:var(--muted)}
+.app-shell .rival-game .rival-history>div>.edit-score,.local-log .edit-score{background:transparent;border:0;color:var(--mint);font:inherit;text-decoration:underline dotted #87cbbd66;text-underline-offset:4px;padding:0;cursor:pointer;min-height:28px}
+.app-shell .score-keypad.x01-pad button:not(.score-confirm){
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:none;border-radius:10px
+}
+.app-shell .score-keypad.x01-pad :is(.score-quick button,button.rest-key){color:var(--mint);background:#192c34;border-color:#30434d}
+.app-shell .score-keypad.x01-pad .score-display{background:#0d151d;border-color:#77d6b7;box-shadow:none;color:var(--ink)}
+.app-shell .score-keypad.x01-pad button.score-confirm{background:var(--accent);color:#092820;border-color:transparent;box-shadow:none}
+.app-shell .score-keypad.x01-pad button.score-confirm:disabled{background:#214039;color:#95aba4}
+.app-shell .score-keypad.x01-pad button:active:not(:disabled),.app-shell .score-keypad.x01-pad button.is-pressed{background:#335652;transform:scale(.97)}
+body dialog.edit-visit{width:min(360px,92vw);margin:auto;height:fit-content;max-height:90dvh;padding:20px;background:var(--surface);border:1px solid #354553;color:var(--ink);border-radius:20px;text-align:left}
+.edit-visit::backdrop{background:#030911c9;backdrop-filter:blur(4px)}
+.edit-visit small{color:var(--mint);font-size:14px}
+.edit-visit label{display:block;font-size:20px;margin-top:8px}
+.edit-visit label input{border-radius:12px;background:#0b141e;color:white;border:1px solid var(--mint);display:block;width:100%;margin-top:16px;text-align:center;padding:12px;font-size:30px}
+.edit-visit p{font-size:14px;color:var(--muted);line-height:1.4}
+.edit-visit footer,.local-log>div{display:flex;align-items:center;gap:10px;justify-content:space-between}
+body .edit-visit footer button{flex:1;background:#293946;color:white;border:0;border-radius:12px;min-height:46px;font-size:15px}
+body .edit-visit footer button:last-child{background:var(--accent);color:#092820}
+.local-log{padding:10px;background:var(--surface);border-radius:12px}
+@media(max-height:700px) and (max-width:600px){
+  .app-shell .dq-match .dq-first{display:none}
+  .app-shell .dq-match .dq-turn{font-size:10px;padding-block:2px}
+}
+
+:root{font-synthesis:weight}
+.app-shell .rival-game .rival-scoreboard article>strong,.app-shell .rival-game .score-keypad button,.app-shell .rival-game>header h1{font-weight:700;font-variant-numeric:tabular-nums}
+.app-shell .rival-game .rival-scoreboard article>strong{letter-spacing:-.03em}
+.app-shell .rival-game .rival-history>div>.edit-score{font-weight:600}
+@media(max-width:600px){
+  .app-shell .rival-game>header h1{font-size:clamp(15px,4.8vw,22px);line-height:1.28;letter-spacing:-.025em}
+  .app-shell .rival-game>header>div>span{font-size:clamp(8px,2.38vw,11px);letter-spacing:.085em}
+  .app-shell .rival-game>header{gap:7px}
+  .app-shell .rival-game>header>button:first-child{width:36px;height:36px;min-width:36px}
+  .app-shell .rival-game>header .rival-header-actions>button{padding-inline:6px;font-size:10px}
+  .app-shell .home-main .play-choices button{min-height:74px;padding:12px 14px}
+  .app-shell .home-main .play-choices button strong{font-size:17px}
+}

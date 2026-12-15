@@ -1,3 +1,4 @@
+import ModeIcon from '../../shared/components/ModeIcon'
 import { useState } from 'react'
 import StandardGame from '../standardGames/StandardGame'
 import Training from '../training/Training'
@@ -94,7 +95,7 @@ function Singleplayer({
           >
 
             <span className="singleplayer-mode-icon">
-              {mode.icon}
+              <ModeIcon name={mode.id}/>
             </span>
 
             <span className="singleplayer-mode-content">

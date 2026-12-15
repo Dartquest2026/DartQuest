@@ -1,3 +1,4 @@
+import ModeIcon from '../../shared/components/ModeIcon'
 import OnlineTraining from '../training/OnlineTraining'
 import { useRoomInbox } from '../training/useRoomInbox'
 import { useState } from 'react'
@@ -90,14 +91,14 @@ function Home({
         </>}
 
         <div className="home-options-grid">
-          <button type="button" className="home-settings-card dq-friends" onClick={onCommunity}><strong>Freunde &amp; Community {pending>0&&(' · '+pending)}</strong></button>
+          <button type="button" className="home-settings-card dq-friends" onClick={onCommunity}><span><ModeIcon name="friends"/></span><strong>Freunde &amp; Community {pending>0&&(' · '+pending)}</strong><small>Spieler, Gruppen und Anfragen</small></button>
           <button className="home-settings-card" type="button" onClick={onOpenSettings}>
-            <span aria-hidden="true">⚙</span>
+            <span aria-hidden="true"><ModeIcon name="settings"/></span>
             <strong>Einstellungen</strong>
             <small>Sound, Bedienung &amp; Geräte</small>
           </button>
           <button className="home-settings-card" type="button" onClick={() => setHomeView('statistics')}>
-            <span aria-hidden="true">📊</span><strong>Statistik</strong><small>X01 &amp; Training</small>
+            <span aria-hidden="true"><ModeIcon name="stats"/></span><strong>Statistik</strong><small>X01 &amp; Training</small>
           </button>
         </div>
       </main>

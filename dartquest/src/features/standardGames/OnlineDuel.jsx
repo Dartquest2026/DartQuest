@@ -110,6 +110,9 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
   if(playing||game?.status==='finished')return <OnlineMatch {...{game,me,busy,offline,error}}
     back={()=>roomDuel?back():select(null)}
     close={()=>{if(window.confirm('Duell für beide beenden?'))act(game,'close')}}
+    onCorrect={(entry_no,new_points)=>send(supabase.rpc('correct_x01',{
+      duel_id:game.id,expected_revision:game.revision,entry_no,new_points
+    }))}
     onVisit={darts=>send(supabase.rpc('quick_visit',{
       duel_id:game.id,expected_revision:game.revision,
       throws_in_visit:darts.map(dart=>dart.segment+':'+dart.multiplier)

@@ -1,3 +1,4 @@
+import ModeIcon from '../../shared/components/ModeIcon'
 import { useRef, useState } from 'react'
 
 import {
@@ -474,7 +475,7 @@ function Multiplayer({
                 >
 
                   <span className="multiplayer-mode-icon">
-                    🗺️
+                    <ModeIcon name="campaign"/>
                   </span>
 
                   <div>
@@ -501,7 +502,7 @@ function Multiplayer({
                 >
 
                   <span className="multiplayer-mode-icon">
-                    🎯
+                    <ModeIcon name="training"/>
                   </span>
 
                   <div>
@@ -528,7 +529,7 @@ function Multiplayer({
                 >
 
                   <span className="multiplayer-mode-icon">
-                    🎮
+                    <ModeIcon name="standard"/>
                   </span>
 
                   <div>

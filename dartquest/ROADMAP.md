@@ -63,6 +63,8 @@ Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläg
 - **Implementiert** · Boss-Rivale nutzt dieselbe Eingabe. Im Hub sind Spiel- und Leg-Average, 100–139, 140–179, 180, kürzestes gewonnenes Leg und höchstes Finish verfügbar. Der zusätzliche Statistikstreifen ist optional.
 - **Geplant** · Praxistest im Verein und Live-OBS-Abnahme.
 
+- Gemeinsames Nachtblau-Design und X01-Duellansicht mit korrigierbaren Aufnahmen im laufenden Leg. Online sind nur eigene Werte änderbar. Abgeschlossene Legs bleiben erhalten.
+
 ## Arbeitspakete
 
 Statusfolge je Eintrag: Geplant → In Entwicklung → Implementiert → Getestet → Abgeschlossen. Die Detailaufgaben beschreiben das Ziel des Updates, auch wenn bereits Teilfunktionen existieren. Abschnitt 20 enthält die Reihenfolge. Die Werte sind Vorschläge.
