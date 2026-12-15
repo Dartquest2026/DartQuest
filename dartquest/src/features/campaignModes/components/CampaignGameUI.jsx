@@ -92,9 +92,9 @@ export function ScoreKeypad({ remaining, onScore, value, onChange, onConfirm, di
   }
 
   const numberButton = (number) => {
-    const checkoutAvailable = checkoutDartCounts.includes(number)
+    const checkoutAvailable = !disabled && !!onCheckoutLongPress && checkoutDartCounts.includes(number)
     const classes = [keyClass(`number-${number}`), checkoutAvailable ? 'is-checkout-available' : '', holdingKey === number ? 'is-holding' : ''].filter(Boolean).join(' ')
-    return <button type="button" key={number} className={classes} disabled={disabled} onPointerDown={(event) => startHold(number, event)} onPointerMove={moveHold} onPointerUp={endHold} onPointerCancel={cancelHold} onContextMenu={(event) => checkoutAvailable && event.preventDefault()} onClick={() => clickNumber(number)}>{number}</button>
+    return <button type="button" key={number} title={checkoutAvailable ? 'Halten für Checkout mit '+number+(number===1?' Dart':' Darts') : undefined} className={classes} disabled={disabled} onPointerDown={(event) => startHold(number, event)} onPointerMove={moveHold} onPointerUp={endHold} onPointerCancel={cancelHold} onContextMenu={(event) => checkoutAvailable && event.preventDefault()} onClick={() => clickNumber(number)}>{number}</button>
   }
 
   const [restError,setRestError]=useState('')
@@ -107,7 +107,10 @@ export function ScoreKeypad({ remaining, onScore, value, onChange, onConfirm, di
   }
   const hasQuickScores = shortcuts.length > 0
   return <section className={`score-keypad${x01?' x01-pad':''}${fill ? ' is-fill' : ''}${hasQuickScores ? ' has-quick-scores' : ' no-quick-scores'}`}>
-    <div className="score-display"><span>{value || '0'}</span>
+    <div className="score-display">
+      {x01&&!disabled&&!restError&&checkoutDartCounts.length>0&&onCheckoutLongPress&&
+        <small className="finish-hint">Checkout<b>{checkoutDartCounts.join(' · ')} halten</b></small>}
+      <span>{value || '0'}</span>
       {x01&&restError&&<small role="alert" className="rest-error">{restError}</small>}
       {x01&&<button type="button" className="rest-key" disabled={disabled||value===''} onClick={()=>press('rest',enterRest)}>Rest</button>}
     </div>
