@@ -1,3 +1,4 @@
+import {matchFeed} from './liveStats'
 import {onlineReport} from '../statistics/historyModel'
 import MatchReport from './MatchReport'
 import {useEffect,useRef} from 'react'
@@ -31,9 +32,10 @@ export default function OnlineMatch({game,me,busy,offline,error,back,close,onVis
   </main>
   function card(k){
     const i=order[k],p=players[k]
+    const stats=game.match_started&&matchFeed(game.previous_legs??[],game.leg_log,i)
     return <article className={turn===i?'active':''}><span>{game.names[i]}</span><strong>{game.scores[i]}</strong>
       <small className="rival-player-average">AVG <b>{p.avg.replace('.',',')}</b></small>
-      <small className="dq-first">F9 {p.first.replace('.',',')} · {game.leg_log?p.darts:'–'} D</small></article>
+      <small className="dq-first">F9 {p.first.replace('.',',')} · {game.leg_log?p.darts:'–'} D</small>{stats&&<small className="x01-tablet-stats">Spiel Ø {stats.matchAvg??'–'} · Best {stats.best||'–'}</small>}</article>
   }
   return <main className="rival-game dq-match">
     <header><button aria-label="Zurück" disabled={busy} onClick={back}>‹</button>
@@ -46,9 +48,9 @@ export default function OnlineMatch({game,me,busy,offline,error,back,close,onVis
     </section>
     <div className="dq-turn" role="status">{offline?'Verbindung unterbrochen …':error||(finished?game.names[turn]+' gewinnt!':busy?'Wird gespeichert …':turn===me?'Du bist am Zug':game.names[turn]+' wirft')}{!finished&&!offline&&!error&&route&&<b>{route.map(f=>f.notation).join(' → ')}</b>}</div>
     <section className="rival-history" ref={history} aria-label="Aufnahmeverlauf">
-      <header><span>Score</span><span>Rest</span><b>Nr.</b><span>Score</span><span>Rest</span></header>
+      <header><span>Score</span><span>Rest</span><b>Darts</b><span>Score</span><span>Rest</span></header>
       <div className="rival-history-start"><span/><strong>{game.points}</strong><b/><span/><strong>{game.points}</strong></div>
-      {Array.from({length:rows},(_,i)=><div key={i}><Cells visit={players[0].visits[i]}/><b>{i+1}</b><Cells visit={players[1].visits[i]}/></div>)}
+      {Array.from({length:rows},(_,i)=><div key={i}><Cells visit={players[0].visits[i]}/><b>{(i+1)*3}</b><Cells visit={players[1].visits[i]}/></div>)}
       {!game.leg_log&&<p>Verlauf ab dem nächsten Leg</p>}
     </section>
     {!finished&&<DartInput key={game.id+':'+game.revision} score={score} available={3-game.visit.length} disabled={busy||offline||turn!==me} onVisit={onVisit}/>}

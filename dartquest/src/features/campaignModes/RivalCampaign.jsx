@@ -1,3 +1,4 @@
+import {liveStats} from '../standardGames/liveStats'
 import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useRef, useState } from 'react'
 import { applyVisit, checkoutAttemptsForFinish, createAiVisit, createChallengeRivalMatch, createRivalMatch, currentLegStats, getAvailableCheckoutDartCounts, isValidCheckoutAttempt, playerMatchStats, rivalAverageForLevel, rivalMatchResult, shouldRequestCheckoutConfirmation, undoPlayerRound } from './rivalEngine'
@@ -52,7 +53,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   useHubGame(activeProfile?.id, match ? {
     group:roomGame?.group, mode: cameraTest ? 'Kameratest ' + match.startScore : 'Rivalenkampagne', start: match.startScore,
     active: match.winner ?? match.active, target: match.firstTo, sets: 0, finished: match.winner != null,
-    players: match.players.map((player, index) => ({ name: player.name, score: player.score, legs: player.legs, count: currentLegStats(match, index).darts })),
+    players: match.players.map((player, index) => ({ stats:{...liveStats(match.visits??[],index),legAvg:currentLegStats(match,index).average}, name: player.name, score: player.score, legs: player.legs, count: currentLegStats(match, index).darts })),
   } : null)
   const [input, setInput] = useState(() => savedDraft?.input ?? '')
   const [checkoutPrompt, setCheckoutPrompt] = useState(() => savedDraft?.checkoutPrompt ?? null)
@@ -159,9 +160,9 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
     setReward({ ...delta, stars, pack: firstPack })
   }
 
-  function commit(validCheckout = false, checkoutDart = 3, checkoutDartsForLeg = 0) {
+  function commit(validCheckout = false, checkoutDart = 3, checkoutDartsForLeg = 0, entered = Number(input)) {
     if (confirming.current || !match || match.active !== 0) return
-    const points = Number(input)
+    const points = entered
     if (!Number.isInteger(points) || points < 0 || points > 180) return
     const checkoutCompleted = shouldRequestCheckoutConfirmation(match.players[0].score, points)
     if (checkoutCompleted && !validCheckout) {
@@ -285,7 +286,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
       {aiThinking && <div className="rival-thinking" aria-live="polite">Rivale wirft …</div>}
       {match.winner == null && (cameraTest && cameraEnabled
         ? <CameraPreview />
-        : <ScoreKeypad value={input} onChange={setInput} onConfirm={() => commit(false)} disabled={match.active !== 0} fill checkoutDartCounts={availableCheckoutDarts} onCheckoutLongPress={requestCheckoutByLongPress} />)}
+        : <ScoreKeypad remaining={human.score} onScore={points=>commit(false,3,0,points)} value={input} onChange={setInput} onConfirm={() => commit(false)} disabled={match.active !== 0} fill checkoutDartCounts={availableCheckoutDarts} onCheckoutLongPress={requestCheckoutByLongPress} />)}
       {checkoutHelpOpen && <CheckoutRouteOverlay score={human.score} onClose={() => setCheckoutHelpOpen(false)} />}
       {match.winner != null && (
         <CampaignResult title={match.winner === 0 ? 'Du hast gewonnen!' : 'Du hast verloren'}>
@@ -311,7 +312,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
             {checkoutPrompt?.finalVisitDarts ? <>
               <p>Wie viele Darts auf Doppel/Bull hast du in diesem Leg insgesamt benötigt?</p>
               <div className="checkout-darts-counter" aria-label="Checkout-Darts insgesamt"><button type="button" onClick={() => setCheckoutDartsInput((value) => Math.max(minimumCheckoutDarts, value - 1))} aria-label="Checkout-Darts verringern">−</button><strong>{checkoutDartsInput}</strong><button type="button" onClick={() => setCheckoutDartsInput((value) => value + 1)} aria-label="Checkout-Darts erhöhen">+</button></div>
-              <button className="checkout-confirm" type="button" onClick={() => commit(true, checkoutPrompt.finalVisitDarts, checkoutDartsInput)}>CHECKOUT SPEICHERN</button>
+              <button className="checkout-confirm" type="button" onClick={() => commit(true, checkoutPrompt.finalVisitDarts, checkoutDartsInput, checkoutPrompt.points)}>CHECKOUT SPEICHERN</button>
             </> : <>
               <p>Wie viele Gesamtdarts wurden in der finalen Aufnahme verwendet?</p>
               <div className="checkout-attempt-choice" aria-label="Darts der finalen Aufnahme">

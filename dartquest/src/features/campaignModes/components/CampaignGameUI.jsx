@@ -1,3 +1,4 @@
+import {scoreFromRest} from '../../standardGames/scoreFromRest'
 import './CampaignGameUI.css'
 import { useEffect, useRef, useState } from 'react'
 import { triggerHaptic } from '../../settings/haptics'
@@ -10,7 +11,7 @@ export function DartSlots({ values, labels = ['Dart 1', 'Dart 2', 'Dart 3'], emp
   })}</div>
 }
 
-export function ScoreKeypad({ value, onChange, onConfirm, disabled, quick = [26, 41, 45, 60, 81, 85, 100, 140], fill = false, checkoutDartCounts = [], onCheckoutLongPress, maxScore = 180, maxDigits = 3 }) {
+export function ScoreKeypad({ remaining, onScore, value, onChange, onConfirm, disabled, quick = [26, 41, 45, 60, 81, 85, 100, 140], fill = false, checkoutDartCounts = [], onCheckoutLongPress, maxScore = 180, maxDigits = 3 }) {
   const [pressedKey, setPressedKey] = useState(null)
   const [holdingKey, setHoldingKey] = useState(null)
   const feedbackTimer = useRef(null)
@@ -27,6 +28,7 @@ export function ScoreKeypad({ value, onChange, onConfirm, disabled, quick = [26,
   }, [])
 
   function press(key, action, hapticType = 'light') {
+    setRestError('')
     setPressedKey(key)
     if (feedbackTimer.current) window.clearTimeout(feedbackTimer.current)
     feedbackTimer.current = window.setTimeout(() => setPressedKey(null), 820)
@@ -86,7 +88,7 @@ export function ScoreKeypad({ value, onChange, onConfirm, disabled, quick = [26,
       return
     }
     const nextValue = (value + number).slice(0, maxDigits)
-    press(`number-${number}`, () => onChange(nextValue), Number(nextValue) > maxScore ? 'error' : 'light')
+    press(`number-${number}`, () => onChange(nextValue), Number(nextValue) > Math.max(maxScore,remaining??0) ? 'error' : 'light')
   }
 
   const numberButton = (number) => {
@@ -95,10 +97,21 @@ export function ScoreKeypad({ value, onChange, onConfirm, disabled, quick = [26,
     return <button type="button" key={number} className={classes} disabled={disabled} onPointerDown={(event) => startHold(number, event)} onPointerMove={moveHold} onPointerUp={endHold} onPointerCancel={cancelHold} onContextMenu={(event) => checkoutAvailable && event.preventDefault()} onClick={() => clickNumber(number)}>{number}</button>
   }
 
-  const hasQuickScores = quick.length > 0
-  return <section className={`score-keypad${fill ? ' is-fill' : ''}${hasQuickScores ? ' has-quick-scores' : ' no-quick-scores'}`}>
-    <div className="score-display">{value || '0'}</div>
-    {hasQuickScores && <div className="score-quick">{quick.map((item) => <button type="button" key={item} className={keyClass(`quick-${item}`)} disabled={disabled} onClick={() => press(`quick-${item}`, () => onChange(String(item)))}>{item}</button>)}</div>}
+  const [restError,setRestError]=useState('')
+  const x01=Boolean(onScore)
+  const shortcuts=x01?[26,41,45,60,81,85,100,140,83,95,121,180]:quick
+  function enterRest(){
+    const result=scoreFromRest(remaining,value,checkoutDartCounts)
+    if(result.error){setRestError(result.error);triggerHaptic('error');return}
+    onScore(result.points)
+  }
+  const hasQuickScores = shortcuts.length > 0
+  return <section className={`score-keypad${x01?' x01-pad':''}${fill ? ' is-fill' : ''}${hasQuickScores ? ' has-quick-scores' : ' no-quick-scores'}`}>
+    <div className="score-display"><span>{value || '0'}</span>
+      {x01&&restError&&<small role="alert" className="rest-error">{restError}</small>}
+      {x01&&<button type="button" className="rest-key" disabled={disabled||value===''} onClick={()=>press('rest',enterRest)}>Rest</button>}
+    </div>
+    {hasQuickScores && <div className="score-quick">{shortcuts.map((item,i) => <button type="button" key={item} className={keyClass(`quick-${item}`,x01&&i>=8?'tablet-score':'')} disabled={disabled} onClick={() => press(`quick-${item}`, () => x01?onScore(item):onChange(String(item)))}>{item}</button>)}</div>}
     <div className="score-numbers">
       {numberButton(1)}
       {numberButton(2)}
@@ -110,7 +123,7 @@ export function ScoreKeypad({ value, onChange, onConfirm, disabled, quick = [26,
       {numberButton(8)}
       {numberButton(9)}
       <button type="button" className={keyClass('backspace')} disabled={disabled} onClick={() => press('backspace', () => onChange(value.slice(0, -1)))} aria-label="Letzte Ziffer löschen">⌫</button>
-      <button type="button" className={keyClass('number-0', 'score-zero')} disabled={disabled} onClick={() => { const nextValue = (value + '0').slice(0, maxDigits); press('number-0', () => onChange(nextValue), Number(nextValue) > maxScore ? 'error' : 'light') }}>0</button>
+      <button type="button" className={keyClass('number-0', 'score-zero')} disabled={disabled} onClick={() => { const nextValue = (value + '0').slice(0, maxDigits); press('number-0', () => onChange(nextValue), Number(nextValue) > Math.max(maxScore,remaining??0) ? 'error' : 'light') }}>0</button>
       <button className={keyClass('confirm', 'score-confirm')} type="button" disabled={confirmDisabled} onClick={() => press('confirm', onConfirm)} aria-label="Eingabe bestätigen">✓ <span>OK</span></button>
     </div>
   </section>

@@ -1,3 +1,4 @@
+import {matchFeed} from './liveStats'
 import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
@@ -53,7 +54,7 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
   useHubGame(profile?.id, game && ['playing', 'finished'].includes(game.status) ? {
     mode: 'Online ' + game.points, start: game.points, active: game.turn_no - 1,
     target: game.legs_needed, sets: game.sets_needed, finished: game.status === 'finished',
-    players: game.names.map((name, i) => ({ name, avg:legStats(game,i).avg, count:legStats(game,i).darts, score: game.scores[i], legs: game.legs[i], sets: game.sets[i] })),
+    players: game.names.map((name, i) => ({ name, stats:game.match_started?matchFeed(game.previous_legs??[],game.leg_log,i):undefined, avg:legStats(game,i).avg, count:legStats(game,i).darts, score: game.scores[i], legs: game.legs[i], sets: game.sets[i] })),
   } : null)
   const uid = profile?.id
 
@@ -62,15 +63,10 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
     let timer
     async function refresh() {
       const fields='id,status,revision,host,guest,names,points,legs_needed,sets_needed,changed,turn_no,scores,legs,sets,visit,last_play'
-      const query=table().select(selected?fields+',leg_log,starter,match_started':fields)
-      let { data, error } = await (selected ? query.eq('id', selected) :
+      const query=table().select(selected?fields+',leg_log,starter,match_started,previous_legs':fields)
+      const { data, error } = await (selected ? query.eq('id', selected) :
         query.neq('status', 'closed').gte('changed', new Date(Date.now() - 86400000).toISOString())
           .order('changed', { ascending: false }))
-      if(!stale&&selected&&data?.[0]?.status==='finished'){
-        const report=await table().select('*').eq('id',selected)
-        data=report.data
-        error=report.error
-      }
       if (stale) return
       setOffline(Boolean(error))
       if (data) setRows(prev => data.map(row => {

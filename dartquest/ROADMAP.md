@@ -57,6 +57,12 @@ Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläg
 - **Getestet** · Zwei Datenbankrollen für Lese- und Schreibschutz, Browservorschau mit lokalem 101-Finish und Online-501. Die lokale Speicherung gilt für das angemeldete Profil. Offene Übertragungen bleiben in IndexedDB und werden nach Wiederverbindung erneut versucht.
 - **Geplant** · Praxistest zwischen Vereinstablet und Handy. Lokale Ergebnisse bleiben von der Online-Einstufung getrennt.
 
+## Phase 1 · X01-Tastatur und Stream
+
+- **Getestet** · Direkte Schnellwerte und Eingabe des gewünschten Rests in lokalem X01, Online-Duell und Rivalenkampagne. Double Out erfordert weiterhin die Dartzahl. Tablet mit zwei Tastenblöcken ab 560 CSS-Pixeln.
+- **Implementiert** · Boss-Rivale nutzt dieselbe Eingabe. Im Hub sind Spiel- und Leg-Average, 100–139, 140–179, 180, kürzestes gewonnenes Leg und höchstes Finish verfügbar. Der zusätzliche Statistikstreifen ist optional.
+- **Geplant** · Praxistest im Verein und Live-OBS-Abnahme.
+
 ## Arbeitspakete
 
 Statusfolge je Eintrag: Geplant → In Entwicklung → Implementiert → Getestet → Abgeschlossen. Die Detailaufgaben beschreiben das Ziel des Updates, auch wenn bereits Teilfunktionen existieren. Abschnitt 20 enthält die Reihenfolge. Die Werte sind Vorschläge.

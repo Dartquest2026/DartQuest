@@ -10,9 +10,9 @@ export default function DartInput({ score, onVisit, disabled = false, available 
   const [error, setError] = useState('')
   const options = getAvailableCheckoutDartCounts(score).filter(n => n <= available)
 
-  function submit(checkoutDarts = 0, rejected = false) {
+  function submit(checkoutDarts = 0, rejected = false, entered = Number(value)) {
     if (disabled) return
-    const points = checkoutDarts ? score : Number(value)
+    const points = checkoutDarts ? score : entered
     if (!checkoutDarts && !rejected && points === score && options.length) {
       setPrompt(true)
       return
@@ -30,7 +30,7 @@ export default function DartInput({ score, onVisit, disabled = false, available 
 
   return <>
     {error && <p role="alert">{error}</p>}
-    <ScoreKeypad fill value={value} onChange={v => { setValue(v); setError('') }}
+    <ScoreKeypad remaining={score} onScore={points=>submit(0,false,points)} fill value={value} onChange={v => { setValue(v); setError('') }}
       onConfirm={() => submit()} disabled={disabled || prompt}
       checkoutDartCounts={options} onCheckoutLongPress={submit} />
     {prompt && <div className="standard-overlay">
