@@ -10,7 +10,7 @@ window.qa={resets:[],markers:[],ownSharing:false,friendSharing:true};
 const custom=['bulls-warm-up','t20-combo','triple-20-19-18-combo','favorite-double','double-route','around-the-clock'];
 window.qa.rows=custom.flatMap(game=>Array.from({length:12},(_,i)=>({id:game+i,user_id:'me',game,minutes:game==='around-the-clock'?0:15,status:'completed',created_at:new Date(Date.UTC(2026,9,i+1,19)).toISOString(),payload:{game,entries:game==='favorite-double'?[{points:64,count:2,double:16},{points:64,count:2,double:16}]:[{points:100,count:1,double:16}],route:[16,8,4],routeThrows:[{target:16,hit:true},{target:8,hit:false},{target:4,hit:true}],includeBull:false,misses:i,elapsedMs:(i+1)*60000,singleBull:10+i,doubleBull:5+i}})));
 window.qa.friendRows=window.qa.rows.map(r=>({...r,id:'friend'+r.id,payload:{...r.payload,singleBull:40,doubleBull:20}}));
-window.qa.standard=['201','bull-finisher','random-checkouts'].map(game=>({id:game,user_id:'me',mode:'solo',created_at:'2026-11-01T19:00:00Z',plan:[{id:game}],player_results:[{rawData:{attempts:[]}}]}));
+window.qa.standard=[]
 export const supabase={async rpc(name,args){
  if(name==='get_friends')return {data:[{id:'friend',profile_name:'Alex',xp:0,player_level:1},...Array.from({length:12},(_,i)=>({id:'friend-'+i,profile_name:'Freund '+(i+1)+' mit langem Namen',xp:0,player_level:1}))]};
  if(name==='get_friend_training_history')return {data:{sharing:window.qa.friendSharing,rows:window.qa.friendSharing?window.qa.friendRows.filter(r=>r.game===args.p_game):[]}};
@@ -89,15 +89,6 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
   }
   await page.evaluate(()=>window.openStats(null,true))
-  await page.getByRole('button',{name:/Standardtraining/}).click()
-  for(const title of ['201','BULL FINISHER','RANDOM CHECKOUTS']){
-   await page.getByRole('button').filter({has:page.getByText(title,{exact:true})}).click()
-   await page.getByRole('button',{name:'Statistik zurücksetzen',exact:true}).click()
-   await page.getByRole('button',{name:'JA, STATISTIK LÖSCHEN',exact:true}).click()
-   await page.getByRole('status').filter({hasText:'wurde zurückgesetzt'}).waitFor()
-   await page.locator('.training-page-header > button').click()
-  }
-  assert.equal(await page.evaluate(()=>window.qa.standard.length),0)
   await page.evaluate(()=>window.openFavoriteSetup())
   const doubles=page.getByLabel('Favoriten-Doppel auswählen');await doubles.waitFor()
   assert.deepEqual(await doubles.locator('option').evaluateAll(options=>options.map(o=>Number(o.value))),[20,18,16,12,10,8,6,4,2,1])

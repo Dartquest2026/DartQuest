@@ -1,4 +1,3 @@
-import {standardVisitCount} from '../src/features/training/standardVisits.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {tapFavoriteCombo,flushFavoriteCombo,favoriteComboRemaining,isVisitLocked,enterBullHit,enterRouteHit,emptyVisit,flushVisit,undoVisit,visitStatistics,toggleTrainingPause,clockNow,enterCombo,enterFavoriteCombo,enterFavoriteSingle} from '../src/features/training/trainingVisits.js'
@@ -64,12 +63,6 @@ test('old statistics have no invented visit numbers; stopwatch subtracts pauses'
  assert.equal(visitStatistics(r).total,7)
 })
 
-test('standard visits use actual visits or checkout darts, with the partial last visit counted once',()=>{
- assert.equal(standardVisitCount('201',{visits:[{},{}]}),2)
- assert.equal(standardVisitCount('bull-finisher',{totalVisits:4}),4)
- assert.equal(standardVisitCount('random-checkouts',{attempts:[{success:true,dartsUsed:4},{success:false,allowedDarts:9}],currentVisit:2}),6)
- assert.equal(standardVisitCount('random-checkouts',{attempts:[{success:false}]}),null)
-})
 
 test('thirty bull visits with 25 single and 10 double bulls mean 55 misses and 38.9 percent',()=>{
  const r={...start('bulls-warm-up'),singleBull:25,doubleBull:10,visits:[...Array.from({length:10},()=>({singleBull:1,doubleBull:1})),...Array.from({length:15},()=>({singleBull:1,doubleBull:0})),...Array.from({length:5},()=>({singleBull:0,doubleBull:0}))]}

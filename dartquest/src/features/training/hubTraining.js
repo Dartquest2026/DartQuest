@@ -101,22 +101,6 @@ export function customRecord(run, history) {
   }
 }
 
-export function standardRecord(task, history, excludeId) {
-  if (!task) return null
-  const rows = history.filter(row => row.mode === 'solo' && row.id !== excludeId && row.plan?.[0]?.type === task.type &&
-    Object.entries(task.configuration ?? {}).every(([k,v]) => JSON.stringify(row.plan[0].configuration?.[k]) === JSON.stringify(v)))
-    .map(row => row.player_results?.[0]?.rawData).filter(Boolean)
-  if (task.type === '201') {
-    const scores = rows.filter(r => r.totalDarts > 0).map(r => r.totalPointsScored * 3 / r.totalDarts)
-    return scores.length ? 'Ø ' + Math.max(...scores).toFixed(2).replace('.', ',') : null
-  }
-  if (task.type === 'bullFinisher') {
-    const visits = rows.filter(r => r.points >= r.pointsGoal && r.totalVisits > 0).map(r => r.totalVisits)
-    return visits.length ? Math.min(...visits) + ' Aufnahmen' : null
-  }
-  return rows.length ? Math.max(...rows.map(r => r.successes ?? 0)) + ' Checkouts' : null
-}
-
 export function customHubGame(run, mode, seconds, record = null) {
   if (!run) return null
   const base = { mode, record, seconds, phase: isPaused(run) && run.phase === 'playing' ? 'paused' : run.phase }
@@ -159,23 +143,5 @@ export function customHubGame(run, mode, seconds, record = null) {
     }
     default:
       return { ...base, ...format({ Punkte: points }) }
-  }
-}
-
-export function standardHubGame(task, live, phase, seconds, record = null) {
-  if (!task || !live) return null
-  const base = { record, mode: task.type === '201' ? '201 Training' : task.title || task.type, phase, seconds }
-  switch (task.type) {
-    case '201':
-      return { ...base, ...format({ Rest: live.remaining, Punkte: live.totalPointsScored, Erfolge: live.successes,
-        Darts: live.dartsThisRound + '/' + live.config.dartLimit, Zuletzt: live.visits.at(-1)?.score ?? '–' }) }
-    case 'bullFinisher':
-      return { ...base, ...format({ Punkte: live.points + '/' + live.pointsGoal, Aufnahmen: live.totalVisits,
-        Darts: live.totalDarts, Zuletzt: live.visits.at(-1)?.points ?? '–' }) }
-    case 'randomCheckout':
-      return { ...base, ...format({ Ziel: live.currentTarget, Erfolge: live.successes, Perfekt: live.perfectCheckouts,
-        Versuche: live.attempts.length, Aufnahme: live.currentVisit }) }
-    default:
-      return base
   }
 }

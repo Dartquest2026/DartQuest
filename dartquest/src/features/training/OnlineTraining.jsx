@@ -1,5 +1,3 @@
-import {Game,Config} from './Training'
-import {createTrainingTask} from './trainingTemplates'
 import RoomCampaign from './RoomCampaign'
 import {roomModes} from './roomModes'
 import {useSocial} from './useRoomInbox'
@@ -16,7 +14,6 @@ import TrainingStartCountdown from './TrainingStartCountdown'
 import './OnlineTraining.css'
 
 function titleOf(t) {
-  if(t.configuration)return createTrainingTask(t.game).title
   if(t.goal)return roomModes[t.game]+' · '+(t.coop?'Koop':'Duell')+' · '+t.goal+' ★'
   if(t.game==='lobby')return 'Online-Raum'
   const extra = t.game==='double-route'?routeLabel(t.route):t.game==='favorite-double'?'D'+t.favoriteDouble:
@@ -71,7 +68,7 @@ export default function OnlineTraining({activeProfile,onBack,friend,initialRoom=
   const live=useRef(initialRoom)
   const result=useRef(null)
   const [start,setStart]=useState(null)
-  const unit=room?.task.configuration&&room.task.game!=='bull-finisher'?'Erfolge':room?.task.goal?'★':room?.task.game==='around-the-clock'?'Fehlwürfe':room?.task.game==='focus-switch'?'Combos':'Pkt.'
+  const unit=room?.task.goal?'★':room?.task.game==='around-the-clock'?'Fehlwürfe':room?.task.game==='focus-switch'?'Combos':'Pkt.'
   const me=room?.players.find(p=>p.me)
   const finished=room?.players.every(p=>p.done)
   const playing=room?.begins && started===room.round && !me.done && (!room.task.goal||inLevel)
@@ -151,7 +148,7 @@ export default function OnlineTraining({activeProfile,onBack,friend,initialRoom=
   },[room?.code,room?.round,duelOpen])
 
   if(planning&&room?.host&&!room.begins&&!room.duel)return <CustomTraining activeProfile={activeProfile} onBack={()=>plan(false)} planner={{
-    room:true,Config,plan:room.plan.map(t=>t.configuration?createTrainingTask(t.game,{configuration:t.configuration}):({...t,id:t.game})),pending,error,label:'TRAININGSPLAN TEILEN',submit:list=>send('plan',{plan:list})
+    room:true,plan:room.plan.map(t=>({...t,id:t.game})),pending,error,label:'TRAININGSPLAN TEILEN',submit:list=>send('plan',{plan:list})
   }}/>
   if(room?.begins&&!me.done&&(!room.task.goal||inLevel)){
 
@@ -163,10 +160,6 @@ export default function OnlineTraining({activeProfile,onBack,friend,initialRoom=
     const online={initial:{id:room.runId,start,task:room.task},storageKey:key+':'+room.runId,group,error,
       update:(score,done)=>{result.current={score,done,round:room.round}},
       leave:()=>send('leave')}
-    if(room.task.configuration){
-      const task=createTrainingTask(room.task.game,{configuration:room.task.configuration})
-      return <><Game key={room.runId} activeProfile={activeProfile} online={online} tasks={[task]} players={[{id:uid,name:activeProfile.name}]} initialSession={JSON.parse(localStorage.getItem(online.storageKey)||'null')} onExit={online.leave}/><Tools {...{room,send,pending,unit,error}}/></>
-    }
     return <><CustomTraining key={room.runId} activeProfile={activeProfile} online={online} onBack={online.leave}/><Tools {...{room,send,pending,unit,error}}/></>
   }
   const canStart=room?.players.length>=2&&room.players.every(p=>p.ready&&p.online)
