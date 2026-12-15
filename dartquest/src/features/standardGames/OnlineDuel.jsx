@@ -49,7 +49,7 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
-  const game = rows.find(row => row.id === selected)
+  const game = rows.find(row => row.id === selected && (row.status!=='finished'||'leg_log' in row))
   useHubGame(profile?.id, game && ['playing', 'finished'].includes(game.status) ? {
     mode: 'Online ' + game.points, start: game.points, active: game.turn_no - 1,
     target: game.legs_needed, sets: game.sets_needed, finished: game.status === 'finished',
@@ -61,17 +61,23 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
     let stale = false
     let timer
     async function refresh() {
-      const query = table().select('*')
-      const { data, error } = await (selected ? query.eq('id', selected) :
+      const fields='id,status,revision,host,guest,names,points,legs_needed,sets_needed,changed,turn_no,scores,legs,sets,visit,last_play'
+      const query=table().select(selected?fields+',leg_log,starter,match_started':fields)
+      let { data, error } = await (selected ? query.eq('id', selected) :
         query.neq('status', 'closed').gte('changed', new Date(Date.now() - 86400000).toISOString())
           .order('changed', { ascending: false }))
+      if(!stale&&selected&&data?.[0]?.status==='finished'){
+        const report=await table().select('*').eq('id',selected)
+        data=report.data
+        error=report.error
+      }
       if (stale) return
       setOffline(Boolean(error))
       if (data) setRows(prev => data.map(row => {
         const newer = prev.find(p => p.id === row.id && p.revision > row.revision)
         return newer || row
       }))
-      timer = setTimeout(refresh, selected ? 1500 : 4000)
+      if(!selected||!['finished','closed'].includes(data?.[0]?.status))timer = setTimeout(refresh, selected ? 1500 : 4000)
     }
     refresh()
     return () => { stale = true; clearTimeout(timer) }

@@ -1,3 +1,5 @@
+import MatchReport from './MatchReport'
+import {completedLeg} from './matchStats'
 import {getCheckoutAdvice} from '../checkout/checkoutGuide'
 import { useHubGame } from '../training/obsProfileSession'
 import { recordVisit } from './visit'
@@ -11,6 +13,8 @@ import './StandardGame.css'
 
 function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = false, initialPlayers = ['Spieler 1'], activeProfile, onBack }) {
   const [saveError,setSaveError]=useState(false)
+  const [archive,setArchive]=useState(resume?.archive??[])
+  const [started,setStarted]=useState(resume?.started??null)
   const [roster, setNames] = useState(() => resume?.roster ?? (quick && !localOnly
     ? [initialPlayers[0], 'Spieler 2', 'Spieler 3', 'Spieler 4']
     : initialPlayers.map(String)))
@@ -49,10 +53,10 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
     try{
       const key='dq-x01:'+activeProfile.id
       if(liveResult.finished)localStorage.removeItem(key)
-      else localStorage.setItem(key,JSON.stringify({match,roster,count,startScore,accounts,againstPC,difficulty,startPlayerIndex,legs,sets,quick,localOnly}))
+      else localStorage.setItem(key,JSON.stringify({match,archive,started,roster,count,startScore,accounts,againstPC,difficulty,startPlayerIndex,legs,sets,quick,localOnly}))
       window.dispatchEvent(new Event('dq-resume'))
     }catch{queueMicrotask(()=>setSaveError(true))}
-  },[match,activeProfile?.id,liveResult?.finished,roster,count,startScore,accounts,againstPC,difficulty,startPlayerIndex,legs,sets,quick,localOnly])
+  },[match,archive,started,activeProfile?.id,liveResult?.finished,roster,count,startScore,accounts,againstPC,difficulty,startPlayerIndex,legs,sets,quick,localOnly])
   const [online, setOnline] = useState(false)
   const rules = <>
     <label>Startpunkte<select value={startScore} onChange={e => setStartScore(+e.target.value)}>
@@ -89,14 +93,15 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
     if (!computerTurn || menuOpen || confirmation || settingsOpen) return
     const timer = window.setTimeout(() => {
       const next = playComputer(match, level)
-      setMatch(current => current === match ? next : current)
+      const updated=next.winnerIndex==null?next:{...next,ended:Date.now()}
+      setMatch(current => current === match ? updated : current)
     }, 1050)
     return () => window.clearTimeout(timer)
   }, [computerTurn, match, level, menuOpen, confirmation, settingsOpen])
 
-  function startMatch() { if (validSetup) setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }) }
-  function addVisit(darts, bust) { setMatch(current => recordVisit(current, darts, bust)) }
-  function restart() { setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }); setConfirmation(null); setMenuOpen(false) }
+  function startMatch() { if(!validSetup)return; setArchive([]);setStarted(Date.now()); setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }) }
+  function addVisit(darts,bust){const next=recordVisit(match,darts,bust);setMatch(next.winnerIndex==null?next:{...next,ended:Date.now()})}
+  function restart() { setArchive([]);setStarted(Date.now());setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }); setConfirmation(null); setMenuOpen(false) }
   function leaveMatch() {
     localStorage.removeItem('dq-x01:'+activeProfile?.id)
     window.dispatchEvent(new Event('dq-resume'))
@@ -185,7 +190,10 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
       <button className="standard-undo" type="button" disabled={computer ? !match.history.some(state => state.currentPlayerIndex === 0) : !match.history.length}
         onClick={() => setMatch(computer ? undoHumanDart : undoX01)}>↶ Letzte Aufnahme zurücknehmen</button>
     </section>}
-    {winner && <section className="standard-winner" aria-live="assertive"><span>🏆 {result.finished ? 'MATCH' : result.setWon ? 'SET' : 'LEG'} GEWONNEN</span><h2>{winner.name}</h2><strong>Letztes Leg · {winner.dartsThrown} Darts · {winner.visits} Aufnahmen</strong><p>Ø {playerAverage(winner).toFixed(1)} · Höchste Aufnahme {winner.highestVisit} · Checkout mit {winner.checkoutDarts} Dart(s)</p>{result.finished ? <button type="button" onClick={restart}>REVANCHE</button> : <button type="button" onClick={() => setMatch(nextLeg(match, result))}>{result.setWon ? 'NÄCHSTES SET' : 'NÄCHSTES LEG'}</button>}<button type="button" onClick={result.finished ? leaveMatch : () => setConfirmation("leave")}>ZUR MODUSAUSWAHL</button></section>}
+    {winner && <section className="standard-winner" aria-live="assertive"><span>🏆 {result.finished ? 'MATCH' : result.setWon ? 'SET' : 'LEG'} GEWONNEN</span><h2>{winner.name}</h2><strong>Letztes Leg · {winner.dartsThrown} Darts · {winner.visits} Aufnahmen</strong><p>Ø {playerAverage(winner).toFixed(1)} · Höchste Aufnahme {winner.highestVisit} · Checkout mit {winner.checkoutDarts} Dart(s)</p>{result.finished ? <><button type="button" onClick={()=>document.querySelector('.dq-report')?.scrollIntoView({block:'start'})}>AUSWERTUNG ANSEHEN</button><button type="button" onClick={restart}>REVANCHE</button></> : <button type="button" onClick={() => {setArchive(a=>[...a,completedLeg(match)]);setMatch(nextLeg(match, result))}}>{result.setWon ? 'NÄCHSTES SET' : 'NÄCHSTES LEG'}</button>}<button type="button" onClick={result.finished ? leaveMatch : () => setConfirmation("leave")}>ZUR MODUSAUSWAHL</button></section>}
+    {winner&&result.finished&&<MatchReport names={match.players.map(p=>p.name)} start={match.startScore}
+      sets={sets?result.sets:null} score={sets?null:result.legs} started={started} ended={match.ended}
+      partial={!started} legs={[...archive,completedLeg(match)]}/>}
     {menuOpen && <div className="standard-overlay"><section role="dialog" aria-modal="true" aria-labelledby="standard-menu-title"><h2 id="standard-menu-title">Spiel pausiert</h2><button autoFocus type="button" onClick={() => { setMenuOpen(false); window.setTimeout(() => menuButton.current?.focus(), 0) }}>WEITERSPIELEN</button><button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true) }}>EINSTELLUNGEN</button><button type="button" onClick={() => setConfirmation('restart')}>SPIEL NEU STARTEN</button><button className="danger" type="button" onClick={() => setConfirmation('leave')}>SPIEL VERLASSEN</button></section></div>}
     {confirmation && <div className="standard-overlay"><section role="alertdialog" aria-modal="true" aria-labelledby="standard-confirm-title"><h2 id="standard-confirm-title">{confirmation === 'restart' ? 'Spiel wirklich neu starten?' : 'Spiel wirklich verlassen?'}</h2><p>Der aktuelle Matchstand geht verloren.</p><button autoFocus type="button" onClick={() => setConfirmation(null)}>ABBRECHEN</button><button className="danger" type="button" onClick={confirmation === 'restart' ? restart : leaveMatch}>BESTÄTIGEN</button></section></div>}
   </main>

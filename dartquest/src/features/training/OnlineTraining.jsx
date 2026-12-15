@@ -1,3 +1,5 @@
+import CustomTrainingStatistics from './CustomTrainingStatistics'
+import CustomTrainingDetails from './CustomTrainingDetails'
 import RoomCampaign from './RoomCampaign'
 import {roomModes} from './roomModes'
 import {useSocial} from './useRoomInbox'
@@ -40,6 +42,22 @@ function Chat({room,send,pending}){
     </form>
   </details>
 }
+function TrainingReport({room,unit,storageKey,showCharts}){
+  let run
+  try{run=JSON.parse(localStorage.getItem(storageKey))}catch{ /* Team scores still come from the room. */ }
+  const lower=room.task.game==='around-the-clock'
+  const ranked=room.players.filter(p=>p.done).sort((a,b)=>lower?a.score-b.score:b.score-a.score)
+  return <section className="dq-training-report">
+    <h2>Trainingsauswertung</h2><p>{titleOf(room.task)}</p>
+    <div className="dq-final">{ranked.map(p=><div key={p.seat}>
+      <strong>{ranked.findIndex(r=>r.score===p.score)+1}. {p.name}</strong><b>{p.score} {unit}</b>
+    </div>)}</div>
+    {ranked.length<room.players.length&&<p>Zwischenstand · weitere Spieler trainieren noch.</p>}
+    <button className="ot-primary" onClick={showCharts}>Statistik &amp; Diagramme ansehen</button>
+    {run?.id===room.runId&&run.phase==='result'&&<><h3>Deine Auswertung</h3><CustomTrainingDetails run={run} showEntries/></>}
+  </section>
+}
+
 function Tools({room,unit,send,pending,back,error}){
  return <details className="ot-tools"><summary>Raum · {room.players.length}</summary>
   <div className="custom-training ot-room"><Lineup room={room} send={send} unit={unit}/>
@@ -51,6 +69,7 @@ function Tools({room,unit,send,pending,back,error}){
 }
 export default function OnlineTraining({activeProfile,onBack,friend,resumeRoom,initialRoom=null}) {
   const {saves}=useSocial()
+  const [charts,setCharts]=useState(null)
   const [planning,plan]=useState(false)
   const [inLevel,playLevel]=useState(true)
   const [duelOpen,setDuelOpen]=useState(false)
@@ -77,7 +96,7 @@ export default function OnlineTraining({activeProfile,onBack,friend,resumeRoom,i
   const group=room?{scores,unit,coop:room.task.coop,title:titleOf(room.task)+(room.task.coop?' · '+total+' ★':''),
     plan:!room.begins?room.plan?.slice(room.step,room.step+6).map((t,i)=>(room.step+i+1)+'. '+titleOf(t)):undefined,
     stage:room.winner?'Ziel erreicht':finished?'Ergebnis':room.begins?'Live':room.task.game==='lobby'?'Raum':'Bereitschaft'}:null
-  useHubGame(uid,room&&!duelOpen&&!playing&&(!room.begins||me.done||!inLevel)?{mode:'Online-Training',progress:group.title,group}:null)
+  useHubGame(uid,room&&charts!==room.round&&!duelOpen&&!playing&&(!room.begins||me.done||!inLevel)?{mode:'Online-Training',progress:group.title,group}:null)
 
   function send(action,extra={}) {
     const background=action==='sync'
@@ -154,6 +173,9 @@ export default function OnlineTraining({activeProfile,onBack,friend,resumeRoom,i
     return ()=>{cancelled=true;clearTimeout(timer)}
   },[room?.code,room?.round,duelOpen])
 
+  if(room&&charts===room.round&&me.done&&!room.task.goal)return <CustomTrainingStatistics
+    activeProfile={activeProfile} initialGame={room.task.game} initialMinutes={room.task.minutes||15}
+    initialFocusSize={room.task.focusSize??3} initialIncludeBull={Boolean(room.task.includeBull)} onBack={()=>setCharts(null)}/>
   if(planning&&room?.host&&!room.begins&&!room.duel)return <CustomTraining activeProfile={activeProfile} onBack={()=>plan(false)} planner={{
     room:true,plan:room.plan.map(t=>({...t,id:t.game})),pending,error,label:'TRAININGSPLAN TEILEN',submit:list=>send('plan',{plan:list})
   }}/>
@@ -187,7 +209,8 @@ export default function OnlineTraining({activeProfile,onBack,friend,resumeRoom,i
       <div className="ot-code"><input aria-label="Raumcode" placeholder="Code eingeben" maxLength={10} value={pin} onChange={e=>setPin(e.target.value.toUpperCase().replace(/[^0-9A-F]/g,''))}/>
       <button disabled={pending||pin.length!==10} onClick={()=>send('join')}>Beitreten</button></div></section>
       <button onClick={()=>setArchive(true)}>X01 · Meine Duelle und Einladungen</button></>:
-      <><section><div className="ot-code"><strong>{room.code}</strong><button onClick={async()=>{try{await navigator.clipboard.writeText(room.code);setCopied(true)}catch{setError('Bitte den Raumcode manuell kopieren.')}}}>{copied?'Kopiert':'Code kopieren'}</button></div>
+      <>{room.begins&&me.done&&!room.task.goal&&!room.duel&&<TrainingReport showCharts={()=>setCharts(room.round)} room={room} unit={unit} storageKey={key+':'+room.runId}/>}
+      <section><div className="ot-code"><strong>{room.code}</strong><button onClick={async()=>{try{await navigator.clipboard.writeText(room.code);setCopied(true)}catch{setError('Bitte den Raumcode manuell kopieren.')}}}>{copied?'Kopiert':'Code kopieren'}</button></div>
       <h2>{room.duel?'X01-Duell':lobby?'Spieler · '+room.players.length+' / 4':titleOf(room.task)}</h2>
       <Lineup room={room} send={send} unit={unit}/>
       {room.plan?.length>0&&<ol className="ot-list">{room.plan.map((t,i)=><li className={room.step===i?'ot-green':''} key={i}>{titleOf(t)}{i<room.step?' ✓':''}</li>)}</ol>}

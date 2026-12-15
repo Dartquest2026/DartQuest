@@ -1,0 +1,18 @@
+.dq-report{color:#f1f7fa;padding:12px 0 24px;font-variant-numeric:tabular-nums;min-width:0}
+.dq-report h2{font-size:1.35em;margin:0 0 14px}
+.dq-report h3{margin:18px 0 8px;font-size:1.05em}
+.dq-report p{font-size:.87em;color:#aac0ca;line-height:1.5}
+.dq-final{display:grid;gap:4px}
+.dq-final>div{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#192934;border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.dq-final b,.dq-report .won{color:#6af0ac;font-weight:800;white-space:nowrap}
+.dq-table-scroll{overflow:auto;border-radius:12px;border:1px solid #293845}
+.dq-report table{width:100%;border-spacing:0;font-size:clamp(12px,2.7vw,18px)}
+.dq-report :is(th,td){padding:clamp(6px,1.3vw,14px);background:#141d26;text-align:center;white-space:nowrap;border-bottom:1px solid #243340}
+.dq-report th:first-child{text-align:left;white-space:normal;min-width:78px;max-width:28vw;overflow-wrap:anywhere;position:sticky;left:0}
+.dq-report thead th{background:#193b35;color:#99f2c8}
+.dq-report u{text-underline-offset:4px}
+.app-shell>.dq-end{overflow:auto;background:#0b1118;color:white}
+.dq-end>button{padding:12px 16px;border:0;border-radius:12px;background:#193b35;color:#99f2c8;font-weight:700}
+.dq-end>h1{font-size:1.4em;overflow-wrap:anywhere}
+
+.standard-game .dq-report{scroll-margin-top:100px}

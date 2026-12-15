@@ -1,0 +1,73 @@
+.ot-room .dq-training-report{border-color:#42e69588}
+.ot-room .dq-training-report h3{margin:18px 0 8px}
+@media(min-width:560px){
+  .app-shell:has(> :is(.standard-game,.dq-match,.dq-end,.custom-training,.rival-game,.settings-screen,.home-screen)){
+    max-width:1100px;
+    --tablet-type:clamp(17px,2.4vmin,25px);
+    --touch:clamp(48px,5.25dvh,78px);
+  }
+  .app-shell>:is(.standard-game,.dq-match,.dq-end,.custom-training,.rival-game){
+    max-width:none;scrollbar-gutter:auto;
+    padding-inline:clamp(14px,2.6vw,32px);font-size:var(--tablet-type);
+  }
+  .app-shell .bottom-nav button{font-size:clamp(13px,1.9vmin,18px)}
+  .app-shell .bottom-nav svg{width:clamp(24px,3.8vmin,36px);height:auto}
+  .app-shell .standard-game :is(input,select,.standard-primary){min-height:var(--touch);font-size:1em}
+  .app-shell .standard-game label{font-size:.92em;margin:clamp(9px,1.15dvh,20px) 0}
+  .app-shell .standard-game .standard-panel{padding:clamp(16px,2.7vmin,32px)}
+  .app-shell .standard-game .standard-scoreboard{grid-template-columns:repeat(auto-fit,minmax(min(40%,230px),1fr))}
+  .app-shell .standard-scoreboard article{text-align:center;min-width:0}
+  .app-shell .standard-scoreboard small{font-size:.84em}
+  .app-shell .standard-scoreboard strong,.app-shell .rival-game .rival-scoreboard article>strong{font-size:clamp(48px,10vmin,108px);line-height:1.04}
+  .app-shell .rival-game .rival-scoreboard{grid-template-columns:minmax(0,1fr) clamp(104px,17vw,184px) minmax(0,1fr)}
+  .app-shell .rival-scoreboard article>span,.app-shell .rival-game .rival-scoreboard article .rival-player-average,.app-shell .rival-scoreboard article .dq-first,.app-shell .rival-game .rival-legs small{font-size:var(--tablet-type)}
+  .app-shell .rival-game .rival-legs strong,.app-shell .standard-game h1,.app-shell .rival-game>header h1{font-size:clamp(24px,4vmin,46px)}
+  .app-shell .rival-game>header span,.app-shell .standard-game>header span,.app-shell .rival-game header .rival-header-actions>button{font-size:clamp(13px,1.9vmin,18px)}
+  .app-shell .rival-game>header button,.app-shell .standard-game>header button{min-width:var(--touch);height:var(--touch)}
+  .app-shell .dq-match .dq-turn{font-size:1.1em;padding:10px 16px}
+  .app-shell .dq-match .rival-history :is(header,div){min-height:clamp(32px,4.2dvh,60px);font-size:var(--tablet-type)}
+  .app-shell .dq-match .rival-history :is(span,b,strong){font-size:inherit}
+  .app-shell .dq-match .score-keypad.is-fill{flex-basis:clamp(310px,46dvh,690px)}
+  .app-shell :is(.rival-game,.quick-entry) .score-keypad.is-fill button{font-size:clamp(20px,3.45vmin,40px);border-radius:14px}
+  .app-shell .score-keypad.is-fill .score-display{font-size:clamp(24px,4vmin,48px)}
+  .app-shell .quick-entry .score-keypad button{min-height:clamp(44px,6.45dvh,96px)}
+  .app-shell .quick-entry .score-display{height:clamp(46px,6.5dvh,98px)}
+  .app-shell .ot-room>section{max-width:none}
+  .app-shell .ot-room :is(p,button,select,input),.app-shell .ot-board :is(span,strong),.app-shell .custom-result p{font-size:var(--tablet-type)}
+  .app-shell .ot-room button{min-height:48px}
+}
+@media(min-width:850px) and (max-aspect-ratio:3/4) {
+ .app-shell .dq-match .score-keypad.is-fill{flex-basis:47dvh}
+}
+@media(min-width:850px) and (min-aspect-ratio:5/4){
+  .app-shell>.rival-game.dq-match{display:grid;grid-template-columns:1fr 1.05fr;grid-template-rows:auto auto auto minmax(100px,1fr);gap:10px 18px}
+  .app-shell .dq-match>header{grid-column:1/-1}
+  .app-shell .dq-match>.score-keypad.is-fill{grid-column:2;grid-row:2/5;height:100%;margin:0}
+  .app-shell .dq-match>.rival-scoreboard,.app-shell .dq-match>.rival-history,.app-shell .dq-match>.dq-turn{grid-column:1}
+  .app-shell .dq-match .rival-scoreboard article>strong{font-size:clamp(42px,6vw,72px)}
+  .app-shell .dq-match .rival-scoreboard{grid-template-columns:minmax(0,1fr) 90px minmax(0,1fr)}
+  .app-shell .dq-match .rival-history :is(header,div){font-size:16px}
+  .app-shell .dq-match .rival-scoreboard article .dq-first{font-size:14px}
+}
+
+@media(min-width:850px) and (min-aspect-ratio:5/4){
+  .app-shell>.standard-game:has(>.quick-entry){
+    display:grid;grid-template-columns:1fr 1.05fr;grid-template-rows:auto auto 1fr;gap:12px 20px;
+  }
+  .app-shell .standard-game:has(>.quick-entry)>header{grid-column:1/-1}
+  .app-shell .standard-game>.quick-entry{grid-column:2;grid-row:2/4;min-width:0}
+  .app-shell .standard-game>.standard-scoreboard{grid-template-columns:repeat(auto-fit,minmax(min(40%,180px),1fr))}
+  .app-shell .standard-scoreboard strong{font-size:clamp(44px,6vw,78px)}
+  .app-shell .standard-game>.quick-entry .score-keypad button{min-height:clamp(38px,7.4dvh,94px)}
+  .app-shell .standard-game>.quick-entry .score-display{height:clamp(42px,7.4dvh,98px)}
+  .app-shell .standard-game>.quick-entry .score-keypad.is-fill{height:auto}
+  .app-shell .standard-game.setup>.standard-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 24px;align-items:end}
+  .app-shell .standard-game.setup>.standard-panel>:is(.standard-name-list,p,details,section){grid-column:1/-1}
+  .app-shell .standard-game.setup .standard-name-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-shell .standard-game.setup .standard-panel label{margin:4px 0}
+  .app-shell .standard-game.setup .standard-panel input{min-width:0}
+}
+@media(min-width:600px) and (min-height:1080px) and (orientation:portrait){
+  .app-shell .quick-entry .score-keypad button{min-height:7.45dvh}
+  .app-shell .quick-entry .standard-undo{font-size:.92em;min-height:5dvh}
+}

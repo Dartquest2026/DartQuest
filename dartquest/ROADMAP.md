@@ -44,6 +44,13 @@ Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläg
 | In Entwicklung | Durchgängige Gestaltung, exakter Wiedereinstieg in allen Kampagnen und lokalen Mehrspielertrainings, Tests mit physisch getrennten Geräten und iOS-PWA. |
 | Geplant | Checkout-Quote erst nach Erfassung realer Doppelversuche. Serverseitige Rücknahme bestätigter Online-Aufnahmen benötigt ein abgestimmtes Verfahren. |
 
+## Phase 1 · Tabletansicht und Auswertung
+
+- **Getestet** · X01-Vorschau auf 320, 390, 600, 800, 1024 und 1280 Pixel Breite. Darstellung folgt dem verfügbaren Fenster. Physischer Vereinstest steht aus.
+- **Getestet** · Online-Match mit mehreren Legs und zwei Spielerrollen im Datenbanktest. Verlauf ab Spielstart für neu angenommene Duelle. Keine rückwirkende Rekonstruktion fehlender Aufnahmen.
+- **Implementiert** · Lokale und Online-Auswertung mit exklusiven Punktebereichen, gewichteten Averages, Darts, Rest und Checkout je Leg. First-N berücksichtigt je Leg die vollständigen Aufnahmen innerhalb der Grenze. Ein Break bedeutet, dass der Gewinner das Leg nicht begonnen hat.
+- **Getestet** · Rangfolge im Trainingsraum und Einstieg in die persönlichen Diagramme. Die ausführliche Einzelbilanz im Raum stammt vom Gerät der eigenen Teilnahme. Der Vergleich gilt für die aktuelle Übung.
+
 ## Arbeitspakete
 
 Statusfolge je Eintrag: Geplant → In Entwicklung → Implementiert → Getestet → Abgeschlossen. Die Detailaufgaben beschreiben das Ziel des Updates, auch wenn bereits Teilfunktionen existieren. Abschnitt 20 enthält die Reihenfolge. Die Werte sind Vorschläge.

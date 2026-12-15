@@ -1,3 +1,4 @@
+import MatchReport from './MatchReport'
 import {useEffect,useRef} from 'react'
 import {getCheckoutAdvice} from '../checkout/checkoutGuide'
 import DartInput from './DartInput'
@@ -21,6 +22,14 @@ export default function OnlineMatch({game,me,busy,offline,error,back,close,onVis
   const score=game.scores[turn]
   const route=score>1&&score<=170?getCheckoutAdvice(score,3-game.visit.length).routes[0]:null
   useEffect(()=>{history.current.scrollTop=history.current.scrollHeight},[game.revision])
+  if(finished)return <main className="dq-end">
+    <button onClick={back}>‹ Zurück</button>
+    <h1>{game.names[turn]} gewinnt!</h1>
+    <MatchReport names={game.names} start={game.points} sets={game.sets_needed?game.sets:null}
+      score={!game.sets_needed?game.legs:null} started={game.match_started} ended={game.changed}
+      partial={!game.match_started} legs={[...(game.previous_legs??[]),{starter:game.starter-1,winner:turn,visits:game.leg_log}]}/>
+    <button onClick={back}>Zurück</button>
+  </main>
   function card(k){
     const i=order[k],p=players[k]
     return <article className={turn===i?'active':''}><span>{game.names[i]}</span><strong>{game.scores[i]}</strong>
