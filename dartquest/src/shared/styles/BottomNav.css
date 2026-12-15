@@ -87,3 +87,13 @@
     line-height: 1.2;
   }
 }
+
+.bottom-nav{background:#101820;border-top:1px solid #25313c;padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
+.bottom-nav button{flex:1;min-width:0;width:auto;font-size:clamp(10px,2.85vw,12px);gap:3px;white-space:nowrap;min-height:48px;justify-content:center;padding:0}
+.bottom-nav button:last-child{flex:1.35}
+.bottom-nav button:last-child:not(:disabled){color:#72edaf;background:#18332e;border-radius:14px}
+.bottom-nav button:disabled{opacity:.55;cursor:default}
+.home-options-grid .dq-friends{grid-column:1/-1;min-height:44px;height:auto;padding:10px}
+.app-shell{--dq-bg:#0b1118;--dq-surface:#141d26;--dq-line:#293845;--dq-accent:#72edaf}
+.app-shell :is(.settings-screen,.home-screen,.ot-room,.standard-game){background-color:var(--dq-bg)}
+.app-shell :is(.settings-list,.standard-panel,.home-settings-card){background-color:var(--dq-surface);border-color:var(--dq-line)}

@@ -2,7 +2,8 @@ import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { searchProfiles } from '../community/communityStorage'
-import DartInput from './DartInput'
+import OnlineMatch from './OnlineMatch'
+import {legStats} from './onlineStats'
 
 const table = () => supabase.from('quick_duels')
 
@@ -52,7 +53,7 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
   useHubGame(profile?.id, game && ['playing', 'finished'].includes(game.status) ? {
     mode: 'Online ' + game.points, start: game.points, active: game.turn_no - 1,
     target: game.legs_needed, sets: game.sets_needed, finished: game.status === 'finished',
-    players: game.names.map((name, i) => ({ name, score: game.scores[i], legs: game.legs[i], sets: game.sets[i] })),
+    players: game.names.map((name, i) => ({ name, avg:legStats(game,i).avg, count:legStats(game,i).darts, score: game.scores[i], legs: game.legs[i], sets: game.sets[i] })),
   } : null)
   const uid = profile?.id
 
@@ -83,7 +84,10 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
     try {
       const { data, error } = await request.select().single()
       if (error) throw error
-      setRows(prev => [data, ...prev.filter(r => r.id !== data.id)])
+      setRows(prev => {
+        if(prev.some(r=>r.id===data.id&&r.revision>data.revision))return prev
+        return [data, ...prev.filter(r => r.id !== data.id)]
+      })
       if(roomDuel && data.status==='closed')back()
       else select(data.status === 'closed' ? null : data.id)
     } catch {
@@ -98,6 +102,16 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
   const turn = game?.turn_no - 1
   const playing = game?.status === 'playing'
   const waiting = game?.status === 'waiting'
+  useEffect(()=>{
+    if(game?.status)window.dispatchEvent(new Event('dq-resume'))
+  },[game?.status])
+  if(playing||game?.status==='finished')return <OnlineMatch {...{game,me,busy,offline,error}}
+    back={()=>roomDuel?back():select(null)}
+    close={()=>{if(window.confirm('Duell für beide beenden?'))act(game,'close')}}
+    onVisit={darts=>send(supabase.rpc('quick_visit',{
+      duel_id:game.id,expected_revision:game.revision,
+      throws_in_visit:darts.map(dart=>dart.segment+':'+dart.multiplier)
+    }))}/>
   return <main className="standard-game">
     <header><button aria-label="Zurück" disabled={busy} onClick={() => {
       setError('')
@@ -130,20 +144,10 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
         </article>)}</section>
       <p className="standard-live" aria-live="polite">
         {waiting && (me === 0 ? 'Warte auf Annahme …' : 'Du wurdest eingeladen.')}
-        {playing && (turn === me ? 'Du bist am Zug' : game.names[turn] + ' ist am Zug')}
-        {game.status === 'finished' && game.names[turn] + ' gewinnt das Match!'}
         {game.status === 'closed' && 'Duell geschlossen'}
       </p>
       {game.last_play.includes("gewinnt das Set") && <p>{game.last_play}</p>}
       {waiting && me === 1 && <button className="standard-primary" disabled={busy} onClick={() => act(game,'accept')}>Annehmen</button>}
-      {playing && turn === me && <section className="quick-entry">
-        <DartInput key={game.revision} score={game.scores[turn]} available={3 - game.visit.length}
-          disabled={busy || offline} onVisit={darts => send(supabase.rpc('quick_visit', {
-            duel_id: game.id, expected_revision: game.revision,
-            throws_in_visit: darts.map(dart => dart.segment + ':' + dart.multiplier),
-          }))} />
-        <small>Online wird die bestätigte Aufnahme verbindlich gesendet.</small>
-      </section>}
       {(playing || waiting) && <button className="standard-primary" disabled={busy} onClick={() => {
         if (!playing || window.confirm('Duell für beide beenden?')) act(game, 'close')
       }}>{playing ? 'Duell abbrechen' : me ? 'Ablehnen' : 'Einladung zurückziehen'}</button>}

@@ -1,3 +1,5 @@
+import {useResume} from '../features/standardGames/useResume'
+import {Resume} from '../features/standardGames/Resume'
 import { SocialContext, useSocialSession } from '../features/training/useRoomInbox'
 import Incoming from '../features/training/Incoming'
 import OnlineTraining from '../features/training/OnlineTraining'
@@ -125,6 +127,7 @@ function App() {
   const [activePage, setActivePage] =
     useState('home')
   useHubIdle(activeProfile?.id, activePage)
+  const resumeChoices=useResume(activeProfile?.id,activePage)
   const social=useSocialSession(activeProfile?.id)
   const [invited,setInvited]=useState(null)
 
@@ -459,6 +462,9 @@ function App() {
         <OnlineDuel key={invited.duel} roomDuel={invited.duel} profile={activeProfile} back={()=>setActivePage('home')}/>:
         <OnlineTraining key={invited.room.code} initialRoom={invited.room} activeProfile={activeProfile} onBack={()=>setActivePage('home')}/>)}
 
+      {activePage==='training'&&<CustomTraining key={activeProfile.id} activeProfile={activeProfile} onBack={()=>setActivePage('home')}/>}
+      {activePage==='online'&&<OnlineTraining key={activeProfile.id} activeProfile={activeProfile} onBack={()=>setActivePage('home')}/>}
+      {activePage==='resume'&&<Resume key={activeProfile.id} profile={activeProfile} choices={resumeChoices} back={()=>setActivePage('home')}/>}
       {/* HOME */}
 
       {activePage === 'home' && (
@@ -476,6 +482,7 @@ function App() {
           onOpenMultiplayer={
             openMultiplayer
           }
+          onCommunity={()=>navigateToRoot("community")} pending={pendingRequests.length}
           onOpenProfile={() => setActivePage('profile')}
           onOpenSettings={() => setActivePage('settings')}
           onSpendCoins={applyCoinPurchase}
@@ -722,7 +729,7 @@ function App() {
 
       {/* NAVIGATION */}
 
-      <BottomNav
+      <BottomNav canResume={resumeChoices.length>0}
         activePage={
           activePage
         }

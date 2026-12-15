@@ -1,3 +1,4 @@
+import {getCheckoutAdvice} from '../checkout/checkoutGuide'
 import { useHubGame } from '../training/obsProfileSession'
 import { recordVisit } from './visit'
 import { levels, playComputer, undoHumanDart } from './computer'
@@ -8,15 +9,16 @@ import Settings from '../settings/Settings'
 import { seriesResult, nextLeg, createX01Match, playerAverage, undoX01 } from './x01Engine'
 import './StandardGame.css'
 
-function StandardGame({ quick = false, onlineOnly = false, localOnly = false, initialPlayers = ['Spieler 1'], activeProfile, onBack }) {
-  const [roster, setNames] = useState(() => quick && !localOnly
+function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = false, initialPlayers = ['Spieler 1'], activeProfile, onBack }) {
+  const [saveError,setSaveError]=useState(false)
+  const [roster, setNames] = useState(() => resume?.roster ?? (quick && !localOnly
     ? [initialPlayers[0], 'Spieler 2', 'Spieler 3', 'Spieler 4']
-    : initialPlayers.map(String))
-  const [count, setCount] = useState(initialPlayers.length)
-  const [startScore, setStartScore] = useState(501)
-  const [accounts, setAccounts] = useState({})
-  const [againstPC, setAgainstPC] = useState(false)
-  const [difficulty, setDifficulty] = useState(0)
+    : initialPlayers.map(String)))
+  const [count, setCount] = useState(resume?.count ?? initialPlayers.length)
+  const [startScore, setStartScore] = useState(resume?.startScore ?? 501)
+  const [accounts, setAccounts] = useState(resume?.accounts ?? {})
+  const [againstPC, setAgainstPC] = useState(resume?.againstPC ?? false)
+  const [difficulty, setDifficulty] = useState(resume?.difficulty ?? 0)
   const computer = quick && count === 1 && againstPC
   const level = levels[difficulty]
   const localNames = roster.slice(0, count).map((name, i) => accounts[i]?.name ?? name)
@@ -29,10 +31,10 @@ function StandardGame({ quick = false, onlineOnly = false, localOnly = false, in
     setCount(next)
     if (startPlayerIndex >= next) setStartPlayerIndex(0)
   }
-  const [startPlayerIndex, setStartPlayerIndex] = useState(0)
-  const [match, setMatch] = useState(null)
-  const [legs, setLegs] = useState(3)
-  const [sets, setSets] = useState(0)
+  const [startPlayerIndex, setStartPlayerIndex] = useState(resume?.startPlayerIndex ?? 0)
+  const [match, setMatch] = useState(resume?.match ?? null)
+  const [legs, setLegs] = useState(resume?.legs ?? 3)
+  const [sets, setSets] = useState(resume?.sets ?? 0)
   const liveResult = match?.winnerIndex == null ? match : seriesResult(match, legs, sets)
   useHubGame(activeProfile?.id, match ? {
     mode: String(match.startScore), target: legs, sets, finished: Boolean(liveResult.finished),
@@ -42,6 +44,15 @@ function StandardGame({ quick = false, onlineOnly = false, localOnly = false, in
       legs: liveResult.legs[index], sets: liveResult.sets[index],
     })),
   } : null)
+  useEffect(()=>{
+    if(!match||!activeProfile?.id)return
+    try{
+      const key='dq-x01:'+activeProfile.id
+      if(liveResult.finished)localStorage.removeItem(key)
+      else localStorage.setItem(key,JSON.stringify({match,roster,count,startScore,accounts,againstPC,difficulty,startPlayerIndex,legs,sets,quick,localOnly}))
+      window.dispatchEvent(new Event('dq-resume'))
+    }catch{queueMicrotask(()=>setSaveError(true))}
+  },[match,activeProfile?.id,liveResult?.finished,roster,count,startScore,accounts,againstPC,difficulty,startPlayerIndex,legs,sets,quick,localOnly])
   const [online, setOnline] = useState(false)
   const rules = <>
     <label>Startpunkte<select value={startScore} onChange={e => setStartScore(+e.target.value)}>
@@ -87,6 +98,8 @@ function StandardGame({ quick = false, onlineOnly = false, localOnly = false, in
   function addVisit(darts, bust) { setMatch(current => recordVisit(current, darts, bust)) }
   function restart() { setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }); setConfirmation(null); setMenuOpen(false) }
   function leaveMatch() {
+    localStorage.removeItem('dq-x01:'+activeProfile?.id)
+    window.dispatchEvent(new Event('dq-resume'))
     setMatch(null)
     setConfirmation(null)
     setMenuOpen(false)
@@ -159,12 +172,14 @@ function StandardGame({ quick = false, onlineOnly = false, localOnly = false, in
   </main>
 
   const currentPlayer = match.players[match.currentPlayerIndex]
+  const route=currentPlayer.score>1&&currentPlayer.score<=170?getCheckoutAdvice(currentPlayer.score,3).routes[0]:null
   const winner = match.winnerIndex == null ? null : match.players[match.winnerIndex]
   const result = winner && seriesResult(match, legs, sets)
   return <main className="standard-game">
     <header><button ref={menuButton} type="button" onClick={() => setMenuOpen(true)} aria-label="Pausenmenü öffnen">☰</button><div><span>{match.startScore} · DOUBLE OUT</span><h1>{winner ? (result.finished ? 'Match beendet' : result.setWon ? 'Set beendet' : 'Leg beendet') : `${currentPlayer.name} ist am Zug`}</h1></div></header>
     <section className="standard-scoreboard" aria-label="Punktestände">{match.players.map((player, index) => <article key={player.id} className={index === match.currentPlayerIndex ? 'active' : ''}><span>{player.name}</span><strong>{player.score}</strong><small>Legs {(result || match).legs[index]}/{legs} {sets > 0 && <>· Sets {(result || match).sets[index]}/{sets}</>}</small><small>{player.dartsThrown} Darts · Ø {playerAverage(player).toFixed(1)}</small></article>)}</section>
-    <p className="standard-live" aria-live="polite">{match.notice}</p>
+    {saveError&&<p role="alert">Gerätespeicher nicht verfügbar. Spiel kann nicht gesichert werden.</p>}
+    <p className="standard-live" aria-live="polite">{match.notice}{!winner&&route&&<strong style={{display:"block",color:"#72edaf"}}>{route.map(d=>d.notation).join(" → ")}</strong>}</p>
     {!winner && <section className="quick-entry">
       {computerTurn ? <p className="standard-live">PC wirft … {match.currentVisit.map(dart => dart.label).join(" · ")}</p> : <DartInput key={match.history.length} score={currentPlayer.score} onVisit={addVisit} />}
       <button className="standard-undo" type="button" disabled={computer ? !match.history.some(state => state.currentPlayerIndex === 0) : !match.history.length}

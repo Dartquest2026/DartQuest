@@ -58,3 +58,15 @@
 .dq-notify p{color:#c4d2de}
 .dq-top button,.dq-notify button{border:0;width:100%;margin-top:7px;min-height:44px;background:#263a49;border-radius:12px;color:#fff;font-weight:700}
 .dq-notify button:first-of-type{background:#8be8b7;color:#10231b}
+
+.ot-tools[open]{max-height:85dvh;overflow:auto}
+.ot-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(42%,130px),1fr));gap:4px;padding-block:2px}
+.ot-board>div{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;gap:4px}
+.ot-board strong{white-space:nowrap;font-size:13px}
+.ot-board span{min-width:0}
+
+.app-shell>details.ot-tools{padding:0;scrollbar-gutter:auto}
+.app-shell>details.ot-tools:not([open]){position:static;transform:none;width:100%;flex:0 0 32px;overflow:hidden;border-radius:0;border:0;border-top:1px solid #293845;background:#141d26}
+.app-shell>details.ot-tools[open]{width:min(94vw,480px)}
+.app-shell>details.ot-tools>summary{list-style:none;padding:7px;min-height:31px}
+.app-shell:has(>details.ot-tools)>.ot-live{min-height:0;flex:1 1 0}

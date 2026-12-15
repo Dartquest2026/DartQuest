@@ -32,6 +32,18 @@ Jede Phase benötigt einen Sicherungspunkt, additive Migrationen mit RLS und min
 
 Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläge. Weitere Entscheidungen betreffen Zustimmung bei Online-Undo, genaue Erfassung von Doppelversuchen bei Summeneingabe, private Raum-Sichtbarkeit, Abbruchwertung, Turnierfristen, Bombenfeldregeln, Belohnungsgrenzen, Kameraauflösung und Lizenzen.
 
+## Phase 1 · Lieferstand 1
+
+| Status | Ergebnis |
+|---|---|
+| Abgeschlossen | Git-Sicherung des Ausgangscommits, Modul- und Schemaübersicht, Roadmap |
+| Getestet | Online-X01 mit lokaler Perspektive links, fester Tastatur beim Zugwechsel, Leg- und First-9-Average, Rest, Darts, Legs, Sets und Checkoutweg. Fehlende Altdaten bleiben leer. |
+| Getestet | SQL-Transaktion mit zwei Spielerrollen für Bust, veraltete Revision und Checkout in zwei Darts. Keine dauerhaften Testpartien. |
+| Getestet | Edge-Vorschau mit Beispieldaten, X01 von 320×568 bis 1366×800, sieben Trainings und fünf Kampagnenansichten bei 390×844, Vollbild ein und aus. Lokale X01-Aufnahme nach Neuladen der Komponente wiederhergestellt. |
+| Implementiert | Vier Ziele in der unteren Navigation. Community über Start, Profil über Spielerkarte, Kampagnen über Lokal. Fortsetzen zeigt lokale X01-Partie je Profil auf diesem Gerät, lokales Einzeltraining, aktives Online-Duell und zuletzt gespeicherten Raum. Der Server prüft den Raum beim Öffnen. |
+| In Entwicklung | Durchgängige Gestaltung, exakter Wiedereinstieg in allen Kampagnen und lokalen Mehrspielertrainings, Tests mit physisch getrennten Geräten und iOS-PWA. |
+| Geplant | Checkout-Quote erst nach Erfassung realer Doppelversuche. Serverseitige Rücknahme bestätigter Online-Aufnahmen benötigt ein abgestimmtes Verfahren. |
+
 ## Arbeitspakete
 
 Statusfolge je Eintrag: Geplant → In Entwicklung → Implementiert → Getestet → Abgeschlossen. Die Detailaufgaben beschreiben das Ziel des Updates, auch wenn bereits Teilfunktionen existieren. Abschnitt 20 enthält die Reihenfolge. Die Werte sind Vorschläge.
@@ -87,7 +99,7 @@ Alle Seiten sollen optisch wie aus einem Guss wirken.
 - **Geplant** · Startseite
 - **Geplant** · Trainingsbereich
 - **Geplant** · Spielmodus-Auswahl
-- **Geplant** · X01-Spielansicht
+- **In Entwicklung** · X01-Spielansicht
 - **Geplant** · Online-Bereich
 - **Geplant** · Lobbys
 - **Geplant** · Chat
@@ -108,10 +120,10 @@ Die vier vorhandenen Navigationsbuttons sollen optisch und funktional überarbei
 
 Als neue Navigation ist vorgesehen:
 
-- **Geplant** · Start
-- **Geplant** · Training
-- **Geplant** · Online
-- **Geplant** · Spiel fortsetzen
+- **Implementiert** · Start
+- **Implementiert** · Training
+- **Implementiert** · Online
+- **Implementiert** · Spiel fortsetzen
 
 Der bisherige Kampagnen-Button soll aus der unteren Navigation entfernt werden. Die Kampagnen selbst bleiben vollständig erhalten und müssen weiterhin über einen sinnvollen Bereich erreichbar sein.
 
@@ -145,10 +157,10 @@ Ergänze einen Button für den Vollbildmodus.
 
 Funktionen:
 
-- **Geplant** · Vollbild aktivieren
-- **Geplant** · Vollbild deaktivieren
-- **Geplant** · Aktuellen Status anzeigen
-- **Geplant** · Einstellung nach Möglichkeit speichern
+- **Getestet** · Vollbild aktivieren
+- **Getestet** · Vollbild deaktivieren
+- **Getestet** · Aktuellen Status anzeigen
+- **Implementiert** · Einstellung nach Möglichkeit speichern
 - **Geplant** · Kompatibilität mit Desktop, Tablet, Smartphone und PWA berücksichtigen
 
 Falls ein Browser den Vollbildmodus technisch nicht unterstützt, soll eine sinnvolle Alternative oder ein entsprechender Hinweis angezeigt werden.

@@ -49,7 +49,7 @@ function Tools({room,unit,send,pending,back,error}){
   </div>
  </details>
 }
-export default function OnlineTraining({activeProfile,onBack,friend,initialRoom=null}) {
+export default function OnlineTraining({activeProfile,onBack,friend,resumeRoom,initialRoom=null}) {
   const {saves}=useSocial()
   const [planning,plan]=useState(false)
   const [inLevel,playLevel]=useState(true)
@@ -95,17 +95,17 @@ export default function OnlineTraining({activeProfile,onBack,friend,initialRoom=
       }).abortSignal(AbortSignal.timeout(8000))
       if(err){
         if(extra.resume && /Keine Teilnahme|Raum nicht gefunden/.test(err.message)) {
-          localStorage.removeItem(key);setLastRoom('')
+          localStorage.removeItem(key);setLastRoom('');window.dispatchEvent(new Event('dq-resume'))
         }
         if(background && /Keine Teilnahme|Raum nicht gefunden/.test(err.message)) {
-          live.current=null;result.current=null;setRoom(null);setStarted('');localStorage.removeItem(key);setLastRoom('')
+          live.current=null;result.current=null;setRoom(null);setStarted('');localStorage.removeItem(key);setLastRoom('');window.dispatchEvent(new Event('dq-resume'))
           setError('Der Raum ist abgelaufen oder du bist nicht mehr dabei.')
           return
         }
         throw new Error(err.message)
       }
       if(action==='leave'){
-        localStorage.removeItem(key);setLastRoom('')
+        localStorage.removeItem(key);setLastRoom('');window.dispatchEvent(new Event('dq-resume'))
         if(previous)localStorage.removeItem(key+':'+previous.runId)
         result.current=null;live.current=null;setRoom(null);setPin('');setStarted('');setCopied(false)
         return
@@ -121,10 +121,12 @@ export default function OnlineTraining({activeProfile,onBack,friend,initialRoom=
       if(data.begins&&!previous?.begins){
         const offset=Date.parse(data.serverTime)-(before+Date.now())/2
         setStart(Date.parse(data.begins)-offset)
+        if(Date.parse(data.begins)<=Date.parse(data.serverTime))setStarted(data.round)
       }
       live.current=data
       localStorage.setItem(key,data.code);setLastRoom(data.code)
       setRoom(data)
+      if(!previous)window.dispatchEvent(new Event("dq-resume"))
       if(!background&&['open','configure','next','accept','join','syncRoom'].includes(action))document.querySelector('.ot-room')?.scrollTo(0,0)
       if(background)setError(e=>e.startsWith('Verbindung')?'':e)
       return true
@@ -135,6 +137,11 @@ export default function OnlineTraining({activeProfile,onBack,friend,initialRoom=
     requests.current=job
     return job
   }
+  const resumed=useRef(false)
+  const resumeLast=useEffectEvent(()=>send('syncRoom',{resume:true}))
+  useEffect(()=>{
+    if(resumeRoom&&!resumed.current){resumed.current=true;resumeLast()}
+  },[resumeRoom])
   const sync=useEffectEvent(()=>send('sync'))
   useEffect(()=>{
     if(!room?.code||duelOpen)return

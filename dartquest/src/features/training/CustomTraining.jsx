@@ -35,7 +35,7 @@ function Clock({ run, seconds, onPause }) {
   </div></>
 }
 
-export default function CustomTraining({ activeProfile, onBack, online, planner, freeTraining = false }) {
+export default function CustomTraining({ activeProfile, onBack, online, planner, resumeSaved, freeTraining = false }) {
   const userId = activeProfile?.id
   const [metronome,setMetronome]=useState(false)
   const [trainingName, setTrainingName] = useState('')
@@ -46,7 +46,7 @@ export default function CustomTraining({ activeProfile, onBack, online, planner,
   const [selectedFavoriteDouble, setSelectedFavoriteDouble] = useState(16)
   const [includeBull, setIncludeBull] = useState(false)
   const [focusSize,setFocusSize] = useState(3)
-  const [run, setRun] = useState(()=>online?onlineRun(online):null), [savedRun, setSavedRun] = useState(() => planner?null:loadCustomRun(userId))
+  const [run, setRun] = useState(()=>online?onlineRun(online):resumeSaved?loadCustomRun(userId):null), [savedRun, setSavedRun] = useState(() => planner?null:loadCustomRun(userId))
   const [now, setNow] = useState(()=>Date.now()), [statsGame, setStatsGame] = useState(null)
   const [history, setHistory] = useState(() => localCustomHistory(userId))
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [retry, setRetry] = useState(0), [leave, setLeave] = useState(false)
@@ -61,6 +61,9 @@ export default function CustomTraining({ activeProfile, onBack, online, planner,
   const finalHits = bullsFinalHits(run)
   const current = run ? summary(run) : null
   const game = CUSTOM_GAMES.find(g => g.id === run?.game)
+  const isLocalTraining=!online
+  const currentRunId=run?.id
+  useEffect(()=>{if(isLocalTraining)window.dispatchEvent(new Event('dq-resume'))},[currentRunId,isLocalTraining])
   const liveRunId = run?.game === 'focus-switch' && run.phase === 'playing' && seconds > 0 ? run.id : null
   const liveFields = run?.focusTask?.fields
   const liveAttempt = run?.focusAttempts?.length

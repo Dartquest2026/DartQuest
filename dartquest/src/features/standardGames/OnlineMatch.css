@@ -1,0 +1,32 @@
+.rival-game.dq-match{box-sizing:border-box;width:100%;max-width:680px;margin:auto;height:calc(100dvh - 78px - env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow-y:auto;background:var(--dq-bg,#0b1118);padding:8px 12px;gap:6px}
+.dq-match>header,.dq-match>.rival-scoreboard,.dq-match>.dq-turn{flex:none}
+.dq-match .dq-turn{display:flex;justify-content:space-between;align-items:center;background:#152a27;color:#72f1b1;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:750;overflow-wrap:anywhere}
+.dq-match .dq-turn b{white-space:nowrap;color:white}
+.dq-match.rival-game .rival-history{flex:1 0 84px;min-height:84px;height:auto;overflow:auto;margin:0;background:#141d26;border-radius:12px}
+.dq-match .rival-history header{position:sticky;top:0;background:#1b2631;text-transform:uppercase;z-index:1}
+.dq-match .rival-scoreboard article{min-width:0;grid-template-columns:minmax(0,1fr)}
+.dq-match .rival-scoreboard article span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dq-match .dq-first{display:block;color:#a6bbc9;font-size:11px;white-space:nowrap}
+.dq-match .rival-legs{text-align:center}
+.dq-match .rival-legs small{display:block}
+.dq-match .score-keypad button:disabled{opacity:.55}
+.dq-match>p[role=alert]{color:#ffbf88;font-size:12px;margin:0}
+@media(max-height:740px){.rival-game.dq-match{gap:3px;padding:4px 8px}.dq-match.rival-game .rival-scoreboard article{min-height:0;padding:4px}.dq-match.rival-game .rival-scoreboard article>strong{font-size:38px;line-height:1}.dq-match.rival-game .score-keypad.is-fill{flex-basis:270px}}
+
+.app-shell>.dq-match>header{margin:0;min-height:40px;height:auto;padding:0}
+.dq-match .rival-scoreboard article.active{background:#102820}
+@media(max-height:620px){
+ .app-shell>.rival-game.dq-match{padding:3px 7px;gap:3px}
+ .dq-match.rival-game .rival-history{flex-basis:58px;min-height:58px}
+ .dq-match.rival-game .rival-scoreboard{margin:0;min-height:0}
+ .dq-match.rival-game .rival-scoreboard article{padding:2px}
+ .dq-match.rival-game .score-keypad.is-fill{flex-basis:252px;min-height:252px}
+ .dq-match>header h1{font-size:17px}
+}
+
+.rival-game.dq-match .score-keypad.is-fill{grid-template-rows:1fr 2fr 4fr;gap:4px}
+.rival-game.dq-match .score-keypad.is-fill .score-quick,.rival-game.dq-match .score-keypad.is-fill .score-numbers{grid-row:auto;margin:0;gap:4px;min-height:0}
+.rival-game.dq-match .score-keypad.is-fill .score-quick{grid-template-rows:repeat(2,minmax(0,1fr))}
+.rival-game.dq-match .score-keypad.is-fill .score-numbers{grid-template-rows:repeat(4,minmax(0,1fr))}
+.rival-game.dq-match .score-keypad.is-fill .score-display{min-height:0;line-height:1}
+@media(max-height:620px){.rival-game.dq-match .rival-history header,.rival-game.dq-match .rival-history>div{min-height:23px;font-size:12px}.dq-match .rival-history-start{display:none!important}}

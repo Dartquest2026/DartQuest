@@ -15,6 +15,7 @@ function Home({
   onContinueCampaign,
   onOpenSingleplayer,
   onOpenMultiplayer,
+  onCommunity,pending,
   onOpenProfile,
   onOpenSettings,
 }) {
@@ -89,6 +90,7 @@ function Home({
         </>}
 
         <div className="home-options-grid">
+          <button type="button" className="home-settings-card dq-friends" onClick={onCommunity}><strong>Freunde &amp; Community {pending>0&&(' · '+pending)}</strong></button>
           <button className="home-settings-card" type="button" onClick={onOpenSettings}>
             <span aria-hidden="true">⚙</span>
             <strong>Einstellungen</strong>
@@ -107,4 +109,3 @@ function Home({
 }
 
 export default Home
-

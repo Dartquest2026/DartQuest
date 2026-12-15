@@ -78,12 +78,12 @@ test('singleplayer and multiplayer entries open the shared 501 game', async () =
 
 test('shared game exposes setup, pause, confirmations and winner actions', async () => {
   const game = await readFile(new URL('../src/features/standardGames/StandardGame.jsx', import.meta.url), 'utf8')
-  assert.match(game, /501 STARTEN/)
+  assert.match(game, /\{startScore\} STARTEN/)
   assert.match(game, /WEITERSPIELEN/)
   assert.match(game, /EINSTELLUNGEN/)
   assert.match(game, /SPIEL NEU STARTEN/)
   assert.match(game, /SPIEL VERLASSEN/)
   assert.match(game, /role="alertdialog"/)
-  assert.match(game, /GLEICHE EINSTELLUNGEN/)
+  assert.match(game, /REVANCHE/)
   assert.doesNotMatch(game, /supabase|onProfileRewards|rewardXP|rewardCoins/i)
 })
