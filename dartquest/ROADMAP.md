@@ -69,6 +69,8 @@ Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläg
 
 - X01 markiert mögliche Double-Out-Finishes und die passenden Halte-Tasten in dezentem Mintgrün.
 
+- Solo-X01 nutzt die Duellansicht mit bester Aufnahme im Leg und einem dreispaltigen Verlauf.
+
 ## Arbeitspakete
 
 Statusfolge je Eintrag: Geplant → In Entwicklung → Implementiert → Getestet → Abgeschlossen. Die Detailaufgaben beschreiben das Ziel des Updates, auch wenn bereits Teilfunktionen existieren. Abschnitt 20 enthält die Reihenfolge. Die Werte sind Vorschläge.

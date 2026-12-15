@@ -106,13 +106,13 @@ try {
   phone.setDefaultTimeout(7000)
   phone.on('pageerror',err=>console.log(err.message))
   await phone.goto('http://localhost/quick')
-  await phone.getByRole('button',{name:'Gegen PC',exact:true}).click()
+  await phone.getByRole('button',{name:'Gegen Bot',exact:true}).click()
   await phone.getByRole('button',{name:'501 STARTEN',exact:true}).click()
   const key='obs-test:caaaaaaa-1111-4444-8111-111111111111:training'
   await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.state?.game?.mode==='501',key)
   const data=await phone.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.game,key)
   assert.equal(data.players.length,2)
-  assert.match(data.players[1].name,/PC/)
+  assert.match(data.players[1].name,/Bot/)
   assert.equal(data.players[0].score,501)
   console.log(JSON.stringify(data))
 } finally { await browser.close() }

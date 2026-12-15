@@ -33,7 +33,7 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
   const computer = quick && count === 1 && againstPC
   const level = levels[difficulty]
   const localNames = roster.slice(0, count).map((name, i) => accounts[i]?.name ?? name)
-  const names = computer ? [localNames[0], 'PC · ' + level.average] : localNames
+  const names = computer ? [localNames[0], 'Bot · ' + level.average] : localNames
   function assign(index, player) {
     setAccounts(prev => ({ ...prev, [index]: player }))
   }
@@ -148,11 +148,11 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
         </div></>}
         {count === 1 && <>
           <div className="quick-modes quick-opponent" role="group" aria-label="Gegner">
-            <button type="button" aria-pressed={!computer} onClick={() => { setAgainstPC(false); setStartPlayerIndex(0) }}>Alleine</button>
-            <button type="button" aria-pressed={computer} onClick={() => setAgainstPC(true)}>Gegen PC</button>
+            <button type="button" aria-pressed={!computer} onClick={() => { setAgainstPC(false); setStartPlayerIndex(0) }}>{!computer&&<span aria-hidden="true">✓ </span>}Alleine</button>
+            <button type="button" aria-pressed={computer} onClick={() => setAgainstPC(true)}>{computer&&<span aria-hidden="true">✓ </span>}Gegen Bot</button>
           </div>
           {computer && <section className="quick-level">
-            <label htmlFor="pc-average">PC-Schwierigkeit</label>
+            <label htmlFor="pc-average">Bot-Schwierigkeit</label>
             <div className="quick-modes">
               <button type="button" aria-label="5 Punkte weniger" disabled={difficulty === 0}
                 onClick={() => setDifficulty(difficulty - 1)}>−</button>
@@ -204,7 +204,7 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
     {menuOpen && <div className="standard-overlay"><section role="dialog" aria-modal="true" aria-labelledby="standard-menu-title"><h2 id="standard-menu-title">Spiel pausiert</h2><button autoFocus type="button" onClick={() => { setMenuOpen(false); window.setTimeout(() => menuButton.current?.focus(), 0) }}>WEITERSPIELEN</button><button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true) }}>EINSTELLUNGEN</button><button type="button" onClick={() => setConfirmation('restart')}>SPIEL NEU STARTEN</button><button className="danger" type="button" onClick={() => setConfirmation('leave')}>SPIEL VERLASSEN</button></section></div>}
     {confirmation && <div className="standard-overlay"><section role="alertdialog" aria-modal="true" aria-labelledby="standard-confirm-title"><h2 id="standard-confirm-title">{confirmation === 'restart' ? 'Spiel wirklich neu starten?' : 'Spiel wirklich verlassen?'}</h2><p>Der aktuelle Matchstand geht verloren.</p><button autoFocus type="button" onClick={() => setConfirmation(null)}>ABBRECHEN</button><button className="danger" type="button" onClick={confirmation === 'restart' ? restart : leaveMatch}>BESTÄTIGEN</button></section></div>}
   </>
-  if(!winner&&match.players.length===2){
+  if(!winner&&match.players.length<=2){
     const game={
       id:'local',revision:match.history.length,turn_no:match.currentPlayerIndex+1,
       names:match.players.map(p=>p.name),scores:match.players.map(p=>p.score),
@@ -215,7 +215,7 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
       menuButton,computerTurn,editSecond:computer?null:editVisit,
       canUndo:computer?match.history.some(state=>state.currentPlayerIndex===0):match.history.length>0,
       undo:()=>setMatch(computer?undoHumanDart:undoX01),
-      status:computerTurn?'PC wirft … '+match.currentVisit.map(d=>d.label).join(' · '):match.notice
+      status:computerTurn?'Bot wirft … '+match.currentVisit.map(d=>d.label).join(' · '):match.notice
     }
     return <MatchView onCorrect={editVisit} local={local} game={game} me={0} back={()=>setMenuOpen(true)}
       busy={menuOpen||Boolean(confirmation)} error={saveError?'Gerätespeicher nicht verfügbar.':''} onVisit={addVisit}>{dialogs}</MatchView>
@@ -226,7 +226,7 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
     {saveError&&<p role="alert">Gerätespeicher nicht verfügbar. Spiel kann nicht gesichert werden.</p>}
     <p className="standard-live" aria-live="polite">{match.notice}{!winner&&route&&<strong style={{display:"block",color:"#72edaf"}}>{route.map(d=>d.notation).join(" → ")}</strong>}</p>
     {!winner && <section className="quick-entry">
-      {computerTurn ? <p className="standard-live">PC wirft … {match.currentVisit.map(dart => dart.label).join(" · ")}</p> : <DartInput key={match.history.length} score={currentPlayer.score} onVisit={addVisit} />}
+      {computerTurn ? <p className="standard-live">Bot wirft … {match.currentVisit.map(dart => dart.label).join(" · ")}</p> : <DartInput key={match.history.length} score={currentPlayer.score} onVisit={addVisit} />}
       {!!currentLog.length&&<details className="local-log"><summary>Aufnahmen korrigieren</summary>
         {currentLog.map((v,i)=><div key={i}><span>{match.players[v.player].name}</span>
           <VisitScore visit={v} visits={currentLog} name={match.players[v.player].name} edit={editVisit}>{v.points}</VisitScore>Rest {v.rest}</div>)}

@@ -25,7 +25,7 @@ const modes = [
     icon: '🎮',
     title: 'X01',
     description:
-      '101 bis 501 · Alleine oder gegen den PC',
+      '101 bis 501 · Alleine oder gegen den Bot',
   },
 ]
 

@@ -74,7 +74,7 @@ function Home({
           <div className="play-choices">
             <button type="button" data-mode="local" onClick={()=>setHomeView('local')}>
               <span className="play-symbol"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg></span>
-              <span><strong>Lokal</strong><small>Alleine, gegen den PC oder zusammen an einem Gerät</small></span><i>›</i>
+              <span><strong>Lokal</strong><small>Alleine, gegen den Bot oder zusammen an einem Gerät</small></span><i>›</i>
             </button>
             <button type="button" data-mode="online" onClick={()=>setHomeView('online')}>
               <span className="play-symbol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg></span>
@@ -84,7 +84,7 @@ function Home({
         </>:<>
           <div className="play-heading"><button aria-label="Zurück" onClick={()=>setHomeView('home')}>‹</button><h2>Lokal spielen</h2></div>
           <div className="play-choices">
-            <button data-mode="solo" onClick={onOpenSingleplayer}><span className="play-symbol">1</span><span><strong>Einzelspieler</strong><small>Kampagne · Training · X01 mit oder ohne PC</small></span><i>›</i></button>
+            <button data-mode="solo" onClick={onOpenSingleplayer}><span className="play-symbol">1</span><span><strong>Einzelspieler</strong><small>Kampagne · Training · X01 mit oder ohne Bot</small></span><i>›</i></button>
             <button data-mode="group" onClick={onOpenMultiplayer}><span className="play-symbol">2–4</span><span><strong>Mehrspieler</strong><small>Kampagne · Training · X01 am selben Gerät</small></span><i>›</i></button>
             <button className="play-continue" onClick={onContinueCampaign}>Persönliche Kampagne fortsetzen <i>›</i></button>
           </div>

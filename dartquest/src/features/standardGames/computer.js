@@ -79,11 +79,10 @@ export function playComputer(match, level, random = Math.random) {
   const target = match.computerTarget ?? planDarts(match.startScore, level.average, random)
   const dart = pacedDart(player.score, target - player.dartsThrown, level, random)
   const next = throwX01Dart(match, dart)
-  return { ...next, computerTarget: target, notice: 'PC · ' + dart.label + ' · ' + next.notice }
+  return { ...next, computerTarget: target, notice: 'Bot · ' + dart.label + ' · ' + next.notice }
 }
 
 export function undoHumanDart(match) {
   const index = match.history.findLastIndex(state => state.currentPlayerIndex === 0)
   return index < 0 ? match : undoX01({ ...match, history: match.history.slice(0, index + 1) })
 }
-

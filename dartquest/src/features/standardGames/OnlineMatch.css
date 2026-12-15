@@ -30,3 +30,9 @@
 .rival-game.dq-match .score-keypad.is-fill .score-numbers{grid-template-rows:repeat(4,minmax(0,1fr))}
 .rival-game.dq-match .score-keypad.is-fill .score-display{min-height:0;line-height:1}
 @media(max-height:620px){.rival-game.dq-match .rival-history header,.rival-game.dq-match .rival-history>div{min-height:23px;font-size:12px}.dq-match .rival-history-start{display:none!important}}
+
+.app-shell .rival-game.dq-match.dq-solo .rival-history> :is(header,div){
+  grid-template-columns:repeat(3,minmax(0,1fr))
+}
+
+.app-shell .rival-game.dq-match.dq-solo .rival-history>header{padding-inline:0}
