@@ -1,3 +1,4 @@
+import StarterDialog from './StarterDialog'
 import {matchFeed} from './liveStats'
 import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useState } from 'react'
@@ -51,7 +52,7 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
   const game = rows.find(row => row.id === selected && (row.status!=='finished'||'leg_log' in row))
-  useHubGame(profile?.id, game && ['playing', 'finished'].includes(game.status) ? {
+  useHubGame(profile?.id, game && game.starter_chosen!==false && ['playing', 'finished'].includes(game.status) ? {
     mode: 'Online ' + game.points, start: game.points, active: game.turn_no - 1,
     target: game.legs_needed, sets: game.sets_needed, finished: game.status === 'finished',
     players: game.names.map((name, i) => ({ name, stats:game.match_started?matchFeed(game.previous_legs??[],game.leg_log,i):undefined, avg:legStats(game,i).avg, count:legStats(game,i).darts, score: game.scores[i], legs: game.legs[i], sets: game.sets[i] })),
@@ -63,7 +64,7 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
     let timer
     async function refresh() {
       const fields='id,status,revision,host,guest,names,points,legs_needed,sets_needed,changed,turn_no,scores,legs,sets,visit,last_play'
-      const query=table().select(selected?fields+',leg_log,starter,match_started,previous_legs':fields)
+      const query=table().select(selected?fields+',leg_log,starter,starter_chosen,match_started,previous_legs':fields)
       const { data, error } = await (selected ? query.eq('id', selected) :
         query.neq('status', 'closed').gte('changed', new Date(Date.now() - 86400000).toISOString())
           .order('changed', { ascending: false }))
@@ -107,6 +108,12 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
   useEffect(()=>{
     if(game?.status)window.dispatchEvent(new Event('dq-resume'))
   },[game?.status])
+  if(playing&&game.starter_chosen===false)return <StarterDialog names={game.names}
+    waiting={me!==0} busy={busy} error={offline?'Verbindung unterbrochen …':error}
+    onBack={()=>roomDuel?back():select(null)}
+    onChoose={index=>send(supabase.rpc('choose_x01_starter',{
+      duel_id:game.id,expected_revision:game.revision,player_no:index+1
+    }))}/>
   if(playing||game?.status==='finished')return <OnlineMatch {...{game,me,busy,offline,error}}
     back={()=>roomDuel?back():select(null)}
     close={()=>{if(window.confirm('Duell für beide beenden?'))act(game,'close')}}

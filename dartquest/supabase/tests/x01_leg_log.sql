@@ -9,6 +9,7 @@ begin
  perform set_config('request.jwt.claim.sub',ids[2]::text,true);
  update public.quick_duels set action='accept' where id=g.id returning * into g;
  perform set_config('request.jwt.claim.sub',ids[1]::text,true);
+ select * into g from public.choose_x01_starter(g.id,g.revision,1);
  select * into g from public.quick_visit(g.id,g.revision,array['20:3','20:3']);
  begin
    perform public.quick_visit(g.id,g.revision-2,array['20:3','20:3']);

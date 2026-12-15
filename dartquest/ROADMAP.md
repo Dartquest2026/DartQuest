@@ -71,6 +71,8 @@ Einstufungsschwellen, Mindestspiele, Suchintervalle und Handicap sind Vorschläg
 
 - Solo-X01 nutzt die Duellansicht mit bester Aufnahme im Leg und einem dreispaltigen Verlauf.
 
+- Ausbullen zum ersten Leg von X01-Duellen. Der Gastgeber wählt online einmal für beide. Solo und fortgesetzte Matches starten direkt.
+
 ## Arbeitspakete
 
 Statusfolge je Eintrag: Geplant → In Entwicklung → Implementiert → Getestet → Abgeschlossen. Die Detailaufgaben beschreiben das Ziel des Updates, auch wenn bereits Teilfunktionen existieren. Abschnitt 20 enthält die Reihenfolge. Die Werte sind Vorschläge.

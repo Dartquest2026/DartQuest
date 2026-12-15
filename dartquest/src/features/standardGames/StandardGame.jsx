@@ -1,3 +1,4 @@
+import StarterDialog from './StarterDialog'
 import {correctLocal} from './correction'
 import VisitScore from './VisitScore'
 import MatchView from './OnlineMatch'
@@ -42,6 +43,7 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
     setCount(next)
     if (startPlayerIndex >= next) setStartPlayerIndex(0)
   }
+  const [choosing,setChoosing]=useState(false)
   const [startPlayerIndex, setStartPlayerIndex] = useState(resume?.startPlayerIndex ?? 0)
   const [match, setMatch] = useState(resume?.match ?? null)
   const [legs, setLegs] = useState(resume?.legs ?? 3)
@@ -118,9 +120,24 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
     return () => window.clearTimeout(timer)
   }, [computerTurn, match, level, menuOpen, confirmation, settingsOpen])
 
-  function startMatch() { if(!validSetup)return; setArchiveMessage("");setArchive([]);setStarted(Date.now()); setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }) }
+  function startMatch(){
+    if(!validSetup)return
+    if(names.length>1)setChoosing(true)
+    else begin(0)
+  }
+  function begin(index){
+    setChoosing(false)
+    setStartPlayerIndex(index)
+    setArchiveMessage('')
+    setArchive([])
+    setStarted(Date.now())
+    setMatch({...createX01Match({names,startPlayerIndex:index,startScore}),legs:names.map(()=>0),sets:names.map(()=>0)})
+    setConfirmation(null)
+    setMenuOpen(false)
+  }
+  const starter=choosing&&<StarterDialog names={names} onChoose={begin} onBack={()=>setChoosing(false)}/>
   function addVisit(darts,bust){const next=recordVisit(match,darts,bust);setMatch(next.winnerIndex==null?next:{...next,ended:Date.now()})}
-  function restart() { setArchiveMessage("");setArchive([]);setStarted(Date.now());setMatch({ ...createX01Match({ names, startPlayerIndex, startScore }), legs: names.map(() => 0), sets: names.map(() => 0) }); setConfirmation(null); setMenuOpen(false) }
+  function restart(){setConfirmation(null);startMatch()}
   function leaveMatch() {
     localStorage.removeItem('dq-x01:'+activeProfile?.id)
     window.dispatchEvent(new Event('dq-resume'))
@@ -189,7 +206,7 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
             </details>
           </>}
         </div> : <label key={index}>Spieler {index + 1}<input value={name} maxLength="24" onChange={(event) => setNames((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} /></label>)}</div>
-      {names.length > 1 && <label>Startspieler<select value={startPlayerIndex} onChange={(event) => setStartPlayerIndex(Number(event.target.value))}>{names.map((name, index) => <option key={index} value={index}>{name.trim() || `Spieler ${index + 1}`}</option>)}</select></label>}
+      {starter}
       <button className="standard-primary" type="button" disabled={!validSetup} onClick={startMatch}>{startScore} STARTEN</button>
       <details><summary>Regeln</summary><p>Von {startScore} exakt auf 0 spielen. Der letzte Dart muss ein Double sein. Überwerfen, Rest 1 oder ein unzulässiger letzter Dart erzeugen einen Bust; der Stand vom Beginn der Aufnahme wird wiederhergestellt.</p></details>
     </section>
@@ -201,6 +218,7 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
   const result = winner && seriesResult(match, legs, sets)
   const editVisit=(index,points)=>setMatch(correctLocal(match,currentLog,index,points))
   const dialogs=<>
+    {starter}
     {menuOpen && <div className="standard-overlay"><section role="dialog" aria-modal="true" aria-labelledby="standard-menu-title"><h2 id="standard-menu-title">Spiel pausiert</h2><button autoFocus type="button" onClick={() => { setMenuOpen(false); window.setTimeout(() => menuButton.current?.focus(), 0) }}>WEITERSPIELEN</button><button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true) }}>EINSTELLUNGEN</button><button type="button" onClick={() => setConfirmation('restart')}>SPIEL NEU STARTEN</button><button className="danger" type="button" onClick={() => setConfirmation('leave')}>SPIEL VERLASSEN</button></section></div>}
     {confirmation && <div className="standard-overlay"><section role="alertdialog" aria-modal="true" aria-labelledby="standard-confirm-title"><h2 id="standard-confirm-title">{confirmation === 'restart' ? 'Spiel wirklich neu starten?' : 'Spiel wirklich verlassen?'}</h2><p>Der aktuelle Matchstand geht verloren.</p><button autoFocus type="button" onClick={() => setConfirmation(null)}>ABBRECHEN</button><button className="danger" type="button" onClick={confirmation === 'restart' ? restart : leaveMatch}>BESTÄTIGEN</button></section></div>}
   </>

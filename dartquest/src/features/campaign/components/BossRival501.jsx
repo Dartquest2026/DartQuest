@@ -1,3 +1,4 @@
+import StarterDialog from '../../standardGames/StarterDialog'
 import VisitScore from '../../standardGames/VisitScore'
 import {correctRival} from '../../standardGames/correction'
 import { useEffect, useRef, useState } from 'react'
@@ -37,6 +38,7 @@ function average(value) {
 export default function BossRival501({ level, playerName, onWin, onRetry, onBack }) {
   const phase = level.bossPhases.find((entry) => entry.type === 'rival501')
   const [match, setMatch] = useState(() => makeFinalMatch(playerName, phase))
+  const [choosing,setChoosing]=useState(true)
   const [input, setInput] = useState('')
   const [checkoutPrompt, setCheckoutPrompt] = useState(null)
   const confirming = useRef(false)
@@ -83,6 +85,8 @@ export default function BossRival501({ level, playerName, onWin, onRetry, onBack
     applyPlayerVisit(points)
   }
 
+  if(choosing)return <StarterDialog names={match.players.map(p=>p.name)} onBack={onBack}
+    onChoose={index=>{setMatch({...match,active:index,startingPlayer:index});setChoosing(false)}}/>
   return <main className="rival-game boss-rival-501">
     <header><button type="button" onClick={onBack}>‹</button><div><span>BOSS-LEVEL 100 · PHASE 2</span><h1>First to 1 · 501</h1></div><div className="rival-header-actions"><button type="button" className="rival-undo" disabled={!match.history.length || match.active === 1} onClick={() => { setMatch((current) => undoPlayerRound(current)); setInput('') }}>↶ Undo</button></div></header>
     <section className="rival-scoreboard">

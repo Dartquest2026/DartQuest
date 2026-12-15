@@ -108,6 +108,7 @@ try {
   await phone.goto('http://localhost/quick')
   await phone.getByRole('button',{name:'Gegen Bot',exact:true}).click()
   await phone.getByRole('button',{name:'501 STARTEN',exact:true}).click()
+  await phone.locator('.starter-dialog button').first().click()
   const key='obs-test:caaaaaaa-1111-4444-8111-111111111111:training'
   await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.state?.game?.mode==='501',key)
   const data=await phone.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.game,key)

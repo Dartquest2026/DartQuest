@@ -1,3 +1,4 @@
+import StarterDialog from '../standardGames/StarterDialog'
 import VisitScore from '../standardGames/VisitScore'
 import {correctRival} from '../standardGames/correction'
 import CheckoutRouteOverlay from '../checkout/CheckoutRouteOverlay'
@@ -53,7 +54,8 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   const savedDraft = roomGame || challenge || cameraTest ? null : loadRivalDraft(activeProfile?.id)
   const [progress, setProgress] = useState(() => loadCampaignProgress(activeProfile?.id, 'rival'))
   const [match, setMatch] = useState(() => roomGame ? createRivalMatch(activeProfile.name,roomGame.level) : challenge ? createChallengeRivalMatch(activeProfile?.name, challenge) : savedDraft?.match ?? null)
-  useHubGame(activeProfile?.id, match ? {
+  const [choosing,setChoosing]=useState(Boolean(roomGame||challenge))
+  useHubGame(activeProfile?.id, match && !choosing ? {
     group:roomGame?.group, mode: cameraTest ? 'Kameratest ' + match.startScore : 'Rivalenkampagne', start: match.startScore,
     active: match.winner ?? match.active, target: match.firstTo, sets: 0, finished: match.winner != null,
     players: match.players.map((player, index) => ({ stats:{...liveStats(match.visits??[],index),legAvg:currentLegStats(match,index).average}, name: player.name, score: player.score, legs: player.legs, count: currentLegStats(match, index).darts })),
@@ -96,13 +98,13 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   }, [match?.legVisits?.length])
 
   useEffect(() => {
-    if (challenge || cameraTest || roomGame) return
+    if (choosing || challenge || cameraTest || roomGame) return
     if (match && match.winner == null) {
       saveRivalDraft(activeProfile?.id, { match, input, checkoutPrompt, checkoutDartsInput })
       return
     }
     clearRivalDraft(activeProfile?.id)
-  }, [activeProfile?.id, cameraTest, challenge, checkoutDartsInput, checkoutPrompt, input, match])
+  }, [choosing, activeProfile?.id, cameraTest, challenge, checkoutDartsInput, checkoutPrompt, input, match])
 
   async function storeResult(nextMatch) {
     if (nextMatch.winner == null) return
@@ -230,6 +232,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   }
 
   function startMatch(level) {
+    setChoosing(true)
     if (!cameraTest && !roomGame) clearRivalDraft(activeProfile?.id)
     setCameraEnabled(false)
     setSelectedResultLevel(null)
@@ -253,6 +256,9 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
     )
   }
 
+  if(choosing)return <StarterDialog names={match.players.map(p=>p.name)}
+    onBack={()=>{setChoosing(false);if(roomGame||challenge)onBack();else closeMatchSelection()}}
+    onChoose={index=>{setMatch({...match,active:index,startingPlayer:index});setChoosing(false)}}/>
   const human = match.players[0]
   const ai = match.players[1]
   const humanLegStats = currentLegStats(match, 0)
@@ -301,7 +307,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
               <p>+{reward.xp} XP · +{reward.coins} Coins{reward.pack && ' · 🎴 5er-Pack'}</p>
             </div>
           )}
-          {roomGame&&match.winner===0?<button onClick={()=>roomGame.award(Math.max(1,3-match.players[1].legs))}>Sterne übernehmen</button>:<button type="button" onClick={() => { setReward(null); challenge ? setMatch(createChallengeRivalMatch(activeProfile?.name, challenge)) : startMatch(match.level) }}>ERNEUT SPIELEN</button>}
+          {roomGame&&match.winner===0?<button onClick={()=>roomGame.award(Math.max(1,3-match.players[1].legs))}>Sterne übernehmen</button>:<button type="button" onClick={() => { setReward(null); setChoosing(true); challenge ? setMatch(createChallengeRivalMatch(activeProfile?.name, challenge)) : startMatch(match.level) }}>ERNEUT SPIELEN</button>}
           <button type="button" onClick={() => { setReward(null); challenge ? closeChallenge() : closeMatchSelection() }}>{challenge ? 'ZURÜCK ZUR KARTE' : 'ZUR RIVALENAUSWAHL'}</button>
           {!roomGame&&!challenge && <button type="button" disabled={!nextUnlocked} onClick={() => { setReward(null); startMatch(match.level + 1) }}>NÄCHSTER GEGNER</button>}
         </CampaignResult>
