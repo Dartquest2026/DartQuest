@@ -1,3 +1,5 @@
+import { useScorerDarts } from '../scorer/useScorerFeed.js'
+import { targetAttempt } from '../scorer/scorerRules.js'
 import { useEffect, useRef, useState } from 'react'
 
 import HitCounter from './components/HitCounter'
@@ -297,10 +299,19 @@ function LevelModalAttempt({ level, difficulty = 1, profileId, inputModeHintElig
     return true
   }
 
+  useScorerDarts(gameplayLayout === 'target' && bossPhase === 'targets' && !gameplayInteractionDisabled && !menuOpen && !pendingInputMode && !restartConfirmOpen && attempt.startedAt, darts => {
+    const next = targetAttempt(attempt, darts)
+    if (next !== attempt) acceptTargetAttempt(next)
+  })
+
   function applyHit(targetId) {
     if (!introReady) return
     const nextAttempt = registerTargetHit(attempt, targetId)
     if (nextAttempt === attempt) return
+    acceptTargetAttempt(nextAttempt)
+  }
+
+  function acceptTargetAttempt(nextAttempt) {
     if (campaignType === 'versus') onAttemptChange(activePlayer.id, level.id, nextAttempt)
     setAttempt(applyMultiplayerTurn(attempt, nextAttempt))
     if (isAttemptComplete(nextAttempt) && isMultiPhaseBoss(level)) {

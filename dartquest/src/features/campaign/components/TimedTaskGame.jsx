@@ -1,3 +1,4 @@
+import { useScorerClock } from '../../scorer/useScorerFeed.js'
 import useCountdownAudio from '../../training/useCountdownAudio'
 import { unlockTrainingAudio } from '../../training/trainingAudio'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -89,6 +90,7 @@ function TimedTaskGame({ level, disabled, onComplete }) {
     triggerHaptic(nextRemaining > 0 ? 'medium' : 'error')
   }
 
+  useScorerClock(status==='running' && !disabled,status==='idle',labels,finish)
   function confirm() {
     if (status !== 'review') return
     triggerHaptic('success')

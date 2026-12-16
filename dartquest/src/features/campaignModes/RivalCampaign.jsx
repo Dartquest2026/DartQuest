@@ -1,3 +1,4 @@
+import { ScorerVisit } from '../scorer/Scorer.jsx'
 import StarterDialog from '../standardGames/StarterDialog'
 import VisitScore from '../standardGames/VisitScore'
 import {correctRival} from '../standardGames/correction'
@@ -108,7 +109,8 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
 
   async function storeResult(nextMatch) {
     if (nextMatch.winner == null) return
-    if (cameraTest || roomGame) return
+    if (cameraTest) return
+    if (roomGame) return
     const matchResult = rivalMatchResult(nextMatch)
     if (challenge) {
       if (nextMatch.winner !== 0) return
@@ -165,12 +167,12 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
     setReward({ ...delta, stars, pack: firstPack })
   }
 
-  function commit(validCheckout = false, checkoutDart = 3, checkoutDartsForLeg = 0, entered = Number(input)) {
+  function commit(validCheckout = false, checkoutDart = 3, checkoutDartsForLeg = 0, entered = Number(input), fromScorer = false) {
     if (confirming.current || !match || match.active !== 0) return
     const points = entered
     if (!Number.isInteger(points) || points < 0 || points > 180) return
     const checkoutCompleted = shouldRequestCheckoutConfirmation(match.players[0].score, points)
-    if (checkoutCompleted && !validCheckout) {
+    if (checkoutCompleted && !validCheckout && !fromScorer) {
       setCheckoutPrompt({ points, checkout: true })
       setCheckoutDartsInput(recordedCheckoutDarts(match) + 1)
       return
@@ -293,6 +295,10 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
           edit={(index,points)=>{setMatch(correctRival(match,index,points));setInput('')}} /><b>{round.darts}</b><VisitColumns visit={round.ai} /></div>)}
       </section>
 
+      {match.winner == null && <ScorerVisit score={human.score} disabled={match.active!==0 || !!checkoutPrompt || !!input || checkoutHelpOpen || cameraTest} onVisit={(darts,bust)=>{
+        const points=darts.reduce((sum,d)=>sum+d.points,0)
+        commit(!bust && points===human.score,darts.length,0,points,true)
+      }}/>}
       {aiThinking && <div className="rival-thinking" aria-live="polite">Rivale wirft …</div>}
       {match.winner == null && (cameraTest && cameraEnabled
         ? <CameraPreview />

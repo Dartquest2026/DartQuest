@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { readObsQr } from './obsPreference'
 
-export default function ObsQrScanner({ onScan, onCancel }) {
+export default function ObsQrScanner({ onScan, onCancel, scorer=false, readCode=readObsQr }) {
   const videoRef = useRef(null)
   const [message, setMessage] = useState('Kamera wird geöffnet …')
   const scanned = useEffectEvent(onScan)
@@ -44,7 +44,7 @@ export default function ObsQrScanner({ onScan, onCancel }) {
         await video.play()
         const { default: decode } = await import('jsqr')
         if (!active) return
-        setMessage('Halte den QR-Code in StreamHub ins Kamerabild.')
+        setMessage(scorer ? 'QR-Code im DartQuest Scorer ins Bild halten.' : 'Halte den QR-Code in StreamHub ins Kamerabild.')
         function scanFrame() {
           if (!active) return
           if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
@@ -55,13 +55,13 @@ export default function ObsQrScanner({ onScan, onCancel }) {
             const frame = context.getImageData(0, 0, canvas.width, canvas.height)
             const result = decode(frame.data, frame.width, frame.height, { inversionAttempts: 'dontInvert' })
             if (result) {
-              const code = readObsQr(result.data)
+              const code = readCode(result.data)
               if (code) {
                 stop()
                 scanned(code)
                 return
               }
-              setMessage('Das ist kein Hub-Kopplungscode. Öffne in StreamHub „Mit DartQuest verbinden“.')
+              setMessage(scorer ? 'Bitte den QR-Code des DartQuest Scorers scannen.' : 'Das ist kein Hub-Kopplungscode. Öffne in StreamHub „Mit DartQuest verbinden“.')
             }
           }
           timer = setTimeout(scanFrame, 180)
@@ -80,7 +80,7 @@ export default function ObsQrScanner({ onScan, onCancel }) {
       document.removeEventListener('visibilitychange', onVisibilityChange)
       stop()
     }
-  }, [])
+  }, [scorer, readCode])
 
   return <section className="obs-qr-scanner" aria-label="QR-Code scannen">
     <video ref={videoRef} autoPlay playsInline muted aria-label="Kameravorschau für den QR-Code" />

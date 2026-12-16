@@ -1,3 +1,4 @@
+import { ScorerSettings } from '../scorer/Scorer.jsx'
 import Fullscreen from './Fullscreen'
 import { useEffect, useRef, useState } from 'react'
 import CampaignTransfer from '../profile/CampaignTransferPanel'
@@ -90,6 +91,8 @@ function Settings({ activeProfile, onBack, onOpenProfile, onLogout }) {
       <label><span><strong>Haptisches Feedback</strong><small>Nur auf unterstützten Geräten</small></span><input type="checkbox" checked={settings.haptics} onChange={(event) => updateSetting('haptics', event.target.checked)} /></label>
       <div className="settings-row"><span><strong>Benachrichtigungen</strong><small>Push-Benachrichtigungen</small></span><em>Demnächst</em></div>
     </div></section>
+
+    <ScorerSettings />
 
     {activeProfile?.id && <section className="settings-section">
       <div className="settings-section-heading"><span aria-hidden="true">◉</span><div><h2>Streaming</h2></div></div>

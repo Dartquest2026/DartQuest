@@ -1,3 +1,4 @@
+import { useScorerSession } from '../features/scorer/connection.js'
 import {syncReports} from '../features/statistics/historyStorage'
 import {useResume} from '../features/standardGames/useResume'
 import {Resume} from '../features/standardGames/Resume'
@@ -127,6 +128,7 @@ function App() {
 
   const [activePage, setActivePage] =
     useState('home')
+  useScorerSession(activeProfile?.id)
   useHubIdle(activeProfile?.id, activePage)
   useEffect(()=>{
     if(!activeProfile?.id)return

@@ -1,3 +1,4 @@
+import { ScorerVisit } from '../scorer/Scorer.jsx'
 import { useState } from 'react'
 import { ScoreKeypad } from '../campaignModes/components/CampaignGameUI'
 import { getAvailableCheckoutDartCounts } from '../campaignModes/rivalEngine'
@@ -30,6 +31,7 @@ export default function DartInput({ score, onVisit, disabled = false, available 
 
   return <>
     {error && <p role="alert">{error}</p>}
+    <ScorerVisit score={score} available={available} disabled={disabled || prompt || !!value} onVisit={onVisit} />
     <ScoreKeypad remaining={score} onScore={points=>submit(0,false,points)} fill value={value} onChange={v => { setValue(v); setError('') }}
       onConfirm={() => submit()} disabled={disabled || prompt}
       checkoutDartCounts={options} onCheckoutLongPress={submit} />

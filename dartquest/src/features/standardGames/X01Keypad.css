@@ -52,3 +52,5 @@
   .app-shell>.rival-game:not(.dq-match) .rival-history{flex-shrink:1;min-height:55px}
   .app-shell>.rival-game:not(.dq-match){overflow-y:auto}
 }
+
+.scorer-visit{display:block;width:100%;padding:10px;border:1px solid #72edaf;border-radius:10px;background:#113a32;color:#eafff6;font-weight:700;cursor:pointer}.scorer-visit:disabled{opacity:.8;cursor:default}

@@ -1,3 +1,4 @@
+import { useScorerClock } from '../scorer/useScorerFeed.js'
 import { useHubGame } from '../training/obsProfileSession'
 import useCountdownAudio from '../training/useCountdownAudio'
 import { unlockTrainingAudio } from '../training/trainingAudio'
@@ -20,7 +21,7 @@ function TimeChallenge({ activeProfile, onBack }) {
   const [elapsedMs, setElapsedMs] = useState(0)
   const [displayElapsedMs, setDisplayElapsedMs] = useState(0)
   useHubGame(activeProfile?.id, challenge && !['list','setup'].includes(screen) ? {
-    mode: 'Zeit-Challenge', phase: challenge.title, seconds: Math.floor(displayElapsedMs / 1000),
+    mode: 'Zeit-Challenge', phase: challenge.title, seconds: Math.ceil(timerSnapshot(targetSeconds * 1000, displayElapsedMs).remainingMs / 1000),
   } : null)
   const [saveState, setSaveState] = useState('idle')
   const runningSinceRef = useRef(null)
@@ -62,6 +63,9 @@ function TimeChallenge({ activeProfile, onBack }) {
     setStats((current)=>({ ...current, ...summarizeAttempts([synthetic, ...Array.from({length:current[challenge.id]?.attempts??0},()=>({challenge_id:challenge.id,target_time_ms:(current[challenge.id]?.lastTargetTimeSeconds??targetSeconds)*1000,elapsed_time_ms:(current[challenge.id]?.bestTimeSeconds??Math.ceil(elapsedMs/1000))*1000,completed_at:''}))]) }))
     setSaveState(result.saved?'saved':'offline'); setStatus('completed')
   }
+  const clockFields = Array.from({length:20},(_,i)=>(challenge?.id[0] ?? 's').toUpperCase()+(i+1))
+  if(challenge?.id.startsWith('singles')) clockFields.push('Bull')
+  useScorerClock(screen==='play' && status==='running',status==='ready',clockFields,finish)
   function resetSame() { openChallenge(challenge) }
 
   if (screen === 'list') return <main className="time-challenge-list"><header><button type="button" onClick={onBack}>‹</button><div><span>DARTQUEST</span><h1>Time Challenge</h1></div></header><p>Trainiere gegen deine eigene Bestzeit.</p><section>{timeChallenges.map((item)=>{const stat=stats[item.id];return <article key={item.id}><div><small>TIME CHALLENGE</small><h2>{item.title}</h2><p>{item.short}</p></div><dl><div><dt>BESTZEIT</dt><dd>{stat?.bestTimeSeconds?formatTrainingTime(stat.bestTimeSeconds):'–'}</dd></div><div><dt>LETZTE ZEIT</dt><dd>{stat?.lastTimeSeconds?formatTrainingTime(stat.lastTimeSeconds):'–'}</dd></div><div><dt>VERSUCHE</dt><dd>{stat?.attempts??0}</dd></div></dl><button type="button" onClick={()=>openChallenge(item)}>STARTEN</button></article>})}</section></main>

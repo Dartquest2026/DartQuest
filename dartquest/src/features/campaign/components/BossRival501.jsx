@@ -1,3 +1,4 @@
+import { ScorerVisit } from '../../scorer/Scorer.jsx'
 import StarterDialog from '../../standardGames/StarterDialog'
 import VisitScore from '../../standardGames/VisitScore'
 import {correctRival} from '../../standardGames/correction'
@@ -97,6 +98,10 @@ export default function BossRival501({ level, playerName, onWin, onRetry, onBack
     <section className="rival-history" aria-label="Aufnahmeverlauf"><header><span>SCORE</span><span>PUNKTE</span><b>DARTS</b><span>SCORE</span><span>PUNKTE</span></header><div className="rival-history-start"><span /><strong>501</strong><b /><span /><strong>501</strong></div>{rows.map((row) => <div key={row.key}><Visit visit={row.human} visits={match.legVisits} name={human.name} disabled={match.active!==0||!!checkoutPrompt||match.winner!=null}
           edit={(index,points)=>{setMatch(correctRival(match,index,points));setInput('')}} /><b>{row.darts}</b><Visit visit={row.ai} /></div>)}</section>
     {match.active === 1 && match.winner == null && <div className="rival-thinking">Final-Boss wirft …</div>}
+    {match.winner == null && <ScorerVisit score={human.score} disabled={match.active !== 0 || !!checkoutPrompt || !!input} onVisit={(darts,bust)=>{
+      const points=darts.reduce((sum,d)=>sum+d.points,0)
+      applyPlayerVisit(points,!bust && points===human.score,darts.length)
+    }}/>}
     {match.winner == null && <ScoreKeypad remaining={human.score} onScore={commit} value={input} onChange={setInput} onConfirm={commit} disabled={match.active !== 0} fill checkoutDartCounts={checkoutDarts} onCheckoutLongPress={(darts) => applyPlayerVisit(human.score, isValidCheckoutAttempt(human.score, darts), darts)} />}
     {match.winner === 1 && <div className="boss-rival-result" role="dialog" aria-modal="true"><section><span>BOSS NICHT BESIEGT</span><h2>Der Final-Boss gewinnt</h2><button type="button" onClick={onRetry}>NOCHMAL VERSUCHEN</button><button type="button" onClick={onBack}>ZUR KARTE</button></section></div>}
     {checkoutPrompt != null && <div className="checkout-dialog dq-checkout-dialog"><section className="rival-checkout-confirm is-checkout" role="dialog" aria-modal="true"><span className="dialog-eyebrow">DARTQUEST CHECKOUT</span><h2>Checkout bestätigen</h2><p>Mit welchem Dart wurde ausgecheckt?</p><div className="checkout-attempt-choice">{getAvailableCheckoutDartCounts(checkoutPrompt).map((darts) => <button type="button" key={darts} onClick={() => applyPlayerVisit(checkoutPrompt, true, darts)}><strong>{darts}</strong><small>{darts === 1 ? 'Dart' : 'Darts'}</small></button>)}</div><button className="checkout-bust" type="button" onClick={() => applyPlayerVisit(checkoutPrompt)}>BUST – AUFNAHME SPEICHERN</button></section></div>}
