@@ -1,3 +1,4 @@
+import { useDisplay } from '../boardDisplay/display'
 import { useSyncExternalStore, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
@@ -138,6 +139,7 @@ export function useHubIdle(profileId, page) {
 
 export function useHubGame(profileId, game, focus = null) {
   const pairCode = readObsPreference(profileId)
+  useDisplay('game',game)
   const payload = pairCode && game ? JSON.stringify({ ...focus, pairCode, game }) : null
   const outgoing = useMemo(() => payload ? JSON.parse(payload) : null, [payload])
   useObsProfileSender(outgoing ? profileId : null, outgoing)

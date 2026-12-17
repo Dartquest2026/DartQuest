@@ -739,7 +739,7 @@ function App() {
 
       {/* NAVIGATION */}
 
-      <BottomNav canResume={resumeChoices.length>0}
+      <BottomNav profile={activeProfile} onProfileUpdated={refreshActiveProfile} canResume={resumeChoices.length>0}
         activePage={
           activePage
         }

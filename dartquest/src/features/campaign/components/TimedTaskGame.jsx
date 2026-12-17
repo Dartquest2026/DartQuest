@@ -1,3 +1,4 @@
+import { useDisplay } from '../../boardDisplay/display'
 import { useScorerClock } from '../../scorer/useScorerFeed.js'
 import useCountdownAudio from '../../training/useCountdownAudio'
 import { unlockTrainingAudio } from '../../training/trainingAudio'
@@ -28,6 +29,7 @@ function TimedTaskGame({ level, disabled, onComplete }) {
   const tone = getCountdownTone(remainingSeconds)
   const progress = Math.max(0, Math.min(1, remainingMs / limitMs))
   const clock = formatCountdown(remainingSeconds)
+  useDisplay('detail',{clock})
   const labels = level.targets?.map((target) => target.label) ?? []
   const fieldType = labels.every((label) => /^D\d+$/i.test(label)) ? 'DOPPEL' : labels.every((label) => /^T\d+$/i.test(label)) ? 'TRIPLE' : 'SINGLE'
   const task = useMemo(() => ({ lead: `TRIFF ALLE ${fieldType}-FELDER`, focus: 'VON 1 BIS 20', tail: 'DER REIHE NACH.' }), [fieldType])

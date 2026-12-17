@@ -1,3 +1,4 @@
+import Career from '../profile/Career'
 import {useEffect,useRef,useState} from 'react'
 import {useSocial} from './useRoomInbox'
 import {supabase} from '../../lib/supabase'
@@ -36,6 +37,7 @@ export default function Incoming({open}){
  return <dialog className="dq-notify" ref={ref} onCancel={e=>{e.preventDefault();if(!busy)later()}}>
   <small>ONLINE · EINLADUNG</small>
   <h2>{item.name} lädt dich ein</h2>
+  <Career invitation={String(item.id)} identity/>
   <p>{item.points?'X01 · '+item.points:CUSTOM_GAMES.find(g=>g.id===item.game)?.title || 'Gemeinsamer Spielraum'}</p>
   <p>Beim Annehmen wechselst du den Bildschirm. Ungespeicherte Eingaben können verloren gehen. Profilname und Ergebnisse können im Stream erscheinen.</p>
   {error&&<p role="alert">{error}</p>}

@@ -1,3 +1,4 @@
+import { useDisplay } from '../boardDisplay/display'
 import { useScorerDarts } from '../scorer/useScorerFeed.js'
 import { targetAttempt } from '../scorer/scorerRules.js'
 import { useEffect, useRef, useState } from 'react'
@@ -259,6 +260,12 @@ function LevelModalAttempt({ level, difficulty = 1, profileId, inputModeHintElig
         : 'target'
   const gameplayInteractionDisabled = !introReady || Boolean(result)
   const activePlayer = campaignPlayers[activePlayerIndex] ?? campaignPlayers[0]
+
+  useDisplay('attempt', {
+    name: multiplayer ? activePlayer.name : null, task:displayedTask,
+    done:!!result,level:level.id,paused:menuOpen,
+    target:attempt.ordered ? attempt.targets.find(t=>t.id===attempt.sequence[attempt.sequenceIndex])?.label : null
+  })
 
   function applyMultiplayerTurn(previousAttempt, nextAttempt) {
     if (!multiplayer || !shouldRotateCampaignTurn(previousAttempt, nextAttempt) || isAttemptComplete(nextAttempt)) return nextAttempt

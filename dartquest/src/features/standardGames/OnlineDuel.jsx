@@ -1,3 +1,5 @@
+import Career from '../profile/Career'
+import { useDisplay } from '../boardDisplay/display'
 import StarterDialog from './StarterDialog'
 import {matchFeed} from './liveStats'
 import { useHubGame } from '../training/obsProfileSession'
@@ -35,8 +37,8 @@ export function Search({ invite, busy, local = false, excluded = [] }) {
         onChange={e => { setQuery(e.target.value); setResults([]); setNotice('') }} />
     </label>
     <div role="status">{notice}</div>
-    {results.filter(p => !excluded.includes(p.profileId)).map(p => <button key={p.profileId} className="standard-primary" disabled={busy}
-      onClick={() => invite(local ? p : p.profileId)}>{p.name} · Level {p.playerLevel} {local ? 'auswählen' : 'einladen'}</button>)}
+    {results.filter(p => !excluded.includes(p.profileId)).map(p => <div key={p.profileId}><Career id={p.profileId} identity/><button className="standard-primary" disabled={busy}
+      onClick={() => invite(local ? p : p.profileId)}>{p.name} · Level {p.playerLevel} {local ? 'auswählen' : 'einladen'}</button></div>)}
   </>
 }
 
@@ -52,6 +54,7 @@ export default function OnlineDuel({ profile, rules, points, legs, sets, back, r
   const [error, setError] = useState('')
   const [offline, setOffline] = useState(false)
   const game = rows.find(row => row.id === selected && (row.status!=='finished'||'leg_log' in row))
+  useDisplay('visit',game ? {last:game.leg_log?.at(-1),recent:game.leg_log?.filter(v=>v.player===game.turn_no-1).slice(-3)} : null)
   useHubGame(profile?.id, game && game.starter_chosen!==false && ['playing', 'finished'].includes(game.status) ? {
     mode: 'Online ' + game.points, start: game.points, active: game.turn_no - 1,
     target: game.legs_needed, sets: game.sets_needed, finished: game.status === 'finished',

@@ -1,0 +1,79 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>DartQuest · Board</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f5fbff;background:radial-gradient(ellipse at 86% 20%,#123b39,transparent 58%),#080f18;font:700 3vmin/1.1 'Segoe UI',sans-serif;display:grid;grid-template-rows:9fr 38fr 19fr 18fr 10fr;height:100dvh;padding:2.6vh 3vw;gap:1.6vh;font-variant-numeric:tabular-nums}
+header,footer,section,article{display:flex;align-items:center;gap:1.3vw;min-width:0}
+header,footer{justify-content:space-between}header{border-bottom:1px solid #335054;padding-bottom:1vh}
+b{color:#7dffcc;letter-spacing:.08em}small{display:block;color:#a9c5d1;font-size:2.45vmin;letter-spacing:.09em;text-transform:uppercase}
+main{display:grid;grid-template-columns:1fr 1.12fr;align-items:center;gap:3vw;min-height:0}
+#hero{font-size:clamp(28px,24vmin,22vw);letter-spacing:-.05em;line-height:1;color:#83ffd0}
+#hero.text{font-size:7vmin;line-height:1.08;letter-spacing:-.03em}
+#hero.long{font-size:4.7vmin}
+#name{font-size:5.7vmin;max-width:45vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#goal{font-size:4vmin;color:#dce7ed;margin-top:1.8vh;line-height:1.18}
+#goal.long{font-size:3.1vmin}
+article{height:100%;background:#13202d;border-radius:1.8vmin;border:1px solid #304554;flex:1;justify-content:center;flex-direction:column;gap:1vh}
+article strong{font-size:6.7vmin}#throws strong{font-size:8.2vmin}
+#throws article{background:#102b2b;border-color:#24534b}
+footer{color:#a7c3d1;font-size:3.1vmin}
+#foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clock{white-space:nowrap}#mode{font-size:3.2vmin}
+@media(max-aspect-ratio:1/1){main{grid-template-columns:1fr;text-align:center;gap:1vh}#name{max-width:92vw}#hero{font-size:21vmin}#goal{margin-top:1vh}small{font-size:2vmin}article strong{font-size:5vmin}#throws strong{font-size:7vmin}footer{font-size:2.6vmin}}
+</style>
+<header><b>DARTQUEST</b><span id="mode"></span><small id="state"></small></header>
+<main><div><small id="caption"></small><div id="hero"></div></div><div><div id="name"></div><div id="goal"></div></div></main>
+<section id="throws"></section><section id="metrics"></section>
+<footer><span id="foot"></span><span id="clock"></span></footer>
+<script>
+const $=id=>document.getElementById(id)
+function text(id,value){$(id).textContent=value??'–'}
+function cards(id,list){
+ $(id).replaceChildren(...list.map(([label,val])=>{
+  const card=document.createElement('article'),title=document.createElement('small'),score=document.createElement('strong')
+  title.textContent=label;score.textContent=val??'–'
+  if(String(score.textContent).length>6)score.style.fontSize='4vmin'
+  card.append(title,score);return card
+ }))
+}
+const avg=n=>n==null||!Number.isFinite(Number(n))?'–':Number(n).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})
+function render({game:g={},detail:d={},attempt:a={},visit:v={},camera,route}){
+ const p=g.players?.[g.active],c=g.campaign,m=g.metrics||{},last=v.last
+ const done=a.done||v.won||g.finished
+ const live=!!(p||g.mode||a.task)
+ const darts=live?(camera||d.darts||(v.darts?.length?v.darts:v.actual)||[]):[]
+ text('mode',[g.mode,g.phase?.startsWith('Level')?g.phase:null].filter(Boolean).join('   /   ')||'Board-Anzeige')
+ text('state',done?'Geschafft':a.paused||g.phase==='paused'?'Pause':!live?'Bereit':camera?'Kamera aktiv':c&&!c.playing?'Vorschau':'Im Spiel')
+ let hero=p?.score??d.rest??d.clock??m.Rest??a.target??d.targets?.join(' · ')??a.task??c?.task??m.Ziel??g.points??m.Punkte??g.mode??'Bereit'
+ let caption=p||d.rest!=null||m.Rest!=null?'Rest':d.clock?'Zeit':c||a.task?'Ziel':g.points!=null||m.Punkte!=null?'Punkte':'DartQuest'
+ if(done&&p)caption='Leg beendet'
+ if(a.done)hero='Geschafft'
+ if(!live){hero='Bereit';caption='Board-Anzeige'}
+ text('caption',caption);text('hero',hero)
+ $('hero').className=String(hero).length>22?'text long':String(hero).length>4?'text':''
+ text('name',p?.name||a.name||c?.name||g.mode||'Gut Darts!')
+ const goal=route?'Checkout   '+route:a.task||c?.task||g.progress||(p?(done?'Leg gewonnen':'Double Out'):'Starte ein Spiel auf dem Hauptbildschirm.')
+ text('goal',goal);$('goal').className=goal.length>55?'long':''
+ if(p && !darts.length && v.recent?.length){
+   cards('throws',['Letzte Aufnahme','Davor','Drittletzte'].map((label,i)=>{
+     const r=v.recent.at(-i-1)
+     return [label,r?.bust?'Bust':r?.points]
+   }))
+ }else cards('throws',[0,1,2].map(i=>[(camera?'Live · ':v.actual&&!v.darts?.length?'Zuletzt · ':'')+'Dart '+(i+1),darts[i]===0?'0':darts[i]]))
+ const seconds=g.seconds
+ const time=seconds!=null?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'–'
+ let stats=p?[['Ø Leg',avg(p.stats?.legAvg??p.avg)],['Ø Match',avg(p.stats?.matchAvg)],['Darts',p.count],['Legs',p.legs],['Sets',p.sets]]
+ :d.hits!=null?[['Treffer',d.hits+' / '+d.needed],['Aufnahme',d.visit],['Darts',d.count],['Quote',d.count?Math.round(100*d.hits/d.count)+' %':'–']]
+ :d.rest!=null?[['Ø 3 Darts',avg(d.avg)],['Aufnahme',d.visit],['Darts',d.count],['Zuletzt',d.last]]
+ :c?[['Welt',c.world],['Level',c.level],['Sterne',c.stars],['Münzen',c.coins]]
+ :[...Object.entries(m).slice(0,3),['Zeit',time],['Aufnahmen',g.visits]]
+ if(!live)stats=[['Anzeige','Aktiv'],['Steuerung','F8'],['Vollbild','F11']]
+ cards('metrics',stats)
+ const other=g.players?.filter((_,i)=>i!==g.active).map(x=>x.name+' · Rest '+x.score).join('    ·    ')
+ text('foot',[last?'Zuletzt: '+(g.players?.[last.player]?.name||'')+' '+(last.bust?'Bust':last.points):'',other].filter(Boolean).join('     |     ')||(!live?'F8 am Hauptbildschirm für die Monitorwahl':g.progress||'DartQuest'))
+}
+const channel=new BroadcastChannel('dq-board-v1')
+channel.onmessage=e=>render(e.data)
+render({});channel.postMessage('ready')
+function clock(){text('clock',new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}))}
+clock();setInterval(clock,1000)
+window.onkeydown=e=>{if(e.key==='Escape'||e.code==='NumpadSubtract')window.chrome?.webview?.postMessage('close')}
+</script></html>

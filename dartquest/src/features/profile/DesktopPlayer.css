@@ -1,0 +1,31 @@
+#root .bottom-nav button.hero-edit svg{width:44px;height:44px;flex:none}
+.hero-edit span{display:none}
+@media(min-width:900px){
+  .pc-game #root .bottom-nav:has(.hero-edit)::before{display:none}
+  .pc-game #root .bottom-nav button.hero-edit{order:-1;background:linear-gradient(125deg,#215456,#132533);padding:10px 6px;gap:6px;border:1px solid #396160;text-align:left;color:#61ecc1;min-height:94px;margin-bottom:1vh}
+  .pc-game #root .bottom-nav button.hero-edit svg{width:42%;height:auto}
+  .hero-edit span{display:grid;min-width:0;font-size:12px;gap:4px}
+  .hero-edit small,.hero-preview small{letter-spacing:1.6px;color:#99cfcc}
+  .hero-edit strong,.hero-preview strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:white;font-size:17px}
+}
+.hero-studio{margin:auto;padding:0;width:min(940px,95vw);max-height:94dvh;border:1px solid #345160;border-radius:24px;color:#f5fbff;background:#101c29;box-shadow:0 24px 92px #0009}
+.hero-studio[open]{display:grid;grid-template-columns:34% 1fr}
+.hero-studio::backdrop{background:#020811cf;backdrop-filter:blur(8px)}
+.hero-preview{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:24px 0;background:radial-gradient(ellipse,#227873,transparent 70%),repeating-linear-gradient(130deg,#ffffff06 0 2px,transparent 2px 19px),#102c37}
+.hero-preview svg{width:94%;height:min(49vh,410px);filter:drop-shadow(0 14px 9px #0005)}
+.hero-preview strong{font-size:26px;max-width:90%}
+.hero-studio section{padding:clamp(18px,3vw,34px);min-width:0}
+.hero-studio h2{margin:0 0 18px;font-size:28px}
+.hero-studio fieldset{margin:0;padding:0;border:none;min-width:0}
+.hero-studio fieldset div,.hero-studio footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 0}
+.hero-studio b{width:92px;font-size:14px;color:#bed3e5}
+.hero-studio button{font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;background:#1a2c3d;color:#eef8ff;border:1px solid #31495c;min-height:43px;padding:6px 11px;border-radius:10px}
+.hero-studio button:hover,.hero-studio button:focus-visible{outline:2px solid white;outline-offset:2px}
+.hero-studio button[aria-pressed=true]{border-color:#52efbe;color:#80ffcf;background:#134039;box-shadow:inset 0 0 0 1px #52efbe}
+.hero-studio i{display:block;width:24px;height:24px;border-radius:50%;border:1px solid #ffffff44}
+.hero-studio .hero-share{margin:9px 0;width:100%;text-align:left}
+.hero-studio footer{border-top:1px solid #345160;padding-top:18px;margin-bottom:0}
+.hero-studio footer button:first-child{margin-right:auto}
+.hero-studio footer button:last-child{background:#53ecc0;color:#09221e;padding-inline:22px}
+.hero-studio button:disabled{opacity:.55}
+@media(max-width:780px){.hero-studio[open]{grid-template-columns:1fr}.hero-preview svg{height:160px}.hero-preview{gap:4px;padding:10px}}

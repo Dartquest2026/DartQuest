@@ -1,3 +1,4 @@
+import CameraLauncher from '../scorer/CameraLauncher'
 import { useHubGame } from '../training/obsProfileSession'
 import { useEffect, useRef, useState } from 'react'
 
@@ -1922,6 +1923,7 @@ function Campaign({
               </button>
 
             </div>
+            <CameraLauncher signedIn />
 
           </section>
         )}

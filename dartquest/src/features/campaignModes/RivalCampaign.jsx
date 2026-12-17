@@ -1,3 +1,4 @@
+import { useDisplay } from '../boardDisplay/display'
 import { ScorerVisit } from '../scorer/Scorer.jsx'
 import StarterDialog from '../standardGames/StarterDialog'
 import VisitScore from '../standardGames/VisitScore'
@@ -56,6 +57,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
   const [progress, setProgress] = useState(() => loadCampaignProgress(activeProfile?.id, 'rival'))
   const [match, setMatch] = useState(() => roomGame ? createRivalMatch(activeProfile.name,roomGame.level) : challenge ? createChallengeRivalMatch(activeProfile?.name, challenge) : savedDraft?.match ?? null)
   const [choosing,setChoosing]=useState(Boolean(roomGame||challenge))
+  useDisplay('visit',match && !choosing ? {last:match.visits?.at(-1),recent:match.visits?.filter(v=>v.player===(match.winner??match.active)).slice(-3)} : null)
   useHubGame(activeProfile?.id, match && !choosing ? {
     group:roomGame?.group, mode: cameraTest ? 'Kameratest ' + match.startScore : 'Rivalenkampagne', start: match.startScore,
     active: match.winner ?? match.active, target: match.firstTo, sets: 0, finished: match.winner != null,
@@ -337,6 +339,7 @@ export default function RivalCampaign({ activeProfile, onProfileRewards, onBack,
             </>}
             {checkoutPrompt?.checkout && <div className="rival-checkout-divider" aria-hidden="true"><i /></div>}
             <button className="checkout-bust" type="button" onClick={rejectCheckout}><span aria-hidden="true">↶</span>{checkoutPrompt?.checkout ? 'BUST – AUFNAHME WIEDERHOLEN' : 'AUFNAHME SPEICHERN'}</button>
+            <button type="button" onClick={()=>{setCheckoutPrompt(null);setCheckoutDartsInput(0)}}>Zurück</button>
           </section>
         </div>
       )}

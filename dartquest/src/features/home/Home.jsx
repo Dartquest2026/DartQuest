@@ -1,3 +1,6 @@
+import DisplayControl from '../boardDisplay/DisplayControl'
+import CameraLauncher from '../scorer/CameraLauncher'
+import ExitGame from '../../shared/components/ExitGame'
 import ModeIcon from '../../shared/components/ModeIcon'
 import OnlineTraining from '../training/OnlineTraining'
 import { useRoomInbox } from '../training/useRoomInbox'
@@ -101,6 +104,7 @@ function Home({
             <span aria-hidden="true"><ModeIcon name="stats"/></span><strong>Statistik</strong><small>X01 &amp; Training</small>
           </button>
         </div>}
+        {homeView === 'home' && <div className="pc-tools"><CameraLauncher signedIn /><DisplayControl /><ExitGame /></div>}
       </main>
       <footer className="home-version" aria-label={`DartQuest Version ${APP_VERSION}`}>
         v{APP_VERSION}

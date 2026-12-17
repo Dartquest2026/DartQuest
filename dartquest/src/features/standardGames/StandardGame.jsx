@@ -1,3 +1,4 @@
+import { useDisplay } from '../boardDisplay/display'
 import StarterDialog from './StarterDialog'
 import {correctLocal} from './correction'
 import VisitScore from './VisitScore'
@@ -51,6 +52,11 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
   const liveResult = match?.winnerIndex == null ? match : seriesResult(match, legs, sets)
   const currentLog=match?completedLeg(match).visits:[]
   const streams=match?.players.map((_,i)=>matchFeed(archive,currentLog,i))
+  useDisplay('visit',match && {
+    last:currentLog.at(-1),recent:currentLog.filter(v=>v.player===(match.winnerIndex??match.currentPlayerIndex)).slice(-3),darts:match.currentVisit.map(d=>d.label),
+    actual:match.boardVisit?.index===currentLog.length ? match.boardVisit.labels : null,
+    won:match.winnerIndex!=null
+  })
   useHubGame(activeProfile?.id, match ? {
     mode: String(match.startScore), target: legs, sets, finished: Boolean(liveResult.finished),
     active: match.winnerIndex ?? match.currentPlayerIndex,
@@ -136,7 +142,10 @@ function StandardGame({ resume, quick = false, onlineOnly = false, localOnly = f
     setMenuOpen(false)
   }
   const starter=choosing&&<StarterDialog names={names} onChoose={begin} onBack={()=>setChoosing(false)}/>
-  function addVisit(darts,bust){const next=recordVisit(match,darts,bust);setMatch(next.winnerIndex==null?next:{...next,ended:Date.now()})}
+  function addVisit(darts,bust,fromCamera=false){
+    const next=recordVisit(match,darts,bust)
+    next.boardVisit=fromCamera ? {index:currentLog.length+1,labels:darts.map(d=>d.label)} : null
+    setMatch(next.winnerIndex==null?next:{...next,ended:Date.now()})}
   function restart(){setConfirmation(null);startMatch()}
   function leaveMatch() {
     localStorage.removeItem('dq-x01:'+activeProfile?.id)

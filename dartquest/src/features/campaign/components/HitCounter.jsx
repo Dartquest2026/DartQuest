@@ -1,3 +1,5 @@
+import { useDisplay } from '../../boardDisplay/display'
+import { useConnection } from '../../scorer/connection.js'
 import { useEffect, useRef, useState } from 'react'
 import Dartboard from './Dartboard'
 import { DartSlots } from '../../campaignModes/components/CampaignGameUI'
@@ -6,6 +8,7 @@ import { useMissHold } from '../../../shared/hooks/useMissHold'
 import './HitCounter.css'
 
 function HitCounter({ attempt, turnStartIndex = null, canUndo = attempt.totalDarts > 0, displayVisits = attempt.visits, displayTotalDarts = attempt.totalDarts, onHit, onNextVisit, onFillMisses, onPreviousVisit, completionPending, autoPerfectPending = false, onFinish, interactionDisabled = false, inputModeControl }) {
+  const scorer = useConnection()
   const [pressedTarget, setPressedTarget] = useState(null)
   const feedbackTimer = useRef(null)
   const { missHolding, missTapped, missButtonProps } = useMissHold({ disabled:interactionDisabled, onMiss:onNextVisit, onFill:onFillMisses })
@@ -32,6 +35,12 @@ function HitCounter({ attempt, turnStartIndex = null, canUndo = attempt.totalDar
   useEffect(() => () => {
     window.clearTimeout(feedbackTimer.current)
   }, [])
+
+  useDisplay('detail',{darts:dartValues, count:displayTotalDarts, visit:displayVisits,
+    hits:attempt.targets.reduce((n,t)=>n+(attempt.hitCounters[t.id]||0),0),
+    needed:attempt.targets.reduce((n,t)=>n+t.requiredHits,0),
+    targets:visibleTargets.filter(t=>attempt.hitCounters[t.id]<t.requiredHits).map(t=>t.label)
+  })
 
   function pressTarget(targetId) {
     setPressedTarget(targetId)
@@ -73,6 +82,10 @@ function HitCounter({ attempt, turnStartIndex = null, canUndo = attempt.totalDar
         })}
       </div>
 
+      {!completionPending && <div className="pc-visit-hint">
+        <strong>{scorer.state?.mode === "live" ? "Live-Wertung aktiv" : scorer.error ? "Kein Kamerasignal" : "Manuelle Eingabe"}</strong>
+        <span>{scorer.state?.mode === "live" ? "Die Kamera übermittelt deine Würfe. Prüfe die Aufnahme vor dem Ziehen." : "Wähle das Ziel oder „Nicht getroffen“."}</span>
+      </div>}
       {completionPending && (
         <section className="finishing-dart" aria-live="polite">
           <strong>{autoPerfectPending ? 'Perfekt erkannt ★★★★' : 'Aufgabe erfüllt ✓'}</strong>

@@ -1,3 +1,8 @@
+import {desktop} from '../boardDisplay/display'
+import {help} from '../boardDisplay/keyboard'
+import DisplayControl from '../boardDisplay/DisplayControl'
+import CameraLauncher from '../scorer/CameraLauncher'
+import ExitGame from '../../shared/components/ExitGame'
 import { useRef, useState } from 'react'
 import { acceptsTrainingCode } from '../training/freeTrainingSession'
 import logo from '../../assets/dartquest-logo.png'
@@ -171,6 +176,10 @@ function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
           </button>
         )}
         <small className="auth-note">{mode === 'training' ? 'Keine Cloud-Speicherung · Kein Freundesvergleich' : 'Online-Account über Supabase Auth.'}</small>
+        {desktop && <div className="pc-auth-tools"><CameraLauncher />
+          <DisplayControl /><button type="button" className="auth-pad-help" onClick={help}>÷ &nbsp; Nummernblock-Hilfe</button>
+        </div>}
+        <ExitGame />
       </section>
     </main>
   )

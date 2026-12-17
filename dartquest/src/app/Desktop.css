@@ -1,0 +1,296 @@
+@media (min-width: 900px) {
+  .auth-screen:has(.auth-access-tabs) {
+    padding: 24px 4vw;
+    background: radial-gradient(ellipse at 26% 50%, #153b37, transparent 52%), #0b1118;
+  }
+  .auth-screen .auth-panel:has(.auth-access-tabs) {
+    width: min(1120px,100%);
+    display: grid;
+    grid-template-columns: minmax(0,1.2fr) minmax(365px,1fr);
+    column-gap: clamp(40px,6vw,90px);
+    padding: clamp(24px,4vh,52px) clamp(32px,4vw,70px);
+    background: linear-gradient(110deg,#13332f80,#111b25 56%);
+    border-radius: 28px;
+    margin-block:auto;
+  }
+  .auth-panel:has(.auth-access-tabs) > * { grid-column:2 }
+  .auth-panel:has(.auth-access-tabs) > .auth-logo {
+    grid-column:1;
+    grid-row:1/12;
+    width:100%;
+    max-height:56vh;
+    object-fit:contain;
+    margin:auto;
+  }
+  .auth-access-tabs button {cursor:pointer}
+  .auth-panel button:hover:not(:disabled) {filter:brightness(1.15)}
+  #root .app-shell {
+    max-width:1680px;
+    flex-direction:row;
+    --tablet-type:clamp(16px,2vmin,21px);
+    --touch:48px;
+  }
+  #root .app-shell > :not(.bottom-nav) {
+    min-width:0;
+    max-width:none;
+    margin-inline:auto;
+  }
+  #root .app-shell > .bottom-nav {
+    order:-1;
+    width:clamp(194px,16vw,246px);
+    flex-direction:column;
+    justify-content:flex-start;
+    gap:10px;
+    padding:26px 12px;
+    border:0;
+    border-right:1px solid var(--line);
+    box-shadow:none;
+    overflow-y:auto;
+  }
+  .bottom-nav::before {
+    content:"";
+    width:92%;
+    height:clamp(76px,15vh,145px);
+    flex-shrink:0;
+    background:url('../assets/dartquest-logo.png') center/contain no-repeat;
+    margin-bottom:16px;
+  }
+  #root .bottom-nav button {
+    flex:none;
+    width:100%;
+    flex-direction:row;
+    justify-content:flex-start;
+    gap:12px;
+    font-size:15px;
+    border-radius:12px;
+    padding:14px 10px;
+  }
+  #root .bottom-nav button svg {width:23px;height:23px}
+  #root .bottom-nav button.active {background:#173731;box-shadow:inset 3px 0 var(--accent)}
+  #root .bottom-nav button:last-child {margin-top:auto}
+  #root .app-shell > :is(.home-screen,.settings-screen,.singleplayer-screen,.multiplayer-screen,.community-screen,.profile-screen,.statistics-screen,.training-builder:has(>.training-category)) {
+    padding:clamp(20px,3vw,48px);
+    max-width:1380px;
+  }
+  #root .home-main {display:grid;grid-template-columns:1fr;gap:18px;max-width:none;width:100%;align-content:start}
+  #root .home-main .home-player-card {width:100%;max-width:none;padding:22px}
+  #root .home-main .play-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  #root .home-main .play-choices button[data-mode] {min-height:120px;padding:20px}
+  #root .home-main .play-choices strong {font-size:21px}
+  #root .home-main .home-options-grid {grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  #root .home-main .home-settings-card {grid-column:auto;min-height:88px}
+  #root .training-builder > .training-category {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));
+    align-items:start;
+    gap:14px;
+    max-width:none;
+    width:100%;
+  }
+  #root .training-category > h2 {grid-column:1/-1}
+  #root .training-category > article {margin:0;min-width:0}
+  #root .training-category .training-template-toggle {min-height:84px}
+  #root .training-builder > .custom-start-dock {max-width:none}
+  #root .app-shell :is(.singleplayer-modes,.multiplayer-modes,.campaign-modes__grid) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;
+  }
+  #root .app-shell :is(.home-main,.training-category,.bottom-nav,.campaign-modes__grid) button:hover:not(:disabled) {
+    background-color:#20383c;
+    outline:1px solid #72edaf80;
+    cursor:pointer;
+  }
+}
+@media (min-width:900px) and (max-height:740px) {
+  .auth-screen:has(.auth-access-tabs) {padding-block:12px}
+  .auth-panel .auth-intro,.auth-panel .auth-access-tabs {margin-bottom:12px}
+  .auth-panel form {gap:10px}
+  .auth-panel :is(input,.auth-primary,.auth-secondary) {min-height:44px}
+}
+
+.pc-tools:empty {display:none}
+.pc-tools {display:flex;gap:14px;flex-wrap:wrap}
+.pc-tools .desktop-exit {margin:0}
+.pc-camera {display:flex;align-items:stretch;gap:8px;flex:1}
+.pc-camera button {
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  padding:10px 18px;border:1px solid #396057;border-radius:12px;
+  color:#a2e3cd;background:#142b2b;font-weight:700;cursor:pointer;
+}
+.pc-camera button:first-child {flex:1}
+.pc-camera button:hover {background:#21413e}
+.pc-camera small {display:block;font-size:12px;color:#bed3d1;font-weight:500}
+.auth-panel .pc-camera {margin-top:12px}
+@media(min-width:900px) {
+  .auth-panel:has(.auth-access-tabs) > .auth-logo {grid-row:1/14}
+  .auth-panel:has(.auth-access-tabs) > .pc-camera {grid-column:1;grid-row:12;align-self:end;width:100%}
+  .auth-panel:has(.auth-access-tabs) > .auth-logo {grid-row:1/10;max-height:40vh}
+  #root .app-shell > .dq-campaign {
+    display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr);
+    grid-template-rows:auto auto minmax(380px,1fr);gap:16px 22px;
+    padding:clamp(16px,2.1vw,36px);max-width:1480px;
+  }
+  #root .dq-campaign > .dq-header {grid-column:1/-1;margin:0}
+  #root .dq-campaign > .dq-status {grid-column:2;grid-row:2;margin:0}
+  #root .dq-campaign > .dq-title {grid-column:1;grid-row:2;margin:auto}
+  #root .dq-campaign > .dq-map {grid-column:1;grid-row:3;height:100%;margin:0}
+  #root .dq-campaign > .dq-level-card {
+    grid-column:2;grid-row:3;grid-template-columns:1fr;align-content:center;
+    padding:clamp(14px,2vw,30px);margin:0;background:var(--surface);gap:20px;
+  }
+  #root .dq-level-card :is(.dq-level-description,.dq-level-action-area) {border:0;padding:0;gap:14px}
+  #root .dq-level-card .dq-level-task {font-size:clamp(22px,2vw,34px);line-height:1.25}
+  #root .dq-level-card .dq-level-best {font-size:16px}
+  #root .dq-level-card button {min-height:56px;font-size:17px}
+  .level-modal-backdrop:has(.level-modal:not(.is-completing)) {
+    background:radial-gradient(ellipse at 24% 42%,#143335,#090f17 68%)!important;
+    padding:clamp(12px,2vh,28px);
+  }
+  .level-modal-backdrop .level-modal:not(.is-completing) {
+    width:min(96vw,1540px)!important;max-width:none!important;
+    padding:clamp(18px,3vh,38px) clamp(22px,3vw,54px)!important;
+    max-height:96dvh;border:1px solid #324c50!important;
+    background:linear-gradient(112deg,#14272e,#111c28 63%,#101924)!important;
+    box-shadow:0 24px 80px #0006!important;
+  }
+  .level-modal .level-gameplay-layer > .level-modal-eyebrow {margin:0 64px 8px;font-size:15px;letter-spacing:3px;color:#87edc1}
+  .level-modal .level-gameplay-layer > .level-modal-title {
+    margin:0 56px clamp(14px,2.8vh,34px);font-size:clamp(24px,3.8vh,44px);
+    line-height:1.15;max-width:none;height:auto;
+  }
+  .level-modal .level-modal-title.is-sequence strong {font-size:clamp(16px,2.4vh,28px)}
+  .level-modal .level-gameplay-layer > :is(.hit-counter,.quick-dart-input,.numeric-campaign-input,.timed-task-game) {
+    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+    grid-template-rows:none;grid-auto-rows:auto;align-content:center;
+    align-items:center;gap:clamp(8px,1.6vh,20px) clamp(26px,4vw,70px);
+    padding:0;margin:0;max-width:none;height:auto;
+  }
+  .level-modal :is(.hit-counter,.quick-dart-input) > .attempt-dartboard {
+    grid-column:1;grid-row:1/6;width:min(100%,65dvh,690px);max-width:none;
+    height:auto;margin:auto;align-self:center;
+  }
+  .level-modal .level-gameplay-layer :is(.hit-counter,.quick-dart-input) > :not(.attempt-dartboard) {grid-column:2}
+  .level-modal .hit-counter-visit {background:#0e1923;border-color:#38505a;min-height:clamp(62px,9vh,100px)}
+  .level-modal .hit-counter-visit span,.level-modal .campaign-dart-slots small {font-size:clamp(11px,1.45vh,16px)}
+  .level-modal .hit-counter-visit strong {font-size:clamp(26px,3.8vh,46px)}
+  .level-modal .campaign-dart-slots > div {height:clamp(56px,8vh,92px)}
+  .level-modal .campaign-dart-slots .dart-slot strong {font-size:clamp(15px,2.1vh,23px)}
+  .level-modal .hit-counter-visit-actions button {min-height:clamp(44px,6.6vh,78px);font-size:clamp(12px,1.65vh,19px)}
+  .level-modal .hit-counter .hit-counter-targets {
+    grid-template-rows:none;grid-auto-rows:clamp(58px,9vh,105px);
+    height:auto;min-height:0;gap:10px;
+  }
+  .level-modal .hit-counter-targets .hit-target-slot {display:none}
+  .level-modal .hit-counter-targets .hit-target {height:100%;max-height:none;border-radius:14px}
+  .level-modal .hit-target:first-child:not(:has(~ .hit-target)) {grid-column:1/-1}
+  .level-modal .hit-target .hit-target-content strong {font-size:clamp(22px,3.4vh,38px)}
+  .level-modal .hit-target .hit-target-content b {font-size:clamp(16px,2.1vh,26px)}
+  .level-modal .quick-dart-input__ratings button {min-height:clamp(52px,8vh,96px)}
+  .level-modal .quick-dart-input__ratings button strong {font-size:18px}
+  .level-modal .level-gameplay-layer > .level-giveup-button {display:block;width:min(36%,380px);margin:16px auto 0;min-height:42px}
+  .level-modal .numeric-campaign-input > :not(.score-keypad,.numeric-checkout-prompt) {grid-column:1}
+  .level-modal .numeric-campaign-input > .score-keypad {grid-column:2;grid-row:1/8;height:clamp(390px,63vh,760px)}
+  .level-modal .numeric-campaign-score strong {font-size:clamp(48px,8vh,92px)}
+  .level-modal .timed-task-game .timed-task-clock {grid-row:1/5;grid-column:1;width:min(40vw,56vh);height:auto;aspect-ratio:1}
+  .level-modal .timed-task-game > :not(.timed-task-clock) {grid-column:2}
+  .level-modal .timed-task-controls button {min-height:64px;font-size:18px}
+  .level-modal button:not(:disabled):hover {filter:brightness(1.2);cursor:pointer}
+}
+.pc-visit-hint {display:none}
+@media(min-width:900px) {
+  #root .dq-campaign > .dq-boss-card {grid-column:1/-1;grid-template-columns:130px 1fr 118px;margin:0;gap:20px;padding:12px 20px}
+  #root .dq-boss-card .dq-boss-icon {display:flex;align-items:center;gap:10px;font-size:21px}
+  #root .dq-boss-card .dq-boss-info {display:flex;align-items:center;gap:16px}
+  #root .dq-boss-info > span,#root .dq-boss-info .dq-boss-star-count {display:flex;gap:6px;align-items:center;color:#ffda75;font-size:16px}
+  #root .dq-boss-info .dq-boss-track {flex:1;margin:0;height:8px}
+  #root .dq-level-card > .pc-camera {flex-wrap:wrap}
+  #root .dq-level-card .pc-camera button {font-size:15px;padding:8px}
+  .level-modal .hit-counter .pc-visit-hint {
+    align-self:end;display:grid;gap:6px;padding:14px 18px;
+    background:#182935;border-left:3px solid #78dbbd;border-radius:4px 12px 12px 4px;
+    color:#bcd0dc;font-size:clamp(14px,1.8vh,19px);line-height:1.4;
+  }
+  .pc-visit-hint strong {color:#9fe9d0}
+  .level-modal .numeric-campaign-input .score-keypad.is-fill {
+    display:grid;grid-template-rows:auto 1fr;gap:12px;align-content:stretch;
+  }
+  .level-modal .numeric-campaign-input .score-keypad.has-quick-scores {grid-template-rows:auto auto 1fr}
+  .level-modal .numeric-campaign-input .score-keypad .score-numbers {display:grid;grid-template-rows:repeat(4,1fr);height:100%;gap:10px}
+  .level-modal .numeric-campaign-input .score-keypad .score-numbers button {height:100%;font-size:clamp(22px,3.8vh,44px)}
+  .level-modal .numeric-campaign-input .score-display {height:clamp(50px,8vh,96px);font-size:clamp(28px,5vh,54px)}
+  .level-modal .numeric-campaign-meta {min-height:clamp(46px,8vh,90px)}
+  .level-modal .numeric-campaign-meta strong {font-size:24px}
+  .level-modal .numeric-campaign-meta span,.level-modal .numeric-campaign-score :is(small,span) {font-size:13px}
+  .level-modal .numeric-campaign-history {height:auto}
+  .level-modal .numeric-campaign-history :is(header,div) {grid-template-columns:1fr 1fr 1fr;min-height:clamp(24px,4vh,46px);font-size:clamp(12px,1.8vh,20px)}
+}
+.display-control {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  min-height:50px;border-radius:12px;border:1px solid #41627b;
+  padding:10px 18px;font:700 16px "Segoe UI";color:#c3e6ff;background:#172b3b;cursor:pointer;
+}
+.display-control:hover{background:#21435a}
+.display-control kbd,.pc-game .key-note {font:600 14px "Segoe UI";color:#b5cddd}
+.display-control kbd{padding:3px 8px;border:1px solid #56748a;border-radius:6px}
+.auth-panel .display-control {width:100%;margin-top:10px}
+.pc-game button:focus-visible {outline:3px solid #ffdc72!important;outline-offset:2px}
+@media(min-width:900px){
+ .pc-game .auth-panel:has(.auth-access-tabs) > .display-control {grid-column:1;grid-row:13}
+ .pc-game .hit-counter-targets {counter-reset:target}
+ .pc-game .hit-target {counter-increment:target;position:relative}
+ .pc-game .hit-target:before {content:counter(target);position:absolute;left:8px;top:8px;font-size:13px;color:#a5c8bf}
+ .pc-game .hit-counter-next-visit:after {content:"  [0]";font-size:.85em}
+ .pc-game .level-modal .level-input-mode-switch {min-height:34px;min-width:70px}
+ .pc-game .level-modal :is(.level-modal-close,.level-modal-menu) {width:48px;height:48px}
+ .pc-game .level-success-actions button,.pc-game .standard-winner button,.pc-game .standard-overlay button {min-height:52px;font-size:17px}
+ .pc-game .app-shell .score-numbers button {min-height:44px}
+}
+.settings-nav {display:none}
+@media(min-width:900px){
+  #root .app-shell .settings-screen {
+    width:100%;max-width:1320px;padding:clamp(20px,3vw,48px);
+    display:grid;grid-template-columns:clamp(185px,17vw,244px) minmax(0,1fr);
+    gap:22px clamp(18px,2.4vw,36px);align-items:start;align-content:start;
+  }
+  .settings-screen .settings-header {grid-column:1/-1;width:100%;margin:0;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .settings-screen .settings-header h1 {font-size:clamp(22px,2.1vw,32px);letter-spacing:.02em}
+  .settings-screen .settings-nav {display:grid;gap:6px;position:sticky;top:0}
+  .settings-nav button {padding:15px 14px;cursor:pointer;text-align:left;border:1px solid transparent;border-radius:12px;background:none;color:#b8cbd7;font-size:16px;font-weight:600}
+  .settings-nav button:hover {background:#182735}
+  .settings-nav button[aria-current] {background:#143630;border-color:#326052;color:#95ffce}
+  .settings-content {min-width:0}
+  .settings-screen .settings-content .settings-section {width:100%;max-width:none;padding:clamp(18px,2vw,32px);margin:0 0 16px}
+  .settings-screen .settings-section-heading > span {display:none}
+  .settings-screen .settings-section-heading h2,.settings-content .key-help h2 {font-size:23px;margin:0 0 6px}
+  .settings-content .settings-section-heading p {display:none}
+  .settings-content .settings-list {gap:0}
+  #root .settings-content .settings-list > :is(button,label,.settings-row) {padding:14px 0;gap:18px;border:0;border-top:1px solid #2c404e;border-radius:0;min-height:64px;background:none}
+  #root .settings-content .settings-list > button:hover {color:#81ffcc;background:#1a303b}
+  #root .settings-content .settings-list > button.settings-danger-row {color:#ffacb5}
+  .settings-content .settings-list strong {font-size:17px}
+  .settings-content .settings-list small {font-size:14px}
+  .settings-content .settings-list select {font-size:15px;max-width:190px;padding:8px 12px}
+  .settings-content .settings-list input[type=checkbox] {width:24px;height:24px;accent-color:#72edaf}
+  .settings-content .scorer-settings .pc-camera {margin-bottom:16px}
+  .settings-content .settings-section > p {color:#b4cad7;font-size:16px;line-height:1.55}
+  .settings-content .key-help > div {display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 0;border-top:1px solid #334453;font-size:16px}
+  .settings-content kbd {padding:6px 12px;border:1px solid #435567;border-radius:8px;color:#b8fadc;font:600 15px "Segoe UI";white-space:nowrap;background:#101b25}
+  .settings-content .settings-version {font-size:13px;text-align:right}
+  .settings-content .settings-message {width:100%}
+  .pc-game .settings-content .settings-row:has(em),.pc-game .settings-content label:has(input[data-haptics]) {display:none!important}
+  .settings-screen[data-category="0"] .settings-content > [data-group]:not([data-group="0"]),
+  .settings-screen[data-category="1"] .settings-content > [data-group]:not([data-group="1"]),
+  .settings-screen[data-category="2"] .settings-content > [data-group]:not([data-group="2"]),
+  .settings-screen[data-category="3"] .settings-content > [data-group]:not([data-group="3"]),
+  .settings-screen[data-category="4"] .settings-content > [data-group]:not([data-group="4"]),
+  .settings-screen[data-category="5"] .settings-content > [data-group]:not([data-group="5"]),
+  .settings-screen[data-category="6"] .settings-content > [data-group]:not([data-group="6"]) {display:none}
+}
+@media(min-width:900px){
+ .pc-game .hit-counter .pc-visit-hint:after {content:"1–6  Ziel    ·    0  Fehlwurf    ·    ⌫  Korrektur";white-space:pre-wrap;font-size:14px;color:#92e6c6}
+ .pc-game .settings-screen .settings-content .settings-list {padding-inline:16px}
+ .pc-game .settings-content .settings-list > :first-child {border-top:0!important}
+ .pc-game .settings-content .settings-section {background:linear-gradient(120deg,#162530,#101c27);border-color:#324550}
+ .pc-game .settings-content .settings-section :is(button,select) {cursor:pointer}
+ .pc-game .pc-tools > :is(button,section) {flex:1 1 200px;min-height:62px}
+ .pc-game .auth-panel > .display-control {margin-top:8px}
+}

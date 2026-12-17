@@ -1,0 +1,305 @@
+/* Desktop keyboard, menus and modal surfaces. */
+.pc-game [data-pad] {
+  outline:4px solid #ffdc72!important;outline-offset:-4px!important;
+  box-shadow:0 0 0 3px #ffd36a33,0 6px 24px #02050855!important;
+  scroll-margin:16px;
+}
+.pc-game [data-pad=change] {outline-color:#89ffdf!important;background:#19473e!important}
+.pc-game :is(.pad-guide,.pad-text) {
+  width:min(94vw,740px);max-height:92dvh;overflow:auto;padding:clamp(16px,3vw,34px);
+  border:1px solid #3c5965;border-radius:22px;background:#111e29;color:#f0f7fc;
+  box-shadow:0 28px 90px #000a;
+}
+.pc-game :is(.pad-guide,.pad-text)::backdrop {background:#040b13db;backdrop-filter:blur(8px)}
+.pc-game :is(.pad-guide,.pad-text) h2 {margin:0 0 12px;font-size:26px}
+.pc-game :is(.pad-guide,.pad-text) p {font-size:16px;color:#b5c8d6;line-height:1.55}
+.pad-guide div {display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px solid #2c4150}
+.pad-guide kbd {min-width:132px;color:#88f5c7;font:bold 17px 'Segoe UI';white-space:pre}
+.pad-text output {display:block;min-height:54px;padding:12px;background:#09121c;border-radius:10px;font-size:22px;overflow-wrap:anywhere;white-space:pre-wrap}
+.pad-text div {display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin:12px 0}
+.pc-game :is(.pad-guide,.pad-text) button {min-height:50px;border:1px solid #425766;color:white;background:#203342;border-radius:10px;cursor:pointer;font-size:18px}
+.pc-game .pad-guide button {width:100%;margin-top:14px;background:#7deab9;color:#09221e;font-weight:800}
+.pad-text button:nth-last-child(-n+4) {font-size:14px}
+.pc-game .bottom-nav .pad-access {margin-top:auto;white-space:normal;color:#a8c9da}
+#root .pc-game .bottom-nav .pad-access {font-size:14px}
+.pc-game #root .bottom-nav .pad-access + button:last-child {margin-top:0}
+.pc-game .pad-access kbd {padding:4px 8px;border:1px solid #587482;border-radius:6px}
+.pc-game .dart-multiplier-menu {display:flex;min-width:170px;z-index:5}
+.pc-game .dart-multiplier-menu button {flex:1}
+.pc-game :is(.settings-nav,.settings-list,.profile-screen,.campaign-level-grid,.cards-screen,.time-challenge-list,.ot-room,.training-sheet,.community-screen,.statistics-screen,.multiplayer-screen,.singleplayer-screen,.help-screen,.standard-panel,.difficulty-grid,.campaign-type-grid) button:not(:disabled) {cursor:pointer}
+@media(min-width:900px){
+  .pc-game #root .app-shell {--space:clamp(20px,2.4vw,40px);--type:clamp(15px,1.14vw,19px);--panel:linear-gradient(125deg,#192936,#111c28);--edge:#304451}
+  .pc-game #root .app-shell > :not(.bottom-nav) {height:100dvh;min-height:0;align-self:stretch;margin-block:0;scrollbar-color:#466575 transparent}
+  .pc-game #root .app-shell > :is(.singleplayer-screen,.multiplayer-screen,.campaign-modes,.campaign-levels,.time-challenge-list,.time-challenge-setup,.profile-screen,.cards-screen,.community-screen,.help-screen,.statistics-screen,.global-leaderboard-screen,.leaderboard-screen,.public-profile-screen,.standard-game.setup,.ot-room,.dq-end) {
+    max-width:1420px;padding:var(--space);overflow-y:auto;font-size:var(--type);background:transparent;
+  }
+  .pc-game #root :is(.singleplayer-screen,.multiplayer-screen,.campaign-modes,.campaign-levels,.time-challenge-list,.time-challenge-setup,.profile-screen,.cards-screen,.community-screen,.help-screen,.global-leaderboard-screen,.leaderboard-screen,.standard-game.setup,.ot-room,.statistics-screen,.training-builder:not(.custom-playing)) > header {
+    width:100%;max-width:none;min-height:64px;height:auto;margin:0 0 22px;padding:0 0 17px;
+    background:transparent;border-bottom:1px solid var(--edge);
+  }
+  .pc-game #root :is(.singleplayer-screen,.multiplayer-screen,.campaign-modes,.campaign-levels,.time-challenge-list,.time-challenge-setup,.profile-screen,.cards-screen,.community-screen,.help-screen,.global-leaderboard-screen,.leaderboard-screen,.standard-game.setup,.ot-room,.statistics-screen,.training-builder:not(.custom-playing)) > header h1 {
+    font-size:clamp(25px,2.1vw,36px);line-height:1.15;letter-spacing:-.025em;text-transform:none;
+  }
+  .pc-game #root :is(.singleplayer-screen,.multiplayer-screen,.campaign-modes,.campaign-levels,.help-screen,.statistics-screen,.community-screen,.ot-room,.training-builder,.profile-screen,.cards-screen,.standard-game.setup) > header > button:first-child {min-width:46px;min-height:46px}
+  .pc-game #root .app-shell .home-screen {display:flex;flex-direction:column;padding:clamp(18px,3vh,36px) var(--space);overflow-y:auto}
+  .pc-game #root .home-screen .home-header {min-height:56px;height:9vh;max-height:100px;margin:0 0 14px}
+  .pc-game #root .home-screen .home-main {flex:none;gap:clamp(10px,1.9vh,22px)}
+  .pc-game #root .home-version {position:static;margin:16px auto 0}
+  .pc-game #root .home-main .home-player-card {grid-template-columns:74px 1fr 78px;padding:18px 24px;column-gap:20px}
+  .pc-game #root .home-main .home-avatar {width:70px;height:70px}
+  .pc-game #root .home-main .home-player-copy h1 {font-size:clamp(24px,2.4vw,38px)}
+  .pc-game #root .home-main :is(.home-player-copy p,.home-player-copy>span,.home-xp-row,.home-coins) {font-size:14px}
+  .pc-game #root .home-main .play-heading h2 {font-size:16px}
+  .pc-game #root .home-main .play-choices button[data-mode] {min-height:clamp(104px,16vh,180px);gap:18px;padding:22px;border-radius:20px}
+  .pc-game #root .home-main .play-choices button strong {font-size:clamp(22px,1.9vw,31px)}
+  .pc-game #root .home-main .play-choices button small {font-size:var(--type);line-height:1.4;margin-top:6px}
+  .pc-game #root .home-options-grid button.home-settings-card strong {font-size:17px}
+  .pc-game #root .home-options-grid button.home-settings-card small {font-size:14px}
+  .pc-game #root .home-main .home-options-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pc-game #root .home-main .home-options-grid button {padding:14px;min-height:96px}
+  .pc-game #root .singleplayer-intro,.pc-game #root .campaign-modes__intro,.pc-game #root .multiplayer-mode-heading {
+    text-align:left;margin:clamp(24px,5vh,64px) 0 22px;padding:0;background:none;border:0;
+  }
+  .pc-game #root .singleplayer-intro-icon {display:none}
+  .pc-game #root :is(.singleplayer-intro,.campaign-modes__intro,.multiplayer-mode-heading) h2 {font-size:clamp(23px,2.1vw,32px);line-height:1.25}
+  .pc-game #root :is(.singleplayer-intro,.campaign-modes__intro,.multiplayer-mode-heading) p {font-size:var(--type);color:#a6bccb}
+  .pc-game #root :is(.singleplayer-mode-grid,.multiplayer-mode-grid,.campaign-modes__grid,.campaign-type-grid,.difficulty-grid,.community-grid,.statistics-games,.multiplayer-save-list,.multiplayer-player-list,.dq-history-list) {
+    display:grid;width:100%;max-width:none;gap:clamp(14px,1.5vw,24px);grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
+  }
+  .pc-game #root :is(.singleplayer-mode-grid,.multiplayer-mode-grid,.campaign-modes__grid,.community-grid,.campaign-type-grid,.difficulty-grid,.statistics-games) > button {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;
+    padding:clamp(18px,2vw,32px);background:var(--panel);border:1px solid var(--edge);border-radius:20px;
+    text-align:left;min-height:clamp(116px,17vh,200px);height:auto;max-height:none;transition:background .15s,border-color .15s;
+  }
+  .pc-game #root :is(.singleplayer-mode-grid,.multiplayer-mode-grid,.campaign-modes__grid,.community-grid,.campaign-type-grid,.difficulty-grid,.statistics-games,.training-category) > :is(button,article):hover {border-color:#5acda5;background:#1a3039}
+  .pc-game #root :is(.singleplayer-mode-grid,.multiplayer-mode-grid,.campaign-modes__grid,.community-grid,.campaign-type-grid,.difficulty-grid) :is(strong,.community-card-title) {font-size:clamp(19px,1.55vw,28px);line-height:1.25;white-space:normal}
+  .pc-game #root :is(.singleplayer-mode-grid,.multiplayer-mode-grid,.campaign-modes__grid,.community-grid,.campaign-type-grid,.difficulty-grid) small {display:block;margin-top:7px;font-size:var(--type);line-height:1.45;white-space:normal;color:#b5cad6}
+  .pc-game #root :is(.singleplayer-mode-icon,.multiplayer-mode-icon,.campaign-modes__grid i,.community-card-icon,.difficulty-icon,.campaign-type-icon) {width:54px;height:54px;display:grid;place-items:center;border-radius:15px;background:#20403f;color:#8ef3c9}
+  .pc-game #root :is(.singleplayer-mode-icon,.multiplayer-mode-icon,.campaign-modes__grid i) svg {width:30px;height:30px}
+  .pc-game #root .singleplayer-mode-grid > button {min-height:clamp(168px,30vh,320px);align-content:center;grid-template-columns:1fr;justify-items:start;gap:20px}
+  .pc-game #root .singleplayer-mode-arrow {display:none}
+  .pc-game #root .campaign-levels .campaign-level-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:13px;overflow:visible;height:auto}
+  .pc-game #root .campaign-level-grid button {padding:16px;min-height:116px;font-size:16px;border:1px solid #448470;border-radius:16px;background:#16322e}
+  .pc-game #root .campaign-level-grid button:disabled {background:#14202b;border-color:#263845;opacity:.76;color:#aec1cd}
+  .pc-game #root .campaign-level-grid small {font-size:13px}
+  .pc-game #root .campaign-level-grid strong {font-size:24px}
+  .pc-game #root .app-shell .checkout-play,.pc-game #root .app-shell > .rival-game:not(.dq-match) {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-content:start;
+    gap:clamp(10px,1.6vh,20px) 24px;padding:var(--space);overflow:auto;
+  }
+  .pc-game #root .app-shell .checkout-play > header,.pc-game #root .app-shell > .rival-game:not(.dq-match) > header {grid-column:1/-1;margin:0}
+  .pc-game #root .checkout-play > :not(header,.checkout-input-bottom,.checkout-dialog,.campaign-result),.pc-game #root .app-shell > .rival-game:not(.dq-match) > :is(.rival-scoreboard,.rival-history,.rival-thinking) {grid-column:1}
+  .pc-game #root .checkout-play > .checkout-input-bottom,.pc-game #root .app-shell > .rival-game:not(.dq-match) > :is(.score-keypad,.camera-preview) {grid-column:2;grid-row:2/8;min-height:440px;height:calc(100dvh - 150px);margin:0;align-self:start}
+  .pc-game #root .app-shell > .rival-game:not(.dq-match) > .rival-history {grid-row:3/8;min-height:180px;overflow-y:auto}
+  .pc-game #root .app-shell > .rival-game:not(.dq-match) .rival-scoreboard {grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr)}
+  .pc-game #root .app-shell > .rival-game:not(.dq-match) .rival-scoreboard article>strong {font-size:clamp(38px,4vw,74px)}
+  .pc-game #root .checkout-play .checkout-input-bottom .score-keypad {display:grid;grid-template-rows:auto auto 1fr;height:100%;gap:10px}
+  .pc-game #root .checkout-play .score-keypad .score-numbers {height:auto;grid-template-rows:repeat(4,1fr);gap:8px}
+  .pc-game #root .checkout-play .score-keypad :is(.score-numbers button,.score-display) {font-size:clamp(22px,3vh,36px);height:100%;min-height:52px}
+  .pc-game #root .checkout-play .score-quick button,.pc-game #root .checkout-input-switch button {min-height:48px;font-size:18px}
+  .pc-game #root .checkout-play .campaign-dart-slots > div {height:84px}
+  .pc-game #root .checkout-play .campaign-dart-slots strong {font-size:21px}
+  .pc-game #root .checkout-play .campaign-dart-slots small {font-size:14px}
+  .pc-game #root .checkout-play .checkout-meta {font-size:17px}
+  .pc-game #root .time-challenge-list>section {grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+  .pc-game #root .time-challenge-list article {display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:285px;padding:24px;background:var(--panel)}
+  .pc-game #root .time-challenge-list article h2 {font-size:24px}
+  .pc-game #root .time-challenge-list article button {width:100%;min-height:56px;font-size:17px}
+  .pc-game #root .time-challenge-setup > section {max-width:870px;margin:4vh auto;padding:32px}
+  .pc-game #root .time-challenge-setup button:not(header button) {min-height:58px;font-size:18px}
+  .pc-game #root .app-shell > .time-challenge-play {
+    max-width:none;width:100%;display:grid;grid-template-columns:1fr 1fr;align-content:center;
+    padding:4vh 5vw;gap:2vh 4vw;background:var(--canvas);
+  }
+  .pc-game #root .time-challenge-play header {grid-column:1/-1}
+  .pc-game #root .time-challenge-play .time-challenge-ring {grid-column:1;grid-row:2/8;width:min(42vw,68vh)}
+  .pc-game #root .time-challenge-play .time-challenge-ring strong {font-size:clamp(60px,8vw,130px)}
+  .pc-game #root .time-challenge-play>:not(header,.time-challenge-ring,.time-challenge-result) {grid-column:2}
+  .pc-game #root .time-challenge-play .time-challenge-actions button {min-height:64px;font-size:16px}
+}
+@media(min-width:1180px){
+  .pc-game #root .singleplayer-mode-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:900px) {
+  .pc-game #root .app-shell > .profile-screen {
+    display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.3fr);gap:16px 22px;align-content:start;
+  }
+  .pc-game #root .profile-screen > :is(header,.profile-message,.profile-error) {grid-column:1/-1}
+  .pc-game #root .profile-screen > :is(.profile-hero,.profile-section,.profile-data-card,.profile-account-card) {
+    max-width:none;width:100%;margin:0;padding:22px;border-radius:20px;background:var(--panel);border:1px solid var(--edge);
+  }
+  .pc-game #root .profile-screen .profile-hero {grid-column:1;grid-row:2/5;align-content:center;gap:12px}
+  .pc-game #root .profile-hero .profile-avatar {height:118px;width:118px}
+  .pc-game #root .profile-hero h2 {font-size:30px}
+  .pc-game #root .profile-section {grid-column:2}
+  .pc-game #root .profile-screen > section :is(button,h3,strong) {font-size:16px}
+  .pc-game #root .profile-screen > section small {font-size:14px}
+  .pc-game #root .profile-screen > section button {min-height:48px}
+  .pc-game #root .profile-stat-grid strong {font-size:26px}
+  .pc-game #root .profile-screen .profile-account-card {border-color:#68404a}
+  .pc-game #root .cards-screen .card-grid {grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:16px}
+  .pc-game #root .card-filters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .pc-game #root .card-filters input {grid-column:1/-1}
+  .pc-game #root .cards-screen :is(.card-filters input,.card-filters select,.cards-tabs button) {min-height:48px;font-size:16px}
+  .pc-game #root :is(.community-list,.public-profile-card,.community-request,.leaderboard-form-card,.leaderboard-invite-list,.public-profile-actions,.community-search) {width:100%;max-width:none}
+  .pc-game #root :is(.community-player-row,.community-request) {min-height:78px;padding:14px 18px;font-size:16px}
+  .pc-game #root :is(.community-screen,.global-leaderboard-screen,.leaderboard-screen,.public-profile-screen) :is(input,select) {min-height:48px;font-size:16px}
+  .pc-game #root .app-shell > .help-screen {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;align-items:start;gap:20px}
+  .pc-game #root .help-screen > :is(.settings-header,.help-intro) {grid-column:1/-1}
+  .pc-game #root .help-screen > :is(.help-intro,.help-section) {margin:0;width:100%;max-width:none;padding:22px;background:var(--panel);border-color:var(--edge)}
+  .pc-game #root .help-screen :is(input,select,textarea,button,summary,p) {font-size:16px;line-height:1.45}
+  .pc-game #root .help-screen :is(input,button,select,summary) {min-height:48px}
+  .pc-game #root .statistics-screen .statistics-games > button {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:105px;padding:20px}
+  .pc-game #root .statistics-screen .statistics-games strong {font-size:19px}
+  .pc-game #root .statistics-screen .statistics-games small {font-size:15px}
+  .pc-game #root .statistics-screen .statistics-grid {grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+  .pc-game #root .app-shell .ot-room:has(.ot-code input):not(:has(.ot-lineup)) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-content:start}
+  .pc-game #root .ot-room:has(.ot-code input):not(:has(.ot-lineup)) > :not(section) {grid-column:1/-1}
+  .pc-game #root .ot-room > section {width:100%;margin:0 0 12px;padding:22px;background:var(--panel);border-radius:18px;border:1px solid var(--edge)}
+  .pc-game #root .ot-room > section:has(.ot-code input) {grid-column:1/-1}
+  .pc-game #root .ot-room :is(input,button,select,p) {font-size:var(--type);line-height:1.4}
+  .pc-game #root .ot-room button {min-height:50px}
+  .pc-game #root .ot-room h2 {font-size:23px}
+  .pc-game #root .training-builder .training-category article {background:var(--panel);border:1px solid var(--edge);border-radius:17px}
+  .pc-game #root .training-builder .training-template-toggle {min-height:112px;padding:16px 8px 16px 16px;gap:12px}
+  .pc-game #root .training-template-toggle strong {font-size:18px;line-height:1.3}
+  .pc-game #root .training-template-toggle small {font-size:14px;line-height:1.35;white-space:normal}
+  .pc-game #root .training-category .custom-game-statistics {min-height:52px;min-width:44px}
+  .pc-game #root .custom-training .training-start-button {min-height:56px;font-size:17px}
+  .pc-game #root .training-sheet-backdrop {align-items:center;justify-content:center;place-items:center}
+  .pc-game #root .training-sheet-backdrop .training-sheet {width:min(720px,92vw);max-width:720px;max-height:87dvh;overflow-y:auto;border-radius:24px;padding:28px;background:#14222e;border:1px solid #3c5262}
+  .pc-game #root .training-sheet :is(button,select,input) {min-height:44px;font-size:16px}
+  .pc-game #root .training-sheet h2 {font-size:26px}
+  .pc-game #root .custom-training .custom-result {width:min(100%,930px);max-width:none;margin-inline:auto;padding:24px}
+  .pc-game #root .custom-playing .custom-score-layout {
+    grid-template-areas:'status keypad' 'history keypad' 'secondary keypad';
+    grid-template-rows:auto minmax(120px,1fr) auto;grid-template-columns:minmax(0,.92fr) minmax(0,1fr);
+    gap:16px 24px;min-height:0;
+  }
+  .pc-game #root .custom-playing .custom-score-layout>.custom-run-history {display:block;overflow:auto}
+  .pc-game #root .custom-playing .custom-entry-actions button {min-height:46px;font-size:16px}
+  .pc-game #root .custom-playing .custom-entry-status {font-size:16px;line-height:1.5;height:auto}
+  .pc-game #root .custom-playing .score-keypad .score-numbers button {font-size:clamp(22px,3.8vh,38px)}
+  .pc-game #root .custom-playing .custom-bulls button {min-height:55px}
+  .pc-game #root .custom-playing .custom-bulls section[data-bull] > span {font-size:19px}
+  .pc-game #root .custom-playing .custom-bulls section[data-bull=singleBull] > span:before {content:'[1]  '}
+  .pc-game #root .custom-playing .custom-bulls section[data-bull=doubleBull] > span:before {content:'[2]  '}
+  .pc-game #root .standard-game.setup .standard-panel {background:var(--panel);border:1px solid var(--edge);padding:clamp(22px,3vw,40px);gap:18px 26px;align-items:end}
+  .pc-game #root .standard-game.setup .standard-panel > .standard-primary {grid-column:1/-1;font-size:18px;min-height:60px}
+  .pc-game #root .standard-game.setup :is(select,input,.quick-modes button) {font-size:17px;min-height:52px}
+  .pc-game #root .standard-game.setup label {font-size:16px}
+  .pc-game #root .standard-game.setup details summary {cursor:pointer;font-size:16px;min-height:38px}
+  .pc-game #root .app-shell :is(.standard-overlay,.checkout-dialog,.campaign-result,.level-success-actions,.settings-confirm-backdrop,.level-pause-backdrop) > section {
+    width:min(580px,90vw);max-width:620px;max-height:88dvh;overflow-y:auto;border-radius:22px;padding:26px;
+  }
+  .pc-game #root :is(.standard-overlay,.checkout-dialog,.campaign-result,.level-success-actions,.settings-confirm-backdrop,.level-pause-backdrop) button {min-height:50px;font-size:16px}
+  .pc-game #root .bottom-nav button.pad-access {font-size:15px;min-height:52px;margin-top:auto}
+  .pc-game #root .bottom-nav button.pad-access+button {margin-top:0}
+}
+@media(min-width:900px) and (max-width:1160px){
+  .pc-game #root .home-main .home-options-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pc-game #root .app-shell .singleplayer-mode-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pc-game #root .app-shell .singleplayer-mode-card {padding:16px}
+  .pc-game #root .app-shell :is(.campaign-modes__grid,.community-grid,.multiplayer-mode-grid) > button {gap:12px;padding:16px}
+}
+@media(max-width:899px){.pc-game .pad-access {display:none!important}}
+.pc-game #root .bottom-nav button.pad-access {background:#162632;color:#c5dbea;line-height:1.35;text-align:left}
+.pc-game .pad-access small {display:block;font-weight:500;font-size:12px;color:#a6c5ca;margin-top:3px}
+.pc-game .pad-text button {min-width:0}
+.pc-game .pad-text button[data-pad] {background:#334a5a}
+.pc-game .pad-guide {scrollbar-color:#506773 transparent}
+.pc-game .pad-guide div {font-size:clamp(14px,1.8vh,17px)}
+.pc-game .pad-guide button {position:sticky;bottom:0}
+.pc-game .pad-guide kbd {font-size:clamp(14px,1.9vh,18px)}
+.pc-game .pad-guide h2 {font-size:24px}
+@media(min-width:900px){
+ .pc-game #root .app-shell>.standard-game:not(.setup):has(>.standard-panel) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-content:start;padding:var(--space)}
+ .pc-game #root .app-shell>.standard-game:not(.setup):has(>.standard-panel)>:not(.standard-panel) {grid-column:1/-1}
+ .pc-game #root .app-shell>.standard-game:not(.setup)>.standard-panel {margin:0;min-width:0}
+ .pc-game #root .app-shell>.standard-game:not(.setup)>.standard-panel:only-of-type {grid-column:1/-1}
+ .pc-game #root .app-shell>.standard-game:not(.setup)>.standard-panel input {min-width:0}
+ .pc-game #root .app-shell .multiplayer-player-list input {min-height:50px;font-size:17px}
+ .pc-game #root .multiplayer-save-card {min-height:148px;padding:22px}
+ .pc-game #root .app-shell .multiplayer-continue {min-height:55px;font-size:18px}
+ .pc-game #root .app-shell :is(.standard-settings,.campaign-settings-layer)>.settings-screen {width:100%;margin-inline:auto}
+ .pc-game #root .app-shell :is(.standard-settings,.campaign-settings-layer) {max-width:none;width:100%;padding:0}
+ .pc-game #root .app-shell .checkout-dialog section>button:last-child:not(.checkout-bust) {background:#202f3b;border:1px solid #526574;border-radius:12px;color:#ebfaf8;width:100%;margin-top:8px}
+ .pc-game #root .checkout-play > header button,.pc-game #root .rival-game > header button {min-height:48px;min-width:48px;font-size:16px}
+ .pc-game #root .checkout-play header h1 {font-size:30px}
+ .pc-game #root .checkout-play .score-quick button {font-size:clamp(17px,2.1vh,28px)}
+ .pc-game #root .rival-game:not(.dq-match) .rival-header-actions {display:flex;gap:12px}
+ .pc-game #root .rival-game:not(.dq-match) .rival-history :is(b,span,strong) {font-size:clamp(15px,2.1vh,21px)}
+ .pc-game #root .rival-game:not(.dq-match) .rival-history>:is(header,div) {min-height:38px}
+ .pc-game #root .rival-game:not(.dq-match) .rival-thinking {grid-column:1;grid-row:3;align-self:start;z-index:2}
+ .pc-game #root .app-shell>.rival-game:not(.dq-match) .rival-scoreboard {min-height:148px}
+ .pc-game .level-modal .boss-rival-501 {width:100%;max-width:none;height:78dvh;display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:auto auto 1fr;gap:16px 22px;padding:0}
+ .pc-game .boss-rival-501 > header {grid-column:1/-1}
+ .pc-game .boss-rival-501 > .score-keypad {grid-column:2;grid-row:2/4;height:100%}
+ .pc-game .boss-rival-501 .rival-scoreboard {grid-template-columns:1fr 88px 1fr}
+ .pc-game .boss-rival-501 .rival-scoreboard article>strong {font-size:clamp(44px,6vw,80px)}
+ .pc-game .boss-rival-501 .rival-history {grid-column:1;min-height:120px;overflow:auto}
+ .pc-game .boss-rival-501 .rival-thinking {grid-column:1;grid-row:3}
+ .pc-game .boss-intro .boss-intro__ready,.pc-game .boss-defeated-actions button {min-height:56px;min-width:280px;font-size:18px}
+ .pc-game .boss-intro h2 {font-size:clamp(36px,4.6vw,68px)}
+ .pc-game .boss-intro>div:has(>b) {max-width:760px;padding:18px 26px}
+ .pc-game .starter-dialog {width:min(590px,90vw);max-width:590px;padding:28px;border-radius:24px}
+ .pc-game .starter-dialog button {min-height:56px;font-size:18px}
+ .pc-game .starter-dialog p {font-size:16px}
+ .pc-game #root .custom-training .custom-play-footer button {font-size:14px;min-height:40px}
+ .pc-game #root .custom-training .custom-result :is(p,button) {font-size:16px;line-height:1.45}
+ .pc-game #root .custom-training .custom-result button {min-height:44px}
+ .pc-game #root .custom-training .training-visit-actions button {min-height:42px;font-size:14px}
+ .pc-game .visit-route-targets section {counter-increment:route}
+ .pc-game .visit-route-targets {counter-reset:route}
+ .pc-game .visit-route-targets section>span:before {content:'[' counter(route) ']  ';color:#a7c7d4;font-size:16px}
+ .pc-game #root .custom-route-actions button:first-child:before,.pc-game #root .favorite-single strong:before {content:'[1]  '}
+ .pc-game #root .favorite-combo strong:before {content:'[2]  '}
+ .pc-game #root .training-miss-action:not(.training-visit-empty):before {content:'[0]  '}
+ .pc-game #root .metronome-screen .metronome-live-card,.pc-game #root .metronome-screen .metronome-timeline {max-width:960px;width:100%;margin-inline:auto}
+ .pc-game #root .metronome-screen :is(button,input,select) {min-height:44px;font-size:16px}
+ .pc-game #root .dq-end {max-width:1120px}
+ .pc-game #root .dq-end>button {min-height:48px;padding-inline:20px;font-size:16px}
+}
+@media(min-width:900px) and (max-height:740px){
+ .pc-game #root .home-screen .home-header {min-height:42px;height:7vh;margin-bottom:8px}
+ .pc-game #root .home-main .home-options-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .pc-game #root .home-main .home-options-grid button.home-settings-card {min-height:76px;padding:9px;grid-template-columns:30px 1fr}
+ .pc-game #root .home-main .home-options-grid button.home-settings-card:after {display:none}
+ .pc-game #root .home-main .home-options-grid button.home-settings-card strong {font-size:15px}
+ .pc-game #root .home-main .home-options-grid button.home-settings-card small {font-size:12px}
+ .pc-game #root .home-main .home-player-card {padding:10px 16px}
+ .pc-game #root .app-shell .home-main .play-choices button[data-mode] {padding:14px;gap:10px}
+ .pc-game #root .standard-game.setup .standard-panel {gap:8px 18px;padding:18px}
+ .pc-game #root .standard-game.setup :is(select,input,.quick-modes button) {min-height:44px}
+ .pc-game #root .bottom-nav:before {height:72px;margin-bottom:5px}
+ .pc-game #root .settings-content .settings-section {padding:15px 20px}
+ .pc-game #root .settings-content .settings-list > :is(button,label,.settings-row) {padding:9px 0}
+ .pc-game .pad-guide div {padding:5px 0}
+}
+.pc-auth-tools {display:grid;gap:10px}
+.pc-auth-tools .pc-camera,.pc-auth-tools .display-control {margin:0}
+.pc-auth-tools .auth-pad-help {min-height:44px;border:0;background:transparent;color:#bccfdd;font-size:15px;cursor:pointer}
+.pc-auth-tools .auth-pad-help:hover {color:#95f6d2}
+@media(min-width:900px){
+ .pc-game .auth-screen:has(.auth-access-tabs) {padding:16px 3vw}
+ .pc-game .auth-screen .auth-panel:has(.auth-access-tabs) {padding-block:clamp(20px,3.2vh,38px);grid-template-columns:1fr 1fr}
+ .pc-game .auth-screen .auth-panel:has(.auth-access-tabs)>.auth-logo {grid-column:1;grid-row:1/6;width:95%;max-height:30vh;align-self:center}
+ .pc-game .auth-panel:has(.auth-access-tabs)>.pc-auth-tools {grid-column:1;grid-row:6/10;align-self:center;width:100%;margin:0}
+ .pc-game .auth-panel .auth-note {margin-top:10px}
+ .pc-game .auth-panel .desktop-exit {margin-top:10px}
+}
+@media(min-width:900px) and (max-height:790px){
+ .pc-game .auth-screen .auth-panel:has(.auth-access-tabs) {padding-block:16px}
+ .pc-game .auth-access-tabs {margin-bottom:10px}
+ .pc-game .auth-panel input,.pc-game .auth-panel :is(.auth-primary,.auth-secondary) {min-height:44px}
+ .pc-game .auth-panel .auth-email-input button {top:2px;right:2px}
+ .pc-game .auth-panel .auth-intro {margin:6px 0 12px}
+ .pc-game .auth-panel form {gap:10px}
+ .pc-game .auth-panel .auth-secondary {margin-top:8px}
+ .pc-game .auth-panel h1 {font-size:27px}
+}
+@media(min-width:900px) and (max-height:690px){
+ .pc-game .auth-panel .auth-eyebrow {display:none}
+ .pc-game .auth-screen .auth-panel:has(.auth-access-tabs)>.auth-logo {grid-row:1/5}
+ .pc-game .auth-panel:has(.auth-access-tabs)>.pc-auth-tools {grid-row:5/10}
+}

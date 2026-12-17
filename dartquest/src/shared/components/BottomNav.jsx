@@ -1,3 +1,6 @@
+import DesktopPlayer from '../../features/profile/DesktopPlayer'
+import {desktop} from '../../features/boardDisplay/display'
+import {help} from '../../features/boardDisplay/keyboard'
 const campaignPages = new Set([
   'campaign',
   'singleplayerDifficulty',
@@ -29,7 +32,7 @@ function NavIcon({ name }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
 }
 
-function BottomNav({ activePage, canResume, onChangePage, pendingRequestCount = 0 }) {
+function BottomNav({ profile, onProfileUpdated, activePage, canResume, onChangePage, pendingRequestCount = 0 }) {
   const { pressedKey, press } = usePressFeedback()
   const activeMainPage = getActiveMainPage(activePage)
   const items = [
@@ -55,6 +58,8 @@ function BottomNav({ activePage, canResume, onChangePage, pendingRequestCount = 
           </button>
         )
       })}
+      {desktop && profile && <DesktopPlayer key={profile.id} profile={profile} onProfileUpdated={onProfileUpdated}/>}
+      {desktop && <button className="pad-access" type="button" onClick={help}><kbd>÷</kbd><span>Tastenhilfe<small>+  Weiter · −  Zurück</small></span></button>}
     </nav>
   )
 }

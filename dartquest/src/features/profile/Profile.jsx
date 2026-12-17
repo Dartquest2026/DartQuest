@@ -1,3 +1,4 @@
+import Career from '../profile/Career'
 import { useRef, useState } from 'react'
 import { XP_PER_PLAYER_LEVEL } from '../auth/profileStorage'
 import { resetCurrentProfileProgress } from './progressReset'
@@ -30,15 +31,34 @@ function Profile({ activeProfile, onLogout, onProfileUpdated, onAccountDeleted, 
 
   if (showCards) return <CardCollection activeProfile={activeProfile} onSpendCoins={onSpendCoins} onBack={() => setShowCards(false)} />
 
-  async function changeAvatar(event) {
+  function chooseIcon(icon){
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=512
+    const ctx=canvas.getContext('2d')
+    const background=ctx.createLinearGradient(0,0,512,512)
+    background.addColorStop(0,'#1d827a')
+    background.addColorStop(1,'#10142c')
+    ctx.fillStyle=background
+    ctx.fillRect(0,0,512,512)
+    ctx.font='300px "Segoe UI Emoji","Apple Color Emoji",sans-serif'
+    ctx.textAlign='center'
+    ctx.textBaseline='middle'
+    ctx.fillText(icon,256,266)
+    canvas.toBlob(blob=>{if(blob)saveAvatar(blob)},'image/png')
+  }
+
+  function changeAvatar(event) {
     const file = event.currentTarget.files?.[0]
     event.currentTarget.value = ''
-    if (!file) return
+    if(file)saveAvatar(file)
+  }
+
+  async function saveAvatar(file){
     setBusy(true); setError(''); setMessage('')
     try {
-      await uploadOwnAvatar(file, activeProfile.id)
+      const version = await uploadOwnAvatar(file, activeProfile.id)
       await onProfileUpdated()
-      setAvatarVersion(Date.now().toString())
+      setAvatarVersion(version)
       setAvatarMenuOpen(false); setMessage('Profilbild aktualisiert.')
     } catch (uploadError) { setError(uploadError.message) } finally { setBusy(false) }
   }
@@ -69,9 +89,10 @@ function Profile({ activeProfile, onLogout, onProfileUpdated, onAccountDeleted, 
       <div className="profile-xp-copy"><span>XP</span><strong>{levelXp.toLocaleString('de-DE')} / {XP_PER_PLAYER_LEVEL.toLocaleString('de-DE')}</strong></div>
       <div className="profile-xp-track"><div style={{ width: `${xpPercent}%` }} /></div>
       <p>🪙 {(activeProfile.coins ?? 0).toLocaleString('de-DE')} Coins</p>
-      <button className="profile-avatar-change" type="button" onClick={() => { setAvatarMenuOpen(true); setError('') }}>PROFILBILD ÄNDERN</button>
+      <button className="profile-avatar-change" type="button" onClick={() => { setAvatarMenuOpen(true); setError('') }}>AVATAR ÄNDERN</button>
     </section>
     {message && <p className="profile-message">{message}</p>}{error && !deleteModalOpen && <p className="profile-error">{error}</p>}
+    <Career id={activeProfile.id} own/>
     <section className="profile-section"><h3>STATISTIKEN</h3><div className="profile-stat-grid"><div><span>GESAMT-XP</span><strong>{xp.toLocaleString('de-DE')}</strong></div><div><span>LEVEL</span><strong>{level}</strong></div><div><span>COINS</span><strong>{(activeProfile.coins ?? 0).toLocaleString('de-DE')}</strong></div></div></section>
     <section className="profile-section"><h3>SAMMLUNG</h3><button className="profile-collection-link" type="button" onClick={() => setShowCards(true)}>🎴 <span><strong>Sammelkarten</strong><small>Sammlung &amp; Kartenpakete öffnen</small></span></button></section>
     <section className="profile-section profile-settings"><h3>PROFIL &amp; ACCOUNT</h3><button type="button" onClick={() => setAvatarMenuOpen(true)}>🖼 <span><strong>Profilbild ändern</strong><small>Kamera oder Bilddatei verwenden</small></span></button><button type="button" onClick={onLogout}>↪ <span><strong>Abmelden</strong><small>Diese Sitzung beenden</small></span></button></section>
@@ -80,7 +101,7 @@ function Profile({ activeProfile, onLogout, onProfileUpdated, onAccountDeleted, 
 
     <input ref={cameraInput} className="profile-file-input" type="file" accept="image/*" capture="user" onChange={changeAvatar} />
     <input ref={galleryInput} className="profile-file-input" type="file" accept="image/*" onChange={changeAvatar} />
-    {avatarMenuOpen && <div className="profile-sheet-backdrop" onClick={() => !busy && setAvatarMenuOpen(false)}><section className="profile-sheet" onClick={(event) => event.stopPropagation()}><h2>Profilbild ändern</h2><button disabled={busy} onClick={() => cameraInput.current?.click()}>📷 FOTO AUFNEHMEN</button><button disabled={busy} onClick={() => galleryInput.current?.click()}>🖼 BILD AUSWÄHLEN</button><button className="danger" disabled={busy || !activeProfile.avatarPath} onClick={removeAvatar}>🗑 PROFILBILD ENTFERNEN</button><button onClick={() => setAvatarMenuOpen(false)}>ABBRECHEN</button></section></div>}
+    {avatarMenuOpen && <div className="profile-sheet-backdrop" onClick={() => !busy && setAvatarMenuOpen(false)}><section className="profile-sheet" onClick={(event) => event.stopPropagation()}><h2>Avatar wählen</h2><div className="avatar-options">{['🎯','🐺','🦊','🐉','🦁','🦅','🔥','👑'].map(icon=><button key={icon} disabled={busy} onClick={()=>chooseIcon(icon)}>{icon}</button>)}</div>{error&&<p role="alert">{error}</p>}<button disabled={busy} onClick={() => cameraInput.current?.click()}>📷 FOTO AUFNEHMEN</button><button disabled={busy} onClick={() => galleryInput.current?.click()}>🖼 BILD AUSWÄHLEN</button><button className="danger" disabled={busy || !activeProfile.avatarPath} onClick={removeAvatar}>🗑 PROFILBILD ENTFERNEN</button><button onClick={() => setAvatarMenuOpen(false)}>ABBRECHEN</button></section></div>}
     {resetModalOpen && <div className="profile-reset-backdrop" onClick={() => !busy && setResetModalOpen(false)}><section className="profile-reset-modal" onClick={(event) => event.stopPropagation()}><div className="profile-reset-icon">⚠</div><h2>Fortschritt wirklich zurücksetzen?</h2><p>Diese Aktion kann nicht rückgängig gemacht werden. Trainingsstatistiken bleiben erhalten und können pro Spiel separat zurückgesetzt werden.</p>{error && <p className="profile-error">{error}</p>}<button className="profile-reset-cancel" disabled={busy} onClick={() => setResetModalOpen(false)}>ABBRECHEN</button><button className="profile-reset-confirm" disabled={busy} onClick={confirmProgressReset}>FORTSCHRITT ZURÜCKSETZEN</button></section></div>}
     {deleteModalOpen && <div className="profile-delete-backdrop" onClick={() => !busy && setDeleteModalOpen(false)}><section className="profile-delete-modal" onClick={(event) => event.stopPropagation()}><div className="profile-delete-icon">⚠</div><h2>DartQuest-Konto wirklich löschen?</h2><p>Dein Profil, deine persönlichen Spieldaten und dein Login werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.</p><form onSubmit={confirmAccountDeletion}><label>Passwort erneut eingeben<input type="password" value={password} onChange={(event) => setPassword(event.currentTarget.value)} autoComplete="current-password" required /></label><label className="profile-delete-checkbox"><input type="checkbox" checked={deleteConfirmed} onChange={(event) => setDeleteConfirmed(event.currentTarget.checked)} /><span>Ich verstehe, dass mein Konto dauerhaft gelöscht wird.</span></label>{error && <p className="profile-delete-error">{error}</p>}<button className="profile-delete-confirm" disabled={busy || !password || !deleteConfirmed}>{busy ? 'KONTO WIRD GELÖSCHT …' : 'KONTO ENDGÜLTIG LÖSCHEN'}</button><button className="profile-delete-cancel" type="button" disabled={busy} onClick={() => setDeleteModalOpen(false)}>ABBRECHEN</button></form></section></div>}
   </main>

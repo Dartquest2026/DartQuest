@@ -1,3 +1,4 @@
+import Career from '../profile/Career'
 import {CampaignSetup} from "./RoomCampaign"
 import { useRoomInbox, useSocial } from './useRoomInbox'
 import { useState, useEffect } from 'react'
@@ -42,6 +43,7 @@ export function FriendPicker({room,send,pending}){
         <div><strong>{f.name}</strong><small>{joined?'Im Raum':invited?invited.declined?'Abgelehnt':'Eingeladen':notice?'Unbekannt':online.includes(f.profileId)?'🟢 Online':'Offline'}</small></div>
         {!joined&&(invited?<button disabled={pending} onClick={()=>send('cancel',{id:invited.id})}>{invited.declined?'Entfernen':'Zurückziehen'}</button>:
           <button disabled={pending||room.players.length>=4} onClick={()=>send('invite',{friend:f.profileId})}>Einladen</button>)}
+        <Career id={f.profileId}/>
       </div>
     })}</div></>}
   </section>

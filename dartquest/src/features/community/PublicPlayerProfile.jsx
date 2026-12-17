@@ -1,3 +1,4 @@
+import Career from '../profile/Career'
 import { useCallback, useEffect, useState } from 'react'
 import { getPublicPlayerProfile, respondToFriendRequest, sendFriendRequest } from './communityStorage'
 import './PublicPlayerProfile.css'
@@ -53,6 +54,7 @@ function PublicPlayerProfile({ profileId, onBack, onRequestsChanged }) {
         <h2>{player.name}</h2><span className="public-profile-level">LVL {player.playerLevel}</span>
         <strong>{player.xp.toLocaleString('de-DE')} <small>XP</small></strong>
       </section>
+      <Career id={profileId}/>
       {player.friendshipStatus !== 'self' && <section className="public-profile-section"><h3>AKTIONEN</h3><div className="public-profile-actions">
         <button type="button" onClick={handleFriendAction} disabled={busy || !['none', 'incoming_pending'].includes(player.friendshipStatus)}>{actionLabels[player.friendshipStatus]}</button>
         <button type="button" onClick={() => setMessage('Nachrichten – kommt bald')}>💬 NACHRICHT SENDEN</button>

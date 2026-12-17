@@ -31,7 +31,7 @@ export async function uploadOwnAvatar(file, userId) {
   if (uploadError) throw new Error('Das Profilbild konnte nicht hochgeladen werden.')
   const { error: profileError } = await supabase.rpc('set_own_avatar_path', { new_avatar_path: path })
   if (profileError) throw new Error('Das Profilbild konnte nicht gespeichert werden.')
-  return path
+  return Date.now().toString()
 }
 
 export async function removeOwnAvatar(path) {

@@ -31,7 +31,7 @@ export default function DartInput({ score, onVisit, disabled = false, available 
 
   return <>
     {error && <p role="alert">{error}</p>}
-    <ScorerVisit score={score} available={available} disabled={disabled || prompt || !!value} onVisit={onVisit} />
+    <ScorerVisit score={score} available={available} disabled={disabled || prompt || !!value} onVisit={(darts,bust)=>onVisit(darts,bust,true)} />
     <ScoreKeypad remaining={score} onScore={points=>submit(0,false,points)} fill value={value} onChange={v => { setValue(v); setError('') }}
       onConfirm={() => submit()} disabled={disabled || prompt}
       checkoutDartCounts={options} onCheckoutLongPress={submit} />

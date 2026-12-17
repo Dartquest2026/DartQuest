@@ -1,3 +1,4 @@
+import { useDisplay } from '../../boardDisplay/display'
 import { ScorerVisit } from '../../scorer/Scorer.jsx'
 import { useMemo, useRef, useState } from 'react'
 import { DartSlots, ScoreKeypad } from '../../campaignModes/components/CampaignGameUI'
@@ -22,6 +23,10 @@ function NumericCampaignInput({ level, disabled, inputMode, onToggleInputMode, i
   const checkoutDarts = attempt.kind === 'checkout' && !perDart ? getAvailableCheckoutDartCounts(stats.rest) : []
   const visibleHistory = getVisibleNumericHistory(stats.history)
   const historyOffset = stats.history.length - visibleHistory.length
+
+  useDisplay('detail',{darts:partialDarts, rest:displayedRest,avg:partialDarts.length ? 3*(stats.totalScore+(preview.bust?0:preview.points))/(stats.totalDarts+partialDarts.length) : stats.totalDarts ? stats.average : null,
+    count:stats.totalDarts+partialDarts.length,visit:stats.visits+1,
+    last:stats.history.at(-1)?.points,checkout:attempt.kind==='checkout'?displayedRest:null})
 
   function finish(nextAttempt) {
     setAttempt(nextAttempt); setInput(''); setPartialDarts([]); setPendingCheckout(null)
@@ -102,7 +107,7 @@ function NumericCampaignInput({ level, disabled, inputMode, onToggleInputMode, i
       }
     }} />
     <ScoreKeypad value={input} onChange={(value) => { if (!perDart || value === '' || Number(value) <= 60) setInput(value) }} onConfirm={commit} disabled={disabled} fill quick={perDart ? [] : undefined} checkoutDartCounts={checkoutDarts} onCheckoutLongPress={confirmCheckoutLongPress} />
-    {pendingCheckout && <div className="numeric-checkout-prompt" role="dialog" aria-modal="true" aria-labelledby="numeric-checkout-title"><section><span>DOUBLE-OUT</span><h3 id="numeric-checkout-title">Checkout bestätigen</h3><p>{perDart ? `War Dart ${pendingCheckout.suggestedDarts} ein Doppel oder Bull?` : 'Mit welchem Dart wurde ausgecheckt?'}</p><div>{perDart ? <button type="button" className="confirm-double" onClick={() => confirmCheckout(pendingCheckout.suggestedDarts)}><strong>JA</strong><small>Checkout</small></button> : checkoutDarts.map((darts) => <button type="button" key={darts} onClick={() => confirmCheckout(darts)}><strong>{darts}</strong><small>{darts === 1 ? 'Dart' : 'Darts'}</small></button>)}</div><button type="button" onClick={() => finish(applyCheckoutVisit(pendingCheckout.attempt, pendingCheckout.points))}>BUST – AUFNAHME SPEICHERN</button></section></div>}
+    {pendingCheckout && <div className="numeric-checkout-prompt" role="dialog" aria-modal="true" aria-labelledby="numeric-checkout-title"><section><span>DOUBLE-OUT</span><h3 id="numeric-checkout-title">Checkout bestätigen</h3><p>{perDart ? `War Dart ${pendingCheckout.suggestedDarts} ein Doppel oder Bull?` : 'Mit welchem Dart wurde ausgecheckt?'}</p><div>{perDart ? <button type="button" className="confirm-double" onClick={() => confirmCheckout(pendingCheckout.suggestedDarts)}><strong>JA</strong><small>Checkout</small></button> : checkoutDarts.map((darts) => <button type="button" key={darts} onClick={() => confirmCheckout(darts)}><strong>{darts}</strong><small>{darts === 1 ? 'Dart' : 'Darts'}</small></button>)}</div><button type="button" onClick={() => finish(applyCheckoutVisit(pendingCheckout.attempt, pendingCheckout.points))}>BUST – AUFNAHME SPEICHERN</button><button type="button" onClick={()=>{if(perDart)setPartialDarts(d=>d.slice(0,-1));setPendingCheckout(null)}}>Zurück</button></section></div>}
   </section>
 }
 
