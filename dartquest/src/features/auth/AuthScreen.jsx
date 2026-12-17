@@ -1,3 +1,4 @@
+import DesktopRecovery from './DesktopRecovery'
 import {desktop} from '../boardDisplay/display'
 import {help} from '../boardDisplay/keyboard'
 import DisplayControl from '../boardDisplay/DisplayControl'
@@ -44,6 +45,12 @@ function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
       setBusy(false)
     }
   }
+
+  if(desktop && mode==='forgot')return <DesktopRecovery initialEmail={email} back={(address,notice)=>{
+    returnToLogin()
+    setEmail(address)
+    setMessage(notice)
+  }}/>
 
   function insertAtSign() {
     const input = emailInputRef.current

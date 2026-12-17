@@ -144,6 +144,21 @@ function handle(e){
   const root=scope()
   if(!visible(cursor)||!root.contains(cursor))clear()
   const field=e.target.closest('input,textarea,select,[contenteditable=true]')
+  if(field?.autocomplete==='one-time-code' && pad && /^[0-9]$/.test(key)){
+    consume()
+    field.setRangeText(key,field.selectionStart,field.selectionEnd,'end')
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    return
+  }
+  if(field?.closest('.desktop-recovery') && code==='NumpadEnter'){
+    consume()
+    if(!e.repeat){
+      const next=field.form.querySelectorAll('input')[1]
+      if(next && next!==field)next.focus()
+      else field.form.requestSubmit()
+    }
+    return
+  }
   if(field&&!cursor){
     if(step||back||code==='NumpadEnter'){
       if(field.matches('select:open'))return
