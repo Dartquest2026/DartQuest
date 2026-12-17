@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import { acceptsTrainingCode } from '../training/freeTrainingSession'
 import logo from '../../assets/dartquest-logo.png'
-import { loginProfile, registerProfile, requestPasswordRecovery } from './profileStorage'
-import { isValidEmail, normalizeEmail } from './passwordRecovery'
+import { loginProfile, registerProfile } from './profileStorage'
+import CodeRecovery from './CodeRecovery'
 import './AuthScreen.css'
 
-const RECOVERY_SENT_MESSAGE = 'Wenn zu dieser E-Mail-Adresse ein Konto existiert, haben wir dir einen Link zum Zurücksetzen des Passworts gesendet.'
 
 function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
   const [mode, setMode] = useState('login')
@@ -17,28 +16,6 @@ function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const emailInputRef = useRef(null)
-
-  async function requestReset() {
-    if (busy) return
-    setError('')
-    setMessage('')
-    const cleanEmail = normalizeEmail(email)
-    setEmail(cleanEmail)
-    if (!isValidEmail(cleanEmail)) {
-      setError('Bitte gib eine gültige E-Mail-Adresse ein.')
-      emailInputRef.current?.focus()
-      return
-    }
-    setBusy(true)
-    try {
-      await requestPasswordRecovery(cleanEmail)
-    } catch {
-      // Die Antwort bleibt auch bei unbekannten Konten und technischen Fehlern neutral.
-    } finally {
-      setMessage(RECOVERY_SENT_MESSAGE)
-      setBusy(false)
-    }
-  }
 
   function insertAtSign() {
     const input = emailInputRef.current
@@ -63,10 +40,6 @@ function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
     if (mode === 'training') {
       if (!acceptsTrainingCode(password)) { setError('Der Trainingscode ist nicht richtig.'); return }
       setPassword(''); onTraining(); return
-    }
-    if (mode === 'forgot') {
-      await requestReset()
-      return
     }
 
     if (mode === 'register') {
@@ -121,14 +94,20 @@ function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
     setMessage('')
   }
 
+  if (mode === 'forgot') return <CodeRecovery initialEmail={email} back={(address,notice)=>{
+    returnToLogin()
+    setEmail(address)
+    setMessage(notice)
+  }}/>
+
   return (
     <main className="auth-screen">
       <section className="auth-panel">
         <img className="auth-logo" src={logo} alt="DartQuest" />
         <div className="auth-access-tabs" aria-label="Zugang wählen"><button type="button" aria-pressed={mode !== 'training'} onClick={returnToLogin}>Anmelden</button><button type="button" aria-pressed={mode === 'training'} onClick={() => {setMode('training');setPassword('');setError('');setMessage('')}}>Training</button></div>
         <p className="auth-eyebrow">{mode === 'training' ? 'FREIES TRAINING' : 'DARTQUEST ACCOUNT'}</p>
-        <h1>{mode === 'training' ? 'Training' : mode === 'register' ? 'Profil erstellen' : mode === 'forgot' ? 'Passwort vergessen?' : 'Willkommen zurück'}</h1>
-        <p className="auth-intro">{mode === 'training' ? 'Trainiere ohne Account. Ergebnisse bleiben mit Datum und Uhrzeit auf diesem Gerät.' : mode === 'register' ? 'Erstelle deinen DartQuest-Account.' : mode === 'forgot' ? 'Gib deine E-Mail-Adresse ein. Wir senden dir einen sicheren Link.' : 'Melde dich mit deinem DartQuest-Account an.'}</p>
+        <h1>{mode === 'training' ? 'Training' : mode === 'register' ? 'Profil erstellen' : 'Willkommen zurück'}</h1>
+        <p className="auth-intro">{mode === 'training' ? 'Trainiere ohne Account. Ergebnisse bleiben mit Datum und Uhrzeit auf diesem Gerät.' : mode === 'register' ? 'Erstelle deinen DartQuest-Account.' : 'Melde dich mit deinem DartQuest-Account an.'}</p>
 
         <form onSubmit={submit}>
           {mode === 'register' && <label>Profilname<input value={name} onChange={(event) => setName(event.target.value)} autoComplete="nickname" required /></label>}
@@ -151,7 +130,7 @@ function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
               <button type="button" onClick={insertAtSign} aria-label="@-Zeichen einfügen">@</button>
             </span>
           </label>}
-          {mode !== 'forgot' && <label>{mode === 'training' ? 'Trainingscode' : 'Passwort'}<input inputMode={mode === 'training' ? 'numeric' : undefined} maxLength={mode === 'training' ? 4 : undefined} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required /></label>}
+          <label>{mode === 'training' ? 'Trainingscode' : 'Passwort'}<input inputMode={mode === 'training' ? 'numeric' : undefined} maxLength={mode === 'training' ? 4 : undefined} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required /></label>
           {mode === 'login' && (
             <button className="auth-forgot" type="button" onClick={openForgotPassword} disabled={busy}>
               Passwort vergessen?
@@ -160,12 +139,10 @@ function AuthScreen({ onAuthenticated, onTraining, initialMessage = '' }) {
           {mode === 'register' && <label>Passwort wiederholen<input type="password" value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} autoComplete="new-password" required /></label>}
           {error && <p className="auth-error" role="alert" aria-live="assertive">{error}</p>}
           {message && <p className="auth-success" role="status" aria-live="polite">{message}</p>}
-          <button className="auth-primary" type="submit" disabled={busy}>{busy ? 'BITTE WARTEN …' : mode === 'training' ? 'TRAINING ÖFFNEN' : mode === 'register' ? 'PROFIL ERSTELLEN' : mode === 'forgot' ? 'RESET-LINK SENDEN' : 'ANMELDEN'}</button>
+          <button className="auth-primary" type="submit" disabled={busy}>{busy ? 'BITTE WARTEN …' : mode === 'training' ? 'TRAINING ÖFFNEN' : mode === 'register' ? 'PROFIL ERSTELLEN' : 'ANMELDEN'}</button>
         </form>
 
-        {mode === 'training' ? null : mode === 'forgot' ? (
-          <button className="auth-secondary" type="button" onClick={returnToLogin}>ZURÜCK ZUR ANMELDUNG</button>
-        ) : (
+        {mode === 'training' ? null : (
           <button className="auth-secondary" type="button" onClick={switchMode}>
             {mode === 'login' ? 'NEUES PROFIL ANLEGEN' : 'BESTEHENDES PROFIL ANMELDEN'}
           </button>

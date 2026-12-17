@@ -43,9 +43,9 @@ test('world variants differ and unknown ids use the safe default', () => {
 test('transition is presentation-only and completes through one guard', async () => {
   const transition = await readFile(new URL('../src/features/campaign/components/LevelEnterTransition.jsx', import.meta.url), 'utf8')
   assert.match(transition, /completed\.current/)
-  assert.match(transition, /INTRO ÜBERSPRINGEN/)
+  assert.match(transition, /onClick=\{requestFinish\}>BEREIT/)
   assert.match(transition, /popstate/)
-  assert.match(transition, /vibrate\(getBossHapticPattern/)
+  assert.match(transition, /hapticPlayed\.current[\s\S]*bossPresentation\.hapticKey[\s\S]*triggerHaptic\(hapticType\)/)
   assert.match(transition, /isBoss \? getBossPresentation/)
   assert.doesNotMatch(transition, /onProfileRewards|localStorage|supabase|rewardXP|rewardCoins|\.rpc\(/i)
 })
@@ -55,7 +55,12 @@ test('campaign keeps unlock and multi-click guards before creating the transitio
   const startBlock = campaign.match(/function startSelectedLevel\(\)[\s\S]*?function finishLevelEnter/)?.[0] ?? ''
   assert.match(startBlock, /isLevelUnlocked/)
   assert.match(startBlock, /levelEnterLocked\.current/)
-  assert.match(startBlock, /setLevelEnterTransition/)
+  assert.match(startBlock, /levelEnterLocked\.current[\s\S]*return[\s\S]*requestStartStandardLevel\(selectedPreviewLevel\.id, 'map'/)
+  assert.match(campaign, /function requestStartStandardLevel[^]*?continueStandardLevelStart\(targetLevelId, entry\)/)
+  assert.match(campaign, /if \(entry === 'map'\) startSelectedLevelOnMap\(targetLevel\)/)
+  const mapBlock = campaign.match(/function startSelectedLevelOnMap[^]*?function highestCompletedStandardLevel/)?.[0] ?? ''
+  assert.match(mapBlock, /levelEnterLocked\.current = true[^]*?setLevelEnterTransition/)
+  assert.doesNotMatch(mapBlock, /setSelectedLevel\(/)
   assert.doesNotMatch(startBlock, /setSelectedLevel/)
 })
 
