@@ -1,33 +1,55 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ObsQrScanner from '../training/ObsQrScanner'
+import ObsConnectionStatus from '../training/ObsConnectionStatus'
 import { connect, useConnection } from './connection.js'
 import { useScorerFeed } from './useScorerFeed.js'
 import { automaticRoute } from './scorer.js'
 
 const labels = state => state.darts.map(dart => dart?.label ?? '?').join(' · ')
-const readCode = value => /^DQS1:[A-F0-9]{24}$/.test(value) ? value.slice(5) : null
+const readCode = value => /^DQS1:[A-F0-9]{24}$/i.test(value.trim()) ? value.trim().slice(5).toUpperCase() : null
 
 export function ScorerSettings() {
-  const { enabled, state, error, phone } = useConnection()
-  const [scan,setScan] = useState(false)
-  const [code,setCode] = useState('')
-  let status = enabled ? 'Suche Scorer …' : 'Am PC „Handy koppeln“ öffnen. Livewürfe werden automatisch gewertet, auch im Online-Duell.'
-  if (error) status = 'Kein Signal. Scorer und Verbindung prüfen, bei Bedarf neu koppeln.'
-  if (state) status = ['Verbunden',phone?'Handy':'PC',{demo:'Simulation',live:'Live',idle:'Bereit'}[state.mode],labels(state),state.complete && 'Aufnahme beendet'].filter(Boolean).join(' · ')
+  const { enabled, state, error, phone, message } = useConnection()
+  const [open, setOpen] = useState(false)
+  const [scan, setScan] = useState(false)
+  const [code, setCode] = useState('')
+  const dialog = useRef(null)
+  useEffect(() => {
+    if (open) dialog.current?.showModal()
+  }, [open])
+  function pair(value) {
+    setScan(false)
+    setCode('')
+    connect(value)
+  }
+  const status = state ? (phone ? 'Mit dem Scorer verbunden.' : 'Mit dem Scorer auf diesem PC verbunden.')
+    : message || (enabled ? 'Verbindung wird geprüft …' : 'Kein Scorer gekoppelt.')
   return <section className="settings-section">
-    <div className="settings-section-heading"><span aria-hidden="true">◎</span><div><p>AUTOMATISCHE WERTUNG</p><h2>DartQuest Scorer</h2></div></div>
-    <div className="settings-list">
-      <div className="settings-row"><span><strong role="status">{status}</strong><small>Nur dein eigener Scorer. Kamerabilder bleiben auf dem PC.</small></span></div>
-      {enabled ? <button type="button" onClick={()=>connect(null)}>Verbindung trennen</button> : <>
-        <button type="button" onClick={()=>setScan(true)}>Scorer-QR scannen</button>
-        {scan && <ObsQrScanner scorer readCode={readCode} onCancel={()=>setScan(false)} onScan={value=>{setScan(false);connect(value)}} />}
-        <details><summary>Code von Hand eingeben</summary>
-          <input aria-label="Kopplungscode" value={code} onChange={event=>setCode(event.target.value.toUpperCase().replace(/\s/g,''))} maxLength={24}/>
-          <button type="button" disabled={!readCode('DQS1:'+code)} onClick={()=>{connect(code);setCode('');setScan(false)}}>Koppeln</button>
-        </details>
-        <button type="button" onClick={()=>{setScan(false);connect('local')}}>Mit DartQuest Scorer verbinden · gleicher PC</button>
-      </>}
-    </div>
+    <div className="settings-section-heading"><span aria-hidden="true">◎</span><div><h2>DartQuest Scorer</h2></div></div>
+    <p className="streamhub-hint">Für die automatische Wertung brauchst du DartQuest Scorer auf dem Kamera-PC.</p>
+    <button className="obs-training-launch" type="button" onClick={()=>setOpen(true)}>Mit dem Scorer verbinden</button>
+    {enabled && !open && <ObsConnectionStatus connected={!!state}>{status}</ObsConnectionStatus>}
+    {open && <dialog className="obs-training-dialog" ref={dialog} onClose={()=>{setOpen(false);setScan(false);setCode('')}} aria-labelledby="scorer-pair-title">
+      <header>
+        <h2 id="scorer-pair-title">Mit dem Scorer verbinden</h2>
+        <button type="button" onClick={()=>dialog.current.close()}>Schließen</button>
+      </header>
+      <p>Öffne im DartQuest Scorer am PC „Handy koppeln“ und wähle „Kopplung starten“. Scanne den QR-Code mit diesem Handy.</p>
+      <ObsConnectionStatus connected={!!state}>{status}</ObsConnectionStatus>
+      {state && <p>{[{demo:'Simulation',live:'Live',idle:'Bereit · Treffer testen öffnen'}[state.mode],labels(state),state.complete && 'Aufnahme beendet'].filter(Boolean).join(' · ')}</p>}
+      {scan ? <ObsQrScanner scorer readCode={readCode} onCancel={()=>setScan(false)} onScan={pair} /> :
+        <>
+          <button type="button" onClick={()=>setScan(true)}>{enabled ? 'QR-Code erneut scannen' : 'QR-Code scannen'}</button>
+          {enabled && <button type="button" onClick={()=>pair(null)}>{error ? 'Verbindung zurücksetzen' : 'Kopplung entfernen'}</button>}
+          {!state && <details><summary>Code von Hand eingeben</summary>
+            <form onSubmit={event=>{event.preventDefault();if(readCode('DQS1:'+code))pair(code)}}>
+              <label>Kopplungscode<input autoComplete="off" value={code} onChange={event=>setCode(event.target.value.toUpperCase().replace(/[\s-]/g,''))} maxLength={24}/></label>
+              <button type="submit" disabled={!readCode('DQS1:'+code)}>Koppeln</button>
+            </form>
+          </details>}
+          {!state && !/Android|iPhone|iPad/i.test(navigator.userAgent) && <button type="button" onClick={()=>pair('local')}>Auf diesem PC verbinden</button>}
+        </>}
+    </dialog>}
   </section>
 }
 

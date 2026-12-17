@@ -12,14 +12,20 @@ export async function pairing(code) {
   async function open({nonce, data, tag}) {
     if (!/^\d{13}-[A-F0-9]{24}$/.test(nonce) || typeof data !== 'string' || data.length > 4096) return
     const time = Number(nonce.slice(0,13))
-    if (time <= last || Math.abs(time-Date.now()) > 60000) return
+    if (time <= last) return
     if (!await crypto.subtle.verify('HMAC',auth,decode(tag),encode(nonce+':'+data))) return
     const raw = decode(data)
     const text = await crypto.subtle.decrypt({name:'AES-CBC',iv:raw.slice(0,16)},aes,raw.slice(16))
     const reply = base64(await crypto.subtle.sign('HMAC',auth,encode('ack:'+nonce)))
     if (time <= last) return
     last = time
-    return { state:JSON.parse(new TextDecoder().decode(text)), reply }
+    const state = JSON.parse(new TextDecoder().decode(text))
+    if (state.protocol !== 2 && Math.abs(time-Date.now()) > 60000) throw Error('clock')
+    if (state.protocol !== 2) return { state, reply }
+    const challenge = base64(crypto.getRandomValues(new Uint8Array(18)))
+    const proof = base64(await crypto.subtle.sign('HMAC',auth,encode('confirmed:'+nonce+':'+challenge)))
+    const response = base64(await crypto.subtle.sign('HMAC',auth,encode('ack:'+nonce+':'+challenge)))
+    return { state, reply:response, proof, challenge, nonce }
   }
   return { topic, open }
 }
